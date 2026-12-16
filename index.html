@@ -1015,8 +1015,9 @@
           const pu = new URL(candidatePageUrl);
           const pLower = pu.pathname.toLowerCase();
 
-          //   If  User  Pasted  A  Direct  Stream  Or  JSON  Link  Into  Source  Page  URL  ,,   Capture  It  Directly
-          if (/\.json$/i.test(pLower) || pu.href.toLowerCase().includes('.json?')) {
+          //   Capture  Direct  Stream  Or  JSON  API  Link  When  Pasted  Into  Source  Page  URL
+          const isJsonPageUrl = /\.json$/i.test(pLower) || pu.href.toLowerCase().includes('.json?');
+          if (isJsonPageUrl) {
             pageUrlApi = pu.href;
             pageUrlIsDirectMedia = true;
           } else if (/\.(m3u8|mpd|mp4|webm|ogg|mov)$/i.test(pLower) || pu.href.toLowerCase().includes('.m3u8') || pu.href.toLowerCase().includes('.mpd')) {
@@ -1026,8 +1027,8 @@
             pageUrlOrigin = pu.origin + '/';
           }
 
-          //   Extract  Channel  Or  Match  ID  Using  HTML - Discovered  Keys  Plus  Universal  Fallbacks
-          if (!pageUrlIsDirectMedia) {
+          //   Extract  Channel  Or  Match  ID  From  Page  URL  Or  JSON  API  Query  Parameters
+          if (!pageUrlIsDirectMedia || isJsonPageUrl) {
             const idKeysToCheck = [
               ...dynamicIdParamNames,
               'id', 'match', 'match_id', 'matchId', 'ch', 'channel', 'channel_id', 'channelId',
@@ -1163,9 +1164,9 @@
         mismatchLines.push(`•   Both  an  API  URL  &  a  Direct  Stream  URL  Exist  in  This  HTML  .   Prioritized  API   (  ${selectedApi}  )  ;   Static  Stream  Was  :  ${selectedStream}`);
       }
 
-      //   3.  Channel / Match / Stream  ID   (  Page  URL  Query  ,,   Hardcoded  JS  Var  Or  API  Query  Param  )
+      //   3.  Channel  Match  Or  Stream  ID  From  Page  URL  ,,   Scripts  Or  Raw  JSON  Snippets
       const htmlIdCandidates = [];
-      for (const m of cleanSrc.matchAll(/\b(?:channelId|channel_id|channelKey|streamId|stream_id|matchId|match_id|eventId|event_id|chId|activeChannel|defaultChannel)\s*[:=]\s*["']([^"'\s<>]{1,64})["']/gi)) {
+      for (const m of cleanSrc.matchAll(/["']?(?:channelId|channel_id|channelKey|streamId|stream_id|matchId|match_id|eventId|event_id|chId|activeChannel|defaultChannel|id)["']?\s*[:=]\s*["']([^"'\s<>]{1,64})["']/gi)) {
         uniquePush(htmlIdCandidates, decodeURIComponent(m[1]));
       }
       for (const m of cleanSrc.matchAll(/\b(?:fetchChannel|loadChannel|loadMatch|playStream|getStream)\s*\(\s*["']([^"'\s<>]{1,64})["']\s*\)/gi)) {
@@ -1174,6 +1175,13 @@
       if (selectedApi) {
         const apiIdMatch = selectedApi.match(/[?&](?:id|match|match_id|channel|ch|slug)=([^&#]+)/i);
         if (apiIdMatch && apiIdMatch[1]) uniquePush(htmlIdCandidates, decodeURIComponent(apiIdMatch[1]));
+      }
+
+      //   Warn  When  Raw  JSON  With  An  Expiring  Token  Was  Pasted  Instead  Of  The  Live  JSON  URL
+      const tokenExpMatch = cleanSrc.match(/~exp=(\d{10})/i) || cleanSrc.match(/["']cookie_expire["']\s*:\s*(\d{10})/i);
+      if (!selectedApi && tokenExpMatch) {
+        const expDateStr = new Date(parseInt(tokenExpMatch[1], 10) * 1000).toLocaleString();
+        mismatchLines.push(`•   Temporary  Token  Snapshot   (  Expires  :  ${expDateStr}  )   :   Because  Raw  JSON  Was  Pasted  ,,   This  Link  Will  Stop  After  Token  Expiry  .   Paste  The  Live  .json  API  URL  Instead  For  Auto - Refreshing  Playback  .`);
       }
 
       const selectedChannelId = pageUrlId || htmlIdCandidates[0] || '';
@@ -1513,7 +1521,22 @@
 
 
       const customTitle = document.getElementById('videoTitle').value.trim();
-      const channelId = document.getElementById('channelId').value.trim();
+      let channelId = document.getElementById('channelId').value.trim();
+
+      //   Auto - Extract  Channel  Or  Match  ID  From  API  URL  Query  When  Input  Box  is  Empty
+      if (!channelId && parsed.api) {
+        try {
+          const apiU = new URL(parsed.api);
+          for (const k of ['id', 'match', 'match_id', 'matchId', 'ch', 'channel', 'channel_id', 'slug']) {
+            const v = apiU.searchParams.get(k);
+            if (v && v.trim()) {
+              channelId = v.trim();
+              break;
+            }
+          }
+        } catch {}
+      }
+
       const skipSecs = document.getElementById('skipSeconds').value.trim();
       const drmKey = document.getElementById('drmKey').value.trim();
       const useProxy = document.getElementById('useProxyToggle').checked;
