@@ -1792,6 +1792,7 @@ if (isDrmOrDash && videoElement) {
     window.shakaPlayer = shakaPlayer;
 
     let finalStreamUrl = rawVideoUrl;
+    let candidateStreamUrls = rawVideoUrl ? [rawVideoUrl] : [];
     let resolvedCookie = customCookie;
     let resolvedReferer = customReferer;
     let resolvedUA = customUserAgent;
@@ -1800,68 +1801,107 @@ if (isDrmOrDash && videoElement) {
     let isRefreshingToken = false;
     let lastRefreshAt = 0;
 
-    //   Shared  Helper  :  Initial  Fetch  +  Silent  Mid - Match  Token / Key  Refresh
+    //   Shared  Helper  To  Load  Or  Silently  Refresh  Channel  And  Match  Config  From  Any  JSON  API
     async function fetchChannelConfig(forceRefresh = false) {
-      //   1.  Optional   :   Fetch  Channel  Config  Dynamically  From  Any  JSON  API   (  ?api=...&id=...  )
+      //   1.  Fetch  Dynamic  Config  From  Any  JSON  API  Endpoint
       if (apiUrl) {
         try {
           console.log(`[ API ] ${forceRefresh ? "Refreshing" : "Fetching"} Channel Config From ${apiUrl}`);
-          const res = await fetch(decodeURIComponent(apiUrl), { cache: "no-store" });
-          if (!res.ok) throw new Error(`API  HTTP   ${res.status}`);
-          const data = await res.json();
+          const targetApiUrl = decodeURIComponent(apiUrl);
+          let res;
 
-          //   Support  Array  APIs  ,,   Nested  Arrays   (  channels / data / items / streams  )  ,,   OR  Keyed  Objects   (  { STEN3: {...} }  )
-          let ch = null;
-          const channels = Array.isArray(data)
-            ? data
-            : (data.channels || data.data || data.items || data.streams || null);
-
-          if (Array.isArray(channels)) {
-            if (channelId) {
-              const target = channelId.trim().toLowerCase();
-              ch = channels.find(c => c && [c.id, c.channel_id, c.channelId, c.name, c.slug, c.title]
-                .some(v => v && String(v).trim().toLowerCase() === target));
+          //   Try  Direct  Browser  Fetch  First  ,,   And  Fall  Back  To  Edge  Proxy  If  Proxy  Flag  Is  Active
+          try {
+            res = await fetch(targetApiUrl, { cache: "no-store" });
+          } catch (directErr) {
+            if (useProxy) {
+              const proxyApiParams = new URLSearchParams({ url: targetApiUrl });
+              if (resolvedReferer) proxyApiParams.set("referer", resolvedReferer);
+              if (resolvedUA) proxyApiParams.set("ua", resolvedUA);
+              if (resolvedCookie) proxyApiParams.set("cookie", resolvedCookie);
+              res = await fetch(`/api/proxy?${proxyApiParams.toString()}`, { cache: "no-store" });
             } else {
-              ch = channels[0];
-            }
-          } else if (data && typeof data === "object") {
-            if (channelId && data[channelId]) {
-              ch = data[channelId];
-            } else if (data.stream_url || data.streamUrl || data.url || data.mpd || data.m3u8) {
-              ch = data;
-            } else {
-              const values = Object.values(data).filter(v => v && typeof v === "object");
-              ch = values[0] || null;
+              throw directErr;
             }
           }
 
-          if (!ch) throw new Error(`Channel "${channelId || 'default'}" not found in API`);
+          if (!res.ok) throw new Error(`API  HTTP   ${res.status}`);
+          const data = await res.json();
 
-          //   Universal  Recursive  Channel  Scanner   (  Zero  Hardcoded  Site  Field  Names  )
+          //   Universal  Collection  Finder  Supporting  Root  Arrays  ,,   Nested  Lists  ,,   Keyed  Maps  &  Single  Objects
+          let ch = null;
+          const objectArrays = Array.isArray(data)
+            ? [data]
+            : (data && typeof data === "object"
+                ? Object.values(data).filter(v => Array.isArray(v) && v.length > 0 && v.some(item => item && typeof item === "object"))
+                : []);
+
+          if (data && typeof data === "object" && !Array.isArray(data) && channelId && data[channelId] && typeof data[channelId] === "object") {
+            ch = data[channelId];
+          } else if (objectArrays.length > 0) {
+            if (channelId) {
+              const target = channelId.trim().toLowerCase();
+              const idKeyPattern = /(?:^id$|_id$|id$|^slug$|^code$|^key$|^name$|^title$)/i;
+              for (const list of objectArrays) {
+                const matchedItem = list.find(item => {
+                  if (!item || typeof item !== "object") return false;
+                  return Object.entries(item).some(([k, v]) =>
+                    idKeyPattern.test(k) &&
+                    (typeof v === "string" || typeof v === "number") &&
+                    String(v).trim().toLowerCase() === target
+                  );
+                });
+                if (matchedItem) {
+                  ch = matchedItem;
+                  break;
+                }
+              }
+            } else {
+              ch = objectArrays[0][0];
+            }
+          } else if (data && typeof data === "object") {
+            ch = data;
+          }
+
+          if (!ch) throw new Error(`Channel / Match "${channelId || 'default'}" not found in API`);
+
+          //   Universal  Recursive  Scanner  For  All  Backup  Servers  ,,   Keys  ,,   Tokens  &  Headers
           const visited = new WeakSet();
-          let discoveredUrl = "";
+          const discoveredStreams = [];
           let discoveredCookie = "";
           let discoveredReferer = "";
           let discoveredUA = "";
           let discoveredLicense = "";
 
-          function scanChannelNode(node, depth = 0) {
-            if (!node || depth > 5) return;
+          //   Collect  Unique  Playable  Stream  URLs  While  Ignoring  Images  &  Static  Assets
+          const pushStreamCandidate = (urlStr, labelHint = "") => {
+            if (!urlStr || typeof urlStr !== "string") return;
+            const clean = urlStr.trim();
+            if (!/^https?:\/\//i.test(clean)) return;
+            if (/\.(?:png|jpe?g|webp|gif|svg|ico|json|js|css)(?:\?|$)/i.test(clean)) return;
+            if (!discoveredStreams.some(s => s.url === clean)) {
+              discoveredStreams.push({ url: clean, hint: labelHint.toLowerCase() });
+            }
+          };
+
+          //   Recursively  Inspect  Every  Nested  Field  Inside  The  Matched  Channel  Or  Match  Object
+          function scanChannelNode(node, depth = 0, parentKey = "") {
+            if (!node || depth > 6) return;
 
             if (typeof node === "string") {
               const s = node.trim();
               if (!s) return;
 
-              //   Any  "kid:key"  ClearKey  Pair  Anywhere  in  The  Object
+              //   Capture  Any  Hex  ClearKey  Pair  Anywhere  In  The  Object
               if (/^[0-9a-f-]{32,36}:[0-9a-f-]{32,36}$/i.test(s)) {
                 addClearKeys(s);
                 return;
               }
-              //   Fallback  Stream  URL  Discovery   (  Skips  Image / Logo  URLs  )
-              if (!discoveredUrl && /^https?:\/\//i.test(s) && /\.(?:mpd|m3u8)(?:\?|$)/i.test(s)) {
-                discoveredUrl = s;
+              //   Capture  Any  Direct  Manifest  Or  Media  Stream  URL
+              if (/^https?:\/\//i.test(s) && /\.(?:mpd|m3u8|mp4|webm)(?:\?|$)/i.test(s)) {
+                pushStreamCandidate(s, parentKey);
               }
-              //   Fallback  Akamai / JioTV  Token  Discovery
+              //   Capture  Akamai  Or  Tokenized  Cookie  Strings
               if (!discoveredCookie && (/__hdnea/i.test(s) || (s.includes("exp=") && s.includes("hmac=")))) {
                 discoveredCookie = s;
               }
@@ -1869,7 +1909,7 @@ if (isDrmOrDash && videoElement) {
             }
 
             if (Array.isArray(node)) {
-              node.forEach(item => scanChannelNode(item, depth + 1));
+              node.forEach((item, idx) => scanChannelNode(item, depth + 1, `${parentKey}_${idx}`));
               return;
             }
 
@@ -1877,7 +1917,7 @@ if (isDrmOrDash && videoElement) {
               if (visited.has(node)) return;
               visited.add(node);
 
-              //   Pair  of  Separate  kid + key  Fields  At  Any  Nesting  Level
+              //   Capture  Separate  Key  ID  And  Key  Value  Fields  At  Any  Nesting  Level
               const kidVal = node.key_id || node.keyId || node.kid;
               const keyVal = node.drm_key || node.drmKey || node.key;
               if (typeof kidVal === "string" && typeof keyVal === "string" && !keyVal.includes(":")) {
@@ -1891,17 +1931,17 @@ if (isDrmOrDash && videoElement) {
               for (const [k, v] of Object.entries(node)) {
                 const lk = k.toLowerCase();
 
-                //   Direct  { "32hex": "32hex" }  ClearKey  Map
+                //   Capture  Direct  Hex  Key  To  Hex  Value  Dictionary  Entries
                 if (typeof v === "string" && /^[0-9a-f-]{32,36}$/i.test(k) && /^[0-9a-f-]{32,36}$/i.test(v.trim())) {
                   addClearKeys(`${k}:${v}`);
                   continue;
                 }
 
-                //   Known  Semantic  Fields   (  Works  Even  Inside  Nested  "headers"  or  "drm"  Objects  )
+                //   Capture  Semantic  Stream  ,,   Cookie  ,,   Referer  ,,   User  Agent  &  License  Fields
                 if (typeof v === "string" && v.trim()) {
                   const val = v.trim();
-                  if (!discoveredUrl && /^(stream_url|streamurl|mpd|m3u8|hls|manifest|play_url|playurl|url|link|src)$/.test(lk) && /^https?:\/\//i.test(val) && !/\.(?:png|jpe?g|webp|gif|svg|ico)(\?|$)/i.test(val)) {
-                    discoveredUrl = val;
+                  if (/^(stream_url|streamurl|mpd|m3u8|hls|dash|manifest|play_url|playurl|url|link|src)$/.test(lk) && /^https?:\/\//i.test(val)) {
+                    pushStreamCandidate(val, `${parentKey} ${lk}`);
                   } else if (!discoveredCookie && /^(cookie|token|hdnea|auth_token)$/.test(lk)) {
                     discoveredCookie = val;
                   } else if (!discoveredReferer && /^(referer|referrer)$/.test(lk) && /^https?:\/\//i.test(val)) {
@@ -1913,22 +1953,38 @@ if (isDrmOrDash && videoElement) {
                   }
                 }
 
-                //   Recurse  into  Every  Property   (  Automatically  Finds  Arrays  Like  sportlink  ,,   sonuxs  ,,   keys  ,,   etc.  )
-                scanChannelNode(v, depth + 1);
+                //   Recurse  Into  Every  Child  Property  To  Discover  Nested  Server  Maps
+                scanChannelNode(v, depth + 1, `${parentKey} ${lk}`);
               }
             }
           }
 
           scanChannelNode(ch);
 
-          if (discoveredUrl) finalStreamUrl = discoveredUrl;
+          //   Rank  Preferred  Primary  CDNs  First  While  Preserving  All  Backup  Servers  For  Failover
+          const scoreStream = (item) => {
+            let score = 0;
+            if (item.hint.includes("akamai")) score += 40;
+            if (item.hint.includes("alpha") || item.hint.includes("primary") || item.hint.includes("main")) score += 20;
+            if (item.hint.includes("fastly") || item.hint.includes("fistly")) score += 15;
+            if (item.hint.includes("amazon") || item.hint.includes("cloudfront")) score += 10;
+            if (item.url.includes(".mpd") && Object.keys(clearKeysMap).length > 0) score += 25;
+            return score;
+          };
+          discoveredStreams.sort((a, b) => scoreStream(b) - scoreStream(a));
+
+          if (discoveredStreams.length) {
+            candidateStreamUrls = discoveredStreams.map(s => s.url);
+            finalStreamUrl = candidateStreamUrls[0];
+          }
           if (discoveredCookie) resolvedCookie = discoveredCookie;
           if (discoveredReferer) resolvedReferer = discoveredReferer;
           if (discoveredUA) resolvedUA = discoveredUA;
           if (discoveredLicense) resolvedLicenseUrl = discoveredLicense;
           hasDrmKeys = Object.keys(clearKeysMap).length > 0;
 
-          console.log(`[  API  ]   Matched  Channel  :  "${ch.name   ||   ch.title   ||   ch.id   ||   'default'}" (ID  :   ${ch.id   ||   channelId   ||   'first'})   |   Keys  Found  :   ${Object.keys(clearKeysMap).length}`);
+          const matchedLabel = ch.name || ch.title || ch.match_id || ch.id || channelId || "default";
+          console.log(`[ API ] Matched: "${matchedLabel}" | Servers: ${candidateStreamUrls.length} | Keys: ${Object.keys(clearKeysMap).length}`);
 
           const chTitle = ch.name || ch.title;
           if (chTitle && !title) {
@@ -1937,12 +1993,12 @@ if (isDrmOrDash && videoElement) {
           }
         } catch (apiErr) {
           console.warn("[ API WARN ]", apiErr.message);
-          //   Only  Abort  if  There  is  No  Fallback  Stream  URL  Available
+          //   Only  Abort  If  No  Fallback  Stream  URL  Is  Available
           if (!finalStreamUrl) throw apiErr;
         }
       }
 
-      //   2.  Optional   :   Fetch  Standalone  Cookie / Token  URL   (  ?cookieUrl=...  )
+      //   2.  Optional  Fetch  For  Standalone  Cookie  Or  Token  Endpoint
       if ((forceRefresh || !resolvedCookie) && cookieUrl) {
         try {
           const resp = await fetch(decodeURIComponent(cookieUrl), { cache: "no-store" });
@@ -1960,7 +2016,7 @@ if (isDrmOrDash && videoElement) {
       }
     }
 
-    //   Auto - Recovery  Listener  :  Silently  Refreshes  Expired  401 / 403  Tokens  OR  Rotated  4012  DRM  Keys
+    //   Auto - Recovery  Listener  To  Silently  Refresh  Expired  Tokens  Or  Rotated  DRM  Keys
     shakaPlayer.addEventListener('error', async (event) => {
       const err = event.detail;
       logShakaDetail(err, "SHAKA  EVENT");
@@ -1985,7 +2041,23 @@ if (isDrmOrDash && videoElement) {
             if (resolvedLicenseUrl) drmCfg.servers = { 'com.widevine.alpha': resolvedLicenseUrl };
             shakaPlayer.configure({ drm: drmCfg });
           }
-          await shakaPlayer.load(finalStreamUrl);
+
+          //   Retry  Across  All  Discovered  Servers  During  Auto - Recovery
+          const recoveryUrls = candidateStreamUrls.length ? candidateStreamUrls : [finalStreamUrl];
+          let recovered = false;
+          let lastRecErr = null;
+          for (const recUrl of recoveryUrls) {
+            try {
+              finalStreamUrl = recUrl;
+              await shakaPlayer.load(recUrl);
+              recovered = true;
+              break;
+            } catch (e) {
+              lastRecErr = e;
+            }
+          }
+          if (!recovered) throw lastRecErr || new Error("Recovery  Failed  On  All  Servers");
+
           videoElement.play().catch(() => {});
           console.log("[  AUTO - RECOVERY  ]   Stream  Resumed  With  Fresh  Config  !!");
         } catch (recErr) {
@@ -2008,7 +2080,7 @@ if (isDrmOrDash && videoElement) {
 
         if (!finalStreamUrl) throw new Error("No  Stream  URL  Provided  or  Found  in  API  .");
 
-        //   3.  Configure  Shaka  For  Live  +  Low - Latency  +  ClearKey  DRM
+        //   3.  Configure  Shaka  Player  For  Live  Low - Latency  And  DRM  Playback
         const shakaConfig = {
           manifest: { defaultPresentationDelay: 5 },
           streaming: {
@@ -2043,7 +2115,7 @@ if (isDrmOrDash && videoElement) {
           }
         });
 
-        //   4.  Universal  Request  Filter   (  Akamai / JioTV  Query  Token  +  Optional  Vercel  Header  Proxy  )
+        //   4.  Universal  Request  Filter  For  Query  Tokens  And  Server - Side  Header  Proxy
         shakaPlayer.getNetworkingEngine().registerRequestFilter((type, request) => {
           const isMedia =
             type === shaka.net.NetworkingEngine.RequestType.MANIFEST ||
@@ -2053,7 +2125,7 @@ if (isDrmOrDash && videoElement) {
 
           let targetUrl = request.uris[0];
 
-          //   A )  Properly  Append  Akamai / JioTV  Token   (  Supports  __hdnea=  ,,   __hdnea_=  ,,   __hdnea__=  ,,   &  Raw  Token  )
+          //   Append  Akamai  Or  JioTV  Query  Tokens  To  Manifest  And  Segment  URLs
           if (resolvedCookie) {
             const cleanCookie = resolvedCookie.trim();
             const hdneaMatch = cleanCookie.match(/(__hdnea(?:__|_)?=[^;\s]+)/i);
@@ -2065,7 +2137,7 @@ if (isDrmOrDash && videoElement) {
             }
           }
 
-          //   B )  If  " &proxy=1 "  is  Set  ,,   Route  Through  " /api/proxy "  So  Real  Cookie / Referer / UA  Headers  Are  Sent  Server - Side
+          //   Route  Through  Edge  Proxy  When  Proxy  Flag  Is  Enabled  For  Custom  Headers
           if (useProxy && !targetUrl.startsWith(window.location.origin + "/api/proxy")) {
             const proxyParams = new URLSearchParams({ url: targetUrl });
             if (resolvedCookie) proxyParams.set("cookie", resolvedCookie);
@@ -2077,9 +2149,25 @@ if (isDrmOrDash && videoElement) {
           request.uris[0] = targetUrl;
         });
 
-        console.log(`[  DRM  ]   Loading   :   ${finalStreamUrl.substring(0, 80)}   🕊️  .......`);
-        await shakaPlayer.load(finalStreamUrl);
-        console.log("[  DRM  ]   Manifest  Loaded  Successfully  !!");
+        //   5.  Multi - Server  Failover  Loop  Across  All  Discovered  Stream  Candidates
+        const urlsToTry = candidateStreamUrls.length ? candidateStreamUrls : [finalStreamUrl];
+        let loadedStream = false;
+        let lastLoadErr = null;
+
+        for (let i = 0; i < urlsToTry.length; i++) {
+          finalStreamUrl = urlsToTry[i];
+          try {
+            console.log(`[  DRM  ]   Trying  Server  #${i + 1}/${urlsToTry.length}  :  ${finalStreamUrl.substring(0, 80)}   🕊️  .......`);
+            await shakaPlayer.load(finalStreamUrl);
+            loadedStream = true;
+            console.log(`[  DRM  ]   Manifest  Loaded  Successfully  From  Server  #${i + 1}  !!`);
+            break;
+          } catch (serverErr) {
+            lastLoadErr = serverErr;
+            console.warn(`[  DRM  ]   Server  #${i + 1}  Failed   (  Code  :  ${serverErr?.code || "?"}  )  ,,   Trying  Next   🕊️  .......`);
+          }
+        }
+        if (!loadedStream) throw lastLoadErr || new Error("All  Stream  Servers  Failed  To  Load  .");
 
         //   Populate  Plyr  Quality  Menu  From  DASH  tracks
         const tracks = shakaPlayer.getVariantTracks();
