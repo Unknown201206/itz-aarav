@@ -1800,6 +1800,48 @@ if (isDrmOrDash && videoElement) {
 
     let isRefreshingToken = false;
     let lastRefreshAt = 0;
+    let proactiveRefreshTimer = null;
+
+    //   Schedule  Silent  Background  Config  Refresh  Before  Token  Expiration  Timestamp
+    function scheduleProactiveTokenRefresh(cookieStr, explicitExpireUnix = 0) {
+      clearTimeout(proactiveRefreshTimer);
+      if (!apiUrl && !cookieUrl) return;
+
+      let expUnix = Number(explicitExpireUnix) || 0;
+      if (!expUnix && cookieStr) {
+        const m = String(cookieStr).match(/~exp=(\d{10})/i);
+        if (m) expUnix = parseInt(m[1], 10);
+      }
+      if (!expUnix || expUnix <= 0) return;
+
+      //   Refresh  90  Seconds  Before  Expiration  So  Live  Segments  Never  Hit  HTTP  403
+      const msUntilRefresh = (expUnix * 1000) - Date.now() - 90000;
+      const delayMs = Math.max(15000, Math.min(msUntilRefresh, 2147483647));
+
+      if (window.DEBUG_MODE) {
+        console.log(`[  TOKEN  TIMER  ]   Scheduled  Silent  Refresh  in   ${Math.round(delayMs / 60000)}  Min`);
+      }
+
+      proactiveRefreshTimer = setTimeout(async () => {
+        if (isRefreshingToken) return;
+        isRefreshingToken = true;
+        lastRefreshAt = Date.now();
+        try {
+          console.log("[  TOKEN  TIMER  ]   Proactively  Refreshing  Expiring  Token  Before  Cutoff   🕊️  .......");
+          await fetchChannelConfig(true);
+          if (hasDrmKeys || resolvedLicenseUrl) {
+            const drmCfg = {};
+            if (hasDrmKeys) drmCfg.clearKeys = clearKeysMap;
+            if (resolvedLicenseUrl) drmCfg.servers = { 'com.widevine.alpha': resolvedLicenseUrl };
+            shakaPlayer.configure({ drm: drmCfg });
+          }
+        } catch (e) {
+          console.warn("[  TOKEN  TIMER  WARN  ]", e?.message || e);
+        } finally {
+          isRefreshingToken = false;
+        }
+      }, delayMs);
+    }
 
     //   Shared  Helper  To  Load  Or  Silently  Refresh  Channel  And  Match  Config  From  Any  JSON  API
     async function fetchChannelConfig(forceRefresh = false) {
@@ -1810,23 +1852,25 @@ if (isDrmOrDash && videoElement) {
           const targetApiUrl = decodeURIComponent(apiUrl);
           let res;
 
-          //   Try  Direct  Browser  Fetch  First  ,,   And  Fall  Back  To  Edge  Proxy  If  Proxy  Flag  Is  Active
+          //   Try  Direct  Browser  Fetch  First  ,,   And  Fall  Back  To  Edge  Proxy  On  CORS  Or  HTTP  Failure
           try {
             res = await fetch(targetApiUrl, { cache: "no-store" });
+            if (!res.ok) throw new Error(`Direct HTTP ${res.status}`);
           } catch (directErr) {
-            if (useProxy) {
-              const proxyApiParams = new URLSearchParams({ url: targetApiUrl });
-              if (resolvedReferer) proxyApiParams.set("referer", resolvedReferer);
-              if (resolvedUA) proxyApiParams.set("ua", resolvedUA);
-              if (resolvedCookie) proxyApiParams.set("cookie", resolvedCookie);
-              res = await fetch(`/api/proxy?${proxyApiParams.toString()}`, { cache: "no-store" });
-            } else {
-              throw directErr;
-            }
+            const proxyApiParams = new URLSearchParams({ url: targetApiUrl });
+            if (resolvedReferer) proxyApiParams.set("referer", resolvedReferer);
+            if (resolvedUA) proxyApiParams.set("ua", resolvedUA);
+            if (resolvedCookie) proxyApiParams.set("cookie", resolvedCookie);
+            res = await fetch(`/api/proxy?${proxyApiParams.toString()}`, { cache: "no-store" });
           }
 
           if (!res.ok) throw new Error(`API  HTTP   ${res.status}`);
           const data = await res.json();
+
+          //   Clear  Previous  Keys  When  Refreshing  So  Rotated  Keys  Replace  Stale  Ones
+          if (forceRefresh) {
+            Object.keys(clearKeysMap).forEach(k => delete clearKeysMap[k]);
+          }
 
           //   Universal  Collection  Finder  Supporting  Root  Arrays  ,,   Nested  Lists  ,,   Keyed  Maps  &  Single  Objects
           let ch = null;
@@ -1863,7 +1907,7 @@ if (isDrmOrDash && videoElement) {
             ch = data;
           }
 
-          if (!ch) throw new Error(`Channel / Match "${channelId || 'default'}" not found in API`);
+          if (!ch) throw new Error(`Channel  /  Match   "${channelId   ||   'default'}"   Not  Found  in  API`);
 
           //   Universal  Recursive  Scanner  For  All  Backup  Servers  ,,   Keys  ,,   Tokens  &  Headers
           const visited = new WeakSet();
@@ -1983,8 +2027,13 @@ if (isDrmOrDash && videoElement) {
           if (discoveredLicense) resolvedLicenseUrl = discoveredLicense;
           hasDrmKeys = Object.keys(clearKeysMap).length > 0;
 
+          //   Schedule  Silent  Background  Refresh  Using  JSON  Expire  Field  Or  Token  Timestamp
+          const explicitExp = ch.cookie_expire || ch.expires_at || ch.expire || 0;
+          scheduleProactiveTokenRefresh(resolvedCookie, explicitExp);
+
           const matchedLabel = ch.name || ch.title || ch.match_id || ch.id || channelId || "default";
-          console.log(`[ API ] Matched: "${matchedLabel}" | Servers: ${candidateStreamUrls.length} | Keys: ${Object.keys(clearKeysMap).length}`);
+
+          console.log(`[  API  ]   Matched   :   "${matchedLabel}"   |   Servers   :   ${candidateStreamUrls.length}   |   Keys   :   ${Object.keys(clearKeysMap).length}`);
 
           const chTitle = ch.name || ch.title;
           if (chTitle && !title) {
@@ -2125,15 +2174,19 @@ if (isDrmOrDash && videoElement) {
 
           let targetUrl = request.uris[0];
 
-          //   Append  Akamai  Or  JioTV  Query  Tokens  To  Manifest  And  Segment  URLs
+          //   Append  Or  Replace  Akamai  And  JioTV  Query  Tokens  On  Manifest  And  Segment  URLs
           if (resolvedCookie) {
             const cleanCookie = resolvedCookie.trim();
             const hdneaMatch = cleanCookie.match(/(__hdnea(?:__|_)?=[^;\s]+)/i);
             const isRawAkamai = cleanCookie.includes("exp=") && cleanCookie.includes("hmac=");
 
-            if ((hdneaMatch || isRawAkamai) && !targetUrl.includes("__hdnea")) {
+            if (hdneaMatch || isRawAkamai) {
+              const freshTokenParam = hdneaMatch ? hdneaMatch[1] : "__hdnea__=" + cleanCookie;
+              targetUrl = targetUrl
+                .replace(/([?&])__hdnea(?:__|_)?=[^&]+&?/gi, "$1")
+                .replace(/[?&]$/, "");
               const sep = targetUrl.includes("?") ? "&" : "?";
-              targetUrl += sep + (hdneaMatch ? hdneaMatch[1] : "__hdnea__=" + cleanCookie);
+              targetUrl += sep + freshTokenParam;
             }
           }
 
