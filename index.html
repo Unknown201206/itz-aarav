@@ -919,6 +919,8 @@
     }
 
 
+    window._extractedApiUrl = '';
+
     async function extractFromHtml() {
       const src = document.getElementById('htmlSourceInput').value;
       const pageUrlRaw = (document.getElementById('pageUrlInput')?.value || '').trim();
@@ -929,19 +931,27 @@
 
       //   Reset  Previous  Auto - Extracted  Fields  So  Stale  Values  Never  Mix  Across  Pastes
       window._extractedQualities = [];
+      window._extractedApiUrl = '';
       document.getElementById('channelId').value = '';
       document.getElementById('drmKey').value = '';
       document.getElementById('customReferer').value = '';
       document.getElementById('customCookie').value = '';
       document.getElementById('customUa').value = '';
 
-
+      //   Helper  To  Push  Unique  Non - Empty  Values  Into  Candidate  Arrays
       const uniquePush = (arr, val) => {
         if (!val) return;
         const clean = String(val).trim();
         if (clean && !arr.includes(clean)) arr.push(clean);
       };
 
+      //   Filter  Out  Static  Assets  ,,   Scripts  ,,   Stylesheets  &  Ad / CDN  Libraries
+      const isStaticAssetOrCdn = (urlStr) => {
+        return /\.(?:js|mjs|css|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|map)(?:\?|$)/i.test(urlStr) ||
+          /(?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|googletagmanager\.com|google-analytics\.com|googlesyndication\.com|doubleclick\.net|challenges\.cloudflare\.com)/i.test(urlStr);
+      };
+
+      //   Decode  Base64  Encoded  URLs  When  Present  In  Query  Params  Or  Inline  Scripts
       const decodeMaybeBase64Url = (val) => {
         if (!val) return '';
         const trimmed = String(val).trim();
@@ -955,13 +965,37 @@
         return '';
       };
 
+      //   Normalize  Escaped  Slashes  ,,   Hex / Unicode  Slashes  ,,   HTML  Entities  &  Base64 / URI  Strings
+      const cleanSrc = src
+        .replace(/\\\//g, '/')
+        .replace(/\\u002f/gi, '/')
+        .replace(/\\x2f/gi, '/')
+        .replace(/&amp;/gi, '&')
+        .replace(/atob\s*\(\s*["']([A-Za-z0-9+/=]{16,})["']\s*\)/gi, (_, b64) => {
+          const dec = decodeMaybeBase64Url(b64);
+          return dec ? `"${dec}"` : _;
+        })
+        .replace(/decodeURIComponent\s*\(\s*["']([^"']+)["']\s*\)/gi, (_, enc) => {
+          try { return `"${decodeURIComponent(enc)}"`; } catch { return _; }
+        });
+
       const foundSummary = [];
       const foundLines = [];
       const conflictLines = [];
       const missingLines = [];
       const mismatchLines = [];
 
-      //   0.  Parse  Optional  Source  Page  URL   (  Captures  Direct  Stream  ,,   ?url= / ?id=  &  Origin  )
+      //   Discover  Whatever  Query  Parameter  Names  The  HTML  Itself  Reads  From  Location  Search
+      const streamParamKeys = ['url', 'src', 'file', 'link', 'source', 'stream', 'm3u8', 'mpd', 'video', 'play'];
+      const dynamicIdParamNames = [];
+      for (const m of cleanSrc.matchAll(/(?:URLSearchParams\s*\([^)]*\)|params|searchParams|query)\s*\.\s*get\s*\(\s*["']([a-zA-Z0-9_-]{1,32})["']\s*\)/gi)) {
+        const paramName = m[1].trim();
+        if (paramName && !streamParamKeys.includes(paramName.toLowerCase())) {
+          uniquePush(dynamicIdParamNames, paramName);
+        }
+      }
+
+      //   0.  Parse  Optional  Source  Page  URL   (  Captures  Direct  Stream  ,,   Dynamic  ID  &  Origin  )
       let pageUrlId = '';
       let pageUrlOrigin = '';
       let pageUrlStream = '';
@@ -975,12 +1009,13 @@
           ? rawLinkInput.value.trim()
           : ''
       );
+
       if (candidatePageUrl) {
         try {
           const pu = new URL(candidatePageUrl);
           const pLower = pu.pathname.toLowerCase();
 
-          //   If  User  Pasted  a  Direct  Stream  or  .json  Link  into  Source  Page  URL  ,,   Capture  it  Directly
+          //   If  User  Pasted  A  Direct  Stream  Or  JSON  Link  Into  Source  Page  URL  ,,   Capture  It  Directly
           if (/\.json$/i.test(pLower) || pu.href.toLowerCase().includes('.json?')) {
             pageUrlApi = pu.href;
             pageUrlIsDirectMedia = true;
@@ -991,21 +1026,26 @@
             pageUrlOrigin = pu.origin + '/';
           }
 
+          //   Extract  Channel  Or  Match  ID  Using  HTML - Discovered  Keys  Plus  Universal  Fallbacks
           if (!pageUrlIsDirectMedia) {
-            pageUrlId = (
-              pu.searchParams.get('id') ||
-              pu.searchParams.get('ch') ||
-              pu.searchParams.get('channel') ||
-              pu.searchParams.get('channel_id') ||
-              pu.searchParams.get('c') || ''
-            ).trim();
+            const idKeysToCheck = [
+              ...dynamicIdParamNames,
+              'id', 'match', 'match_id', 'matchId', 'ch', 'channel', 'channel_id', 'channelId',
+              'stream_id', 'streamId', 'event', 'event_id', 'slug', 'c', 'v'
+            ];
+            for (const k of idKeysToCheck) {
+              const foundVal = pu.searchParams.get(k);
+              if (foundVal && foundVal.trim()) {
+                pageUrlId = foundVal.trim();
+                break;
+              }
+            }
           }
 
           const rawParamApi = pu.searchParams.get('api') || pu.searchParams.get('json') || '';
           const decodedApi = decodeMaybeBase64Url(rawParamApi);
           if (decodedApi) pageUrlApi = decodedApi;
 
-          const streamParamKeys = ['url', 'src', 'file', 'link', 'source', 'stream', 'm3u8', 'mpd', 'video', 'play'];
           for (const key of streamParamKeys) {
             const rawVal = pu.searchParams.get(key);
             const resolvedVal = decodeMaybeBase64Url(rawVal);
@@ -1044,28 +1084,34 @@
         foundLines.push(`•   Quality  Buttons  Ready   (  ${resolvedVariants.length}  )  :  Auto ,  ${resolvedVariants.map(v => v.label).join(' ,  ')}   (  3 - Per - Row  Bar  Below  Player  )  .`);
       }
 
-      //   Normalize  Escaped  Slashes  &  Inline  Base64  Strings  Before  Scanning  HTML
-      const cleanSrc = src
-        .replace(/\\\//g, '/')
-        .replace(/\\u002f/gi, '/')
-        .replace(/atob\s*\(\s*["']([A-Za-z0-9+/=]{16,})["']\s*\)/gi, (_, b64) => {
-          const dec = decodeMaybeBase64Url(b64);
-          return dec ? `"${dec}"` : _;
-        });
-
-      //   1.  JSON / Channel  API  URLs   (  Page  URL  ?api= / ?url=.json  ,,   var API = "..."  ,,   Any  .json  Endpoint  )
+      //   1.  Universal  JSON / Channel / Match  API  URLs   (  Variables  ,,   Fetch  Calls  &  JSON  Endpoints  )
       const apiCandidates = [];
       if (pageUrlApi) uniquePush(apiCandidates, pageUrlApi);
-      for (const m of cleanSrc.matchAll(/\b(?:api|apiUrl|api_url|channelApi|channelsUrl|playlistUrl|jsonUrl|dataUrl|endpoint)\s*[:=]\s*["'`](https?:\/\/[^"'`<>\s]+)["'`]/gi)) {
-        uniquePush(apiCandidates, m[1]);
+
+      //   Match  Any  Variable  Or  Property  Named  With  API / Base / Worker / Endpoint / Playlist / Stream / Live / Match / Channel / Feed / Data / Config / Server
+      for (const m of cleanSrc.matchAll(/\b[a-zA-Z0-9_$]*(?:api|base|worker|endpoint|playlist|channel|match|live|stream|feed|json|data|config|server|backend)[a-zA-Z0-9_$]*\s*[:=]\s*["'`](https?:\/\/[^"'`<>\s]+)["'`]/gi)) {
+        const candidate = m[1];
+        if (!isStaticAssetOrCdn(candidate) && !/\.(?:m3u8|mpd|mp4|webm|ogg|mov)(?:\?|$)/i.test(candidate)) {
+          uniquePush(apiCandidates, candidate);
+        }
       }
+
+      //   Match  Direct  Fetch  ,,   Axios  Or  XHR  Requests  To  API  Endpoints
+      for (const m of cleanSrc.matchAll(/\b(?:fetch|axios\.get|\$\.getJSON|\$\.get|\.open)\s*\(\s*(?:["'`]GET["'`]\s*,\s*)?["'`](https?:\/\/[^"'`<>\s?$]+)["'`]/gi)) {
+        const candidate = m[1];
+        if (!isStaticAssetOrCdn(candidate) && !/\.(?:m3u8|mpd|mp4|webm|ogg|mov)(?:\?|$)/i.test(candidate)) {
+          uniquePush(apiCandidates, candidate);
+        }
+      }
+
+      //   Match  Any  Explicit  JSON  URL  In  HTML  Or  Scripts
       for (const m of cleanSrc.matchAll(/https?:\/\/[^\s"'`<>]+\.json(?:\?[^\s"'`<>]*)?/gi)) {
-        if (!/(?:manifest|package|tsconfig|lottie|schema|font)\.json/i.test(m[0])) {
+        if (!/(?:manifest|package|tsconfig|lottie|schema|font)\.json/i.test(m[0]) && !isStaticAssetOrCdn(m[0])) {
           uniquePush(apiCandidates, m[0]);
         }
       }
 
-      //   2.  Direct  Stream  URLs   (  Page  URL  ?url=  Prioritized  Over  HTML  Fallbacks  ,,   .m3u8  ,,   .mpd  ,,   .mp4 / .webm  )
+      //   2.  Direct  Stream  URLs   (  Page  URL  Prioritized  Over  HTML  Fallbacks  ,,   HLS  ,,   DASH  &  HTML5  )
       const htmlStreamCandidates = [];
       for (const m of cleanSrc.matchAll(/https?:\/\/[^\s"'`<>]+\.(?:m3u8|mpd)(?:\?[^\s"'`<>]*)?/gi)) {
         uniquePush(htmlStreamCandidates, m[0]);
@@ -1090,6 +1136,7 @@
       const readsDynamicUrlStream = /URLSearchParams\s*\(\s*(?:window\.)?location\.search\s*\)\.get\s*\(\s*["'](url|src|file|link|source|stream|m3u8|mpd|video|play)["']\s*\)/i.exec(cleanSrc);
 
       if (selectedApi) {
+        window._extractedApiUrl = selectedApi;
         rawLinkInput.value = selectedApi;
         foundSummary.push('API');
         foundLines.push(`•   API  URL  :  ${selectedApi}${pageUrlApi ? ' (  From  Source  Page  URL  )' : ''}`);
@@ -1116,41 +1163,40 @@
         mismatchLines.push(`•   Both  an  API  URL  &  a  Direct  Stream  URL  Exist  in  This  HTML  .   Prioritized  API   (  ${selectedApi}  )  ;   Static  Stream  Was  :  ${selectedStream}`);
       }
 
-      //   3.  Channel  ID   (  Page  URL  ?id=  ,,   Hardcoded  JS  Var  ,,   API  Query  Param  )
+      //   3.  Channel / Match / Stream  ID   (  Page  URL  Query  ,,   Hardcoded  JS  Var  Or  API  Query  Param  )
       const htmlIdCandidates = [];
-      for (const m of cleanSrc.matchAll(/\b(?:channelId|channel_id|channelKey|streamId|chId|activeChannel)\s*[:=]\s*["']([^"'\s<>]{1,64})["']/gi)) {
+      for (const m of cleanSrc.matchAll(/\b(?:channelId|channel_id|channelKey|streamId|stream_id|matchId|match_id|eventId|event_id|chId|activeChannel|defaultChannel)\s*[:=]\s*["']([^"'\s<>]{1,64})["']/gi)) {
         uniquePush(htmlIdCandidates, decodeURIComponent(m[1]));
       }
-      for (const m of cleanSrc.matchAll(/fetchChannel\s*\(\s*["']([^"'\s<>]{1,64})["']\s*\)/gi)) {
+      for (const m of cleanSrc.matchAll(/\b(?:fetchChannel|loadChannel|loadMatch|playStream|getStream)\s*\(\s*["']([^"'\s<>]{1,64})["']\s*\)/gi)) {
         uniquePush(htmlIdCandidates, decodeURIComponent(m[1]));
       }
       if (selectedApi) {
-        const apiIdMatch = selectedApi.match(/[?&](?:id|channel|ch)=([^&#]+)/i);
+        const apiIdMatch = selectedApi.match(/[?&](?:id|match|match_id|channel|ch|slug)=([^&#]+)/i);
         if (apiIdMatch && apiIdMatch[1]) uniquePush(htmlIdCandidates, decodeURIComponent(apiIdMatch[1]));
       }
 
-      const readsDynamicUrlId = /URLSearchParams\s*\(\s*(?:window\.)?location\.search\s*\)\.get\s*\(\s*["'](id|ch|channel|channel_id|c)["']\s*\)/i.exec(cleanSrc);
       const selectedChannelId = pageUrlId || htmlIdCandidates[0] || '';
 
       if (selectedChannelId) {
         document.getElementById('channelId').value = selectedChannelId;
         foundSummary.push(`ID: ${selectedChannelId}`);
-        foundLines.push(`•   Channel  ID  :  ${selectedChannelId}${pageUrlId ? ' (  From  Source  Page  URL  )'  :  ' (  From  HTML  )'}`);
-      } else if (readsDynamicUrlId) {
-        missingLines.push(`•   Channel  ID  :  NOT  FOUND  in  HTML   —   This  Page  Reads  "?${readsDynamicUrlId[1]}=..."  Dynamically  From  The  Browser  URL  !!   Paste  The  Full  Page  URL  Above  or  Type  The  Channel  ID  Manually   (  Otherwise  Channel  #1   Will  Play  )  .`);
+        foundLines.push(`•   Channel / Match  ID  :  ${selectedChannelId}${pageUrlId ? ' (  From  Source  Page  URL  )' : ' (  From  HTML  )'}`);
+      } else if (dynamicIdParamNames.length) {
+        missingLines.push(`•   Channel / Match  ID  :  NOT  FOUND  in  HTML   —   This  Page  Reads   "?${dynamicIdParamNames[0]}=..."  Dynamically  From  The  Browser  URL  !!   Paste  The  Full  Page  URL  Above  or  Type  The  ID  Manually   (  Otherwise  Item  #1   Will  Play  )  .`);
       } else if (selectedApi) {
-        missingLines.push('•   Channel  ID  : Not  Found   (  if  This  JSON  API  Has  Multiple  Channels  ,,   Enter  The  Channel  ID  Manually  )  .');
+        missingLines.push('•   Channel / Match  ID  :  Not  Found   (  if  This  JSON  API  Has  Multiple  Items  ,,   Enter  The  ID  Manually  )  .');
       }
 
       if (pageUrlId && htmlIdCandidates.length && !htmlIdCandidates.includes(pageUrlId)) {
-        mismatchLines.push(`•   Channel  ID  Mismatch  :  Source  Page  URL  Has   "${pageUrlId}"  ,,   While  HTML  Mentions   [  ${htmlIdCandidates.join(', ')}  ]  .   Using  Page  URL  ID   "${pageUrlId}"  .`);
+        mismatchLines.push(`•   ID  Mismatch  :  Source  Page  URL  Has   "${pageUrlId}"  ,,   While  HTML  Mentions   [  ${htmlIdCandidates.join(', ')}  ]  .   Using  Page  URL  ID   "${pageUrlId}"  .`);
       } else if (htmlIdCandidates.length > 1) {
-        conflictLines.push(`•   Multiple  Different  Channel  IDs  in  HTML   (  ${htmlIdCandidates.length}  )  :   ${htmlIdCandidates.join(', ')}   —   Selected   "${selectedChannelId}"  .`);
+        conflictLines.push(`•   Multiple  Different  IDs  in  HTML   (  ${htmlIdCandidates.length}  )  :   ${htmlIdCandidates.join(', ')}   —   Selected   "${selectedChannelId}"  .`);
       }
 
-      //   4.  Referer   (  Explicit  HTML  Referer  ,,   or  Auto - Fallback  To  Source  Page  URL  Origin  )
+      //   4.  Referer   (  Explicit  HTML  Referer  ,,   Or  Auto - Fallback  To  Source  Page  URL  Origin  )
       const refCandidates = [];
-      for (const m of cleanSrc.matchAll(/["']?referer["']?\s*(?:\]\s*=|:)\s*["'](https?:\/\/[^"']+)["']/gi)) {
+      for (const m of cleanSrc.matchAll(/["']?referer["']?\s*(?:\]\s*=|:|,)\s*["'](https?:\/\/[^"']+)["']/gi)) {
         uniquePush(refCandidates, m[1]);
       }
       if (refCandidates.length) {
@@ -1168,9 +1214,9 @@
         missingLines.push('•   Referer  :   Not  Found  in  HTML  .');
       }
 
-      //   5.  User - Agent
+      //   5.  User - Agent  Header  Extraction
       const uaCandidates = [];
-      for (const m of cleanSrc.matchAll(/["']?(?:user-agent|userAgent|user_agent)["']?\s*(?:\]\s*=|:)\s*["']([^"']{10,})["']/gi)) {
+      for (const m of cleanSrc.matchAll(/["']?(?:user-agent|userAgent|user_agent)["']?\s*(?:\]\s*=|:|,)\s*["']([^"']{10,})["']/gi)) {
         uniquePush(uaCandidates, m[1]);
       }
       if (uaCandidates.length) {
@@ -1184,12 +1230,12 @@
         missingLines.push('•   User - Agent  :  Not  Found  in  HTML  .');
       }
 
-      //   6.  Cookie  /  __hdnea  Token
+      //   6.  Cookie  Or  Akamai  Token  Extraction
       const cookieCandidates = [];
       for (const m of cleanSrc.matchAll(/__hdnea(?:__|_)?=[^\s"'`&;]+/gi)) {
         if (m[0].length > 15) uniquePush(cookieCandidates, m[0]);
       }
-      for (const m of cleanSrc.matchAll(/["']?cookie["']?\s*(?:\]\s*=|:)\s*["']([^"']{12,})["']/gi)) {
+      for (const m of cleanSrc.matchAll(/["']?cookie["']?\s*(?:\]\s*=|:|,)\s*["']([^"']{12,})["']/gi)) {
         if (!/^[a-zA-Z0-9_]+\s*\(/.test(m[1])) uniquePush(cookieCandidates, m[1]);
       }
       if (cookieCandidates.length) {
@@ -1205,9 +1251,9 @@
         foundLines.push('•   Cookie / Token  :  Loaded  Dynamically  From  JSON  API  .');
       }
 
-      //   7.  DRM  :  ClearKey  Pairs  OR  Widevine  License  URL
+      //   7.  DRM  ClearKey  Pairs  Or  Widevine  License  URL  Extraction
       const licenseCandidates = [];
-      for (const m of cleanSrc.matchAll(/(?:com\.widevine\.alpha|licenseUrl|license_url)\s*["']?\s*[:=]\s*["'](https?:\/\/[^"']+)["']/gi)) {
+      for (const m of cleanSrc.matchAll(/(?:com\.widevine\.alpha|licenseUrl|license_url|drmServer|laUrl)\s*["']?\s*[:=]\s*["'](https?:\/\/[^"']+)["']/gi)) {
         uniquePush(licenseCandidates, m[1]);
       }
       const keys = [];
@@ -1266,7 +1312,7 @@
         showToast('No  Stream  URL  or  Headers  Found   —   Check  Report');
       }
     }
-    
+
 
     /*   ===================================================================================================================
                    SMART  URL  PARSER   (  YOUTUBE  ,,   JSON  API  ,,   WRAPPED  M3U8  ,,   DASH  ,,   HTML5  )
@@ -1325,13 +1371,14 @@
         return { provider: 'youtube', label: 'YouTube', videoID };
       }
 
-      //   2.  JSON  Channel  API   (  E.g.  -  " sports.json "  OR  Extensionless  API  When  Channel  ID  is  Set  )
+      //   2.  JSON  Channel  Or  Match  API   (  Supports  JSON  Files  &  Extensionless  Worker  APIs  )
       const hasChannelId = Boolean(document.getElementById('channelId')?.value.trim());
       const isDirectVideoExt = /\.(m3u8|mpd|mp4|webm|ogg|mov)$/i.test(pathname);
+      const isExtractedApi = Boolean(window._extractedApiUrl && window._extractedApiUrl === unwrapped);
       if (
         pathname.endsWith('.json') ||
         lower.includes('.json?') ||
-        (hasChannelId && !isDirectVideoExt && !lower.includes('.m3u8') && !lower.includes('.mpd'))
+        (!isDirectVideoExt && !lower.includes('.m3u8') && !lower.includes('.mpd') && (hasChannelId || isExtractedApi))
       ) {
         return { provider: 'drm', label: 'JSON API (DRM)', api: unwrapped };
       }
@@ -1385,7 +1432,9 @@
     
 
     function clearInput() {
+      //   Clear  Previously  Extracted  Qualities  &  API  Flags  On  Full  Reset
       window._extractedQualities = [];
+      window._extractedApiUrl = '';
       rawLinkInput.value = '';
       const pageUrlEl = document.getElementById('pageUrlInput');
       if (pageUrlEl) pageUrlEl.value = '';
