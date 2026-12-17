@@ -8,6 +8,7 @@ import ssl
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(ROOT, "channel-sources.json")
@@ -20,6 +21,19 @@ HEADERS = {
 }
 
 SSL_CTX = ssl.create_default_context()
+
+
+def is_safe_public_stream(url):
+    if not url or not isinstance(url, str):
+        return False
+    u = url.strip()
+    parsed = urlparse(u)
+    if parsed.scheme not in ("http", "https"):
+        return False
+    host = (parsed.hostname or "").lower()
+    if not host or host in ("localhost", "127.0.0.1", "0.0.0.0"):
+        return False
+    return True
 
 
 def fetch_text(url, timeout=25):
