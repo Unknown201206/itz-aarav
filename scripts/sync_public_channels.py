@@ -8,7 +8,7 @@ import ssl
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(ROOT, "channel-sources.json")
@@ -193,9 +193,13 @@ def discover_evora_live_feeds(config_url):
         re.IGNORECASE,
     )
     seen = set()
-    skip_keywords = ("willow", "iptv-org", "package", "manifest", "schema")
+    skip_keywords = ("iptv-org", "package", "manifest", "schema")
 
-    for key, url in pattern.findall(js_text):
+    def normalize_url(u):
+        return u.strip().replace("/refs/heads/main/", "/main/").rstrip("/")
+
+    for key, raw_url in pattern.findall(js_text):
+        url = normalize_url(raw_url)
         low_url = url.lower()
         low_key = key.lower()
         if url in seen or any(k in low_url for k in skip_keywords):
@@ -220,8 +224,30 @@ def discover_evora_live_feeds(config_url):
             }
         )
 
-    print(f"[EVORA] Discovered {len(discovered)} live JSON feed(s)")
+    print(f"[EVORA] Discovered {len(discovered)} unique live JSON feed(s)")
     return discovered
+
+
+def discover_evora_repo_files(owner="saptarshiorg", repo="saptarshiorg.github.io", branch="main"):
+    """List all .m3u, .m3u8, .json, and .js files across the entire repo & subfolders."""
+    tree_url = f"https://api.github.com/repos/{owner}/{repo}/git/trees/{branch}?recursive=1"
+    try:
+        data = json.loads(fetch_text(tree_url, timeout=25))
+    except Exception as exc:
+        print(f"[EVORA-TREE] Skipped repo scan: {exc}")
+        return []
+
+    keep_ext = (".m3u", ".m3u8", ".json", ".js")
+    raw_base = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/"
+
+    files = []
+    for entry in data.get("tree", []):
+        path = entry.get("path", "")
+        if entry.get("type") == "blob" and path.lower().endswith(keep_ext):
+            files.append({"path": path, "url": raw_base + quote(path)})
+
+    print(f"[EVORA-TREE] Found {len(files)} file(s) across repo & subfolders")
+    return files
 
 
 def main():
@@ -291,12 +317,22 @@ def main():
             }
         )
 
-    # 2. Auto-discover EVORA live JSON endpoints (FanCode, SonyLIV, etc.)
+    # 2. Auto-discover EVORA live JSON endpoints + scan all repo subfolders
     evora_feeds = discover_evora_live_feeds(cfg.get("evora_config_url", ""))
+    evora_repo_files = discover_evora_repo_files("saptarshiorg", "saptarshiorg.github.io", "main")
     evora_out = os.path.join(OUT_DIR, "evora-live-feeds.json")
-    if evora_feeds or not os.path.exists(evora_out):
+    if evora_feeds or evora_repo_files or not os.path.exists(evora_out):
         with open(evora_out, "w", encoding="utf-8") as ef:
-            json.dump({"updated_at": now_iso, "feeds": evora_feeds}, ef, ensure_ascii=False, indent=2)
+            json.dump(
+                {
+                    "updated_at": now_iso,
+                    "feeds": evora_feeds,
+                    "repo_files": evora_repo_files,
+                },
+                ef,
+                ensure_ascii=False,
+                indent=2,
+            )
 
     index_payload = {
         "updated_at": now_iso,
