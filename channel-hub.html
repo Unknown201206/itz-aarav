@@ -592,14 +592,16 @@
     // Multi-CDN JSON fetcher (0 Vercel bandwidth for synced data)
     async function fetchCdnJson(filename, bust = false) {
       const q = bust ? `?t=${Date.now()}` : "";
-      const urls = [CDN_BASE + filename + q, RAW_BASE + filename + q, LOCAL_BASE + filename + q];
+      const urls = bust
+        ? [RAW_BASE + filename + q, CDN_BASE + filename + q, LOCAL_BASE + filename + q]
+        : [CDN_BASE + filename + q, RAW_BASE + filename + q, LOCAL_BASE + filename + q];
       for (const u of urls) {
         try {
           const r = await fetch(u, { cache: bust ? "no-store" : "default" });
           if (r.ok) return await r.json();
         } catch {}
       }
-      throw new Error("Could not load " + filename);
+      throw new Error("Could  Not  Load  " + filename);
     }
 
     // Live API fetcher (Direct browser first -> Edge Proxy fallback only if CORS blocks)
@@ -882,18 +884,19 @@
     
 
     async function boot() {
+      const DEFAULT_LIVE = [
+        { id: "willow", name: "Willow Cricket", badge: "LIVE CRICKET", mode: "live_api", url: "https://willow-api.hogix28221.workers.dev/" },
+        { id: "allrounder", name: "Allrounder Sports", badge: "SPORTS TV", mode: "live_api", url: "https://allrounder3-0.pages.dev/api/sports.json" },
+        { id: "sonujson", name: "SonuJSON Sports", badge: "SPORTS TV", mode: "live_api", url: "https://sonujson-v7.pages.dev/Data/sports.json" }
+      ];
+
       let indexData = null;
       try {
-        indexData = await fetchCdnJson("index.json");
+        indexData = await fetchCdnJson("index.json", true);
       } catch {
-        // Fallback if GitHub Action hasn't run yet: still load your 3 Live Sports tabs!
         indexData = {
           updated_at: "Pending first sync",
-          live_sources: [
-            { id: "willow", name: "Willow Cricket", badge: "LIVE CRICKET", mode: "live_api", url: "https://willow-api.hogix28221.workers.dev/" },
-            { id: "allrounder", name: "Allrounder Sports", badge: "SPORTS TV", mode: "live_api", url: "https://allrounder3-0.pages.dev/api/sports.json" },
-            { id: "sonujson", name: "SonuJSON Sports", badge: "SPORTS TV", mode: "live_api", url: "https://sonujson-v7.pages.dev/Data/sports.json" }
-          ],
+          live_sources: DEFAULT_LIVE,
           evora_sources: [],
           sync_sources: []
         };
@@ -901,8 +904,12 @@
 
       document.getElementById("statusRight").textContent = indexData.updated_at ? `Synced: ${indexData.updated_at}` : "";
 
+      const liveList = Array.isArray(indexData.live_sources) && indexData.live_sources.length
+        ? indexData.live_sources
+        : DEFAULT_LIVE;
+
       allSources = [
-        ...(indexData.live_sources || []),
+        ...liveList,
         ...(indexData.evora_sources || []),
         ...(indexData.sync_sources || []),
         { id: "favorites", name: "Favorites", badge: "SAVED", mode: "fav" }
