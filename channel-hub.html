@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080c18">
+<title>AaRAv OffiCiaL — Live Channel Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080c18;--panel:rgba(18,25,43,.86);--panel2:#111a2c;--line:rgba(148,163,184,.16);--text:#f8fafc;--muted:#9aa8bd;--purple:#a78bfa;--blue:#60a5fa;--green:#4ade80;--yellow:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 10% 0%,rgba(124,58,237,.20),transparent 34%),radial-gradient(circle at 92% 12%,rgba(37,99,235,.18),transparent 32%),linear-gradient(145deg,#080c18,#0a1020 60%,#101126);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text)}button,input{font:inherit}.wrap{max-width:1240px;margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(140deg,#7c3aed,#2563eb);font-weight:900;box-shadow:0 8px 28px #4c1d9580}.brand strong{display:block;letter-spacing:.04em}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:2px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.btn,.pill{border:1px solid var(--line);background:rgba(255,255,255,.045);color:var(--text);border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}.btn:hover,.pill:hover{border-color:#8b5cf6;background:#6d28d933}.hero{display:grid;grid-template-columns:1.4fr .8fr;gap:20px;align-items:stretch;margin-bottom:20px}.hero-main,.stat-panel,.panel,.source-card,.channel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 18px 46px #00000030}.hero-main{border-radius:26px;padding:28px}.eyebrow{color:#c4b5fd;font-weight:800;letter-spacing:.18em;text-transform:uppercase;font-size:10px}.hero h1{font-size:clamp(27px,5vw,46px);line-height:1.08;margin:10px 0 12px;letter-spacing:-.045em}.gradient{background:linear-gradient(100deg,#fff,#c4b5fd 48%,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);line-height:1.7;margin:0;max-width:700px;font-size:13px}.stat-panel{border-radius:26px;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#080e1b9c;border:1px solid var(--line);border-radius:17px;padding:15px}.stat b{display:block;font-size:25px;letter-spacing:-.04em}.stat span{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.12em}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:20px 0}.search{flex:1;min-width:220px;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:#0b1221;color:var(--text);outline:none}.search:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf633}.filter{display:flex;gap:7px;flex-wrap:wrap}.pill.active{background:linear-gradient(110deg,#6d28d9,#2563eb);border-color:transparent}.section-head{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:28px 0 12px}.section-head h2{font-size:17px;margin:0}.section-head p{font-size:11px;color:var(--muted);margin:5px 0 0}.source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.source-card{border-radius:18px;padding:15px;min-width:0}.source-top{display:flex;justify-content:space-between;gap:10px;align-items:start}.source-card h3{font-size:13px;margin:0 0 6px}.source-card p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 12px}.source-count{font-size:20px;font-weight:800}.status{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:5px 8px;background:#33415555;color:#cbd5e1;white-space:nowrap}.status.ok{color:var(--green);background:#14532d40}.status.stale{color:var(--yellow);background:#78350f55}.status.error{color:var(--red);background:#88133755}.source-actions{display:flex;gap:7px;flex-wrap:wrap}.source-actions a,.source-actions button{font-size:10px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:#ffffff08;color:#dbeafe;text-decoration:none;font-weight:800;cursor:pointer}.source-actions a:hover,.source-actions button:hover{background:#7c3aed44}.channel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.channel{border-radius:18px;padding:14px;min-width:0;transition:transform .18s ease,border-color .18s ease}.channel:hover{transform:translateY(-3px);border-color:#8b5cf688}.channel-head{display:flex;align-items:center;gap:11px;min-width:0}.logo-wrap{position:relative;width:42px;height:42px;flex:0 0 42px}.logo{position:absolute;inset:0;width:42px;height:42px;border-radius:12px;background:#1b2740;border:1px solid var(--line);object-fit:contain;padding:4px;z-index:1}.logo-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#c4b5fd;font-weight:900;font-size:16px;z-index:0}.channel h3{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 4px}.channel small{color:var(--muted);font-size:10px}.meta{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tag{font-size:9px;color:#cbd5e1;background:#ffffff0a;border:1px solid var(--line);border-radius:999px;padding:5px 8px}.channel-actions{display:flex;gap:7px}.play{flex:1;background:linear-gradient(110deg,#6d28d9,#2563eb)!important;border-color:transparent!important;color:#fff!important}.empty{grid-column:1/-1;text-align:center;padding:35px 15px;color:var(--muted);border:1px dashed var(--line);border-radius:18px;font-size:13px}.notice{margin-top:20px;border:1px solid #f59e0b44;background:#78350f22;color:#fde68a;padding:14px 16px;border-radius:15px;font-size:11px;line-height:1.65}.footer{padding:28px 4px 0;text-align:center;color:#738197;font-size:10px}.hidden{display:none!important}@media(max-width:900px){.hero{grid-template-columns:1fr}.source-grid,.channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.wrap{padding:15px 12px 35px}.top{align-items:flex-start}.top-actions .btn{padding:8px 10px}.hero-main{padding:20px}.source-grid,.channel-grid{grid-template-columns:1fr}.stat-panel{padding:12px}.stat b{font-size:21px}.section-head{align-items:start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="mark">A</div><div><strong>AaRAv OffiCiaL</strong><small>Live Channel Hub</small></div></div>
+    <div class="top-actions"><a class="btn" href="/">Home</a><button class="btn" id="refreshBtn">↻ Refresh data</button></div>
+  </header>
+  <section class="hero">
+    <div class="hero-main"><div class="eyebrow">Public channel catalogue</div><h1>One hub. <span class="gradient">Multiple sources.</span></h1><p>Browse each channel source separately or use the merged catalogue. When the same free-to-watch channel appears in more than one source, its public stream alternatives are kept together for fallback in your existing player.</p></div>
+    <div class="stat-panel"><div class="stat"><b id="totalChannels">—</b><span>Unique channels</span></div><div class="stat"><b id="healthySources">—</b><span>Feeds updated</span></div><div class="stat"><b id="sourceCount">—</b><span>Configured feeds</span></div><div class="stat"><b id="syncTime">—</b><span>Last sync</span></div></div>
+  </section>
+
+  <div class="section-head"><div><h2>Choose a source</h2><p>Each source has its own button and source status. Select one to isolate its channels.</p></div><span class="status" id="catalogStatus">Loading catalogue</span></div>
+  <div class="source-grid" id="sourceGrid"><div class="empty">Loading source registry…</div></div>
+
+  <div class="section-head"><div><h2 id="channelHeading">All merged channels</h2><p id="channelSubheading">Duplicates are grouped and alternate public streams are retained where available.</p></div><span class="status" id="visibleCount">0 channels</span></div>
+  <div class="toolbar">
+    <input class="search" id="search" type="search" placeholder="Search channel, country, language or category…" autocomplete="off">
+    <div class="filter"><button class="pill active" data-filter="all">All</button><button class="pill" data-filter="sports">Sports</button><button class="pill" data-filter="india">India</button><button class="pill" data-filter="online">Source says online</button></div>
+  </div>
+  <div class="channel-grid" id="channelGrid"><div class="empty">Channel data will appear after the first successful GitHub Actions sync.</div></div>
+
+  <div class="notice"><b>Playback and rights note:</b> this catalogue imports only direct, non-tokenized HTTPS HLS/MP4/WebM links from selected free/public sources. It deliberately excludes protected DASH manifests, DRM keys, cookies, authentication headers and expiring access tokens. A channel marked as recently checked was checked by its source project, not guaranteed to play from every country or network.</div>
+  <footer class="footer">AaRAv OffiCiaL · Public channel index · Feeds are refreshed by GitHub Actions. Third-party sources can change or disappear.</footer>
+</div>
+<script>
+(() => {
+  const DATA_URL = '/channel-data.json';
+  const SOURCE_REGISTRY_URL = '/channel-sources.json';
+  const $ = (id) => document.getElementById(id);
+  let data = {channels:[],sources:[]};
+  let registry = {sources:[]};
+  let selectedSource = 'all';
+  let selectedFilter = 'all';
+
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtDate = (s) => { if(!s) return 'Not synced'; const d = new Date(s); return Number.isNaN(d.getTime()) ? s : d.toLocaleString(); };
+  const getSourceState = (id) => data.sources.find(s => s.id === id) || {status:'not_synced',channel_count:0,message:'Waiting for first sync'};
+  const sources = () => registry.sources || [];
+
+  function renderSources(){
+    const active = sources();
+    $('sourceGrid').innerHTML = active.map(src => {
+      const state = getSourceState(src.id);
+      const isAuto = !!src.auto_import;
+      const statusClass = state.status === 'ok' ? 'ok' : state.status === 'stale' ? 'stale' : state.status === 'error' ? 'error' : '';
+      const badge = state.status === 'ok' ? 'Updated' : state.status === 'stale' ? 'Using saved copy' : state.status === 'error' ? 'Fetch failed' : isAuto ? 'Awaiting sync' : 'Review only';
+      return `<article class="source-card">
+        <div class="source-top"><div><h3>${esc(src.name)}</h3><p>${esc(src.scope || src.group || '')} · ${esc(src.type.toUpperCase())}<br>${esc(src.description || '')}</p></div><span class="status ${statusClass}">${badge}</span></div>
+        <div class="source-top" style="align-items:end;margin:5px 0 12px"><div><div class="source-count">${Number(state.channel_count || 0).toLocaleString()}</div><small>Imported records</small></div><small style="color:var(--muted);text-align:right">${esc(state.last_success ? fmtDate(state.last_success) : (isAuto ? 'No successful sync yet' : 'Manual review'))}</small></div>
+        <div class="source-actions">${isAuto ? `<button data-source="${esc(src.id)}" class="source-select">Show channels</button><a href="/data/sources/${esc(src.id)}.json" target="_blank" rel="noopener">Open JSON</a>` : (src.no_external_link ? `<span style="font-size:10px;color:#fbbf24;font-weight:800;padding:7px 2px">Protected feed · excluded</span>` : `<a href="${esc(src.url)}" target="_blank" rel="noopener">Open source</a>`)}${src.repository ? `<a href="${esc(src.repository)}" target="_blank" rel="noopener">Repository</a>` : ''}</div>
+      </article>`;
+    }).join('') || '<div class="empty">No source definitions found.</div>';
+    document.querySelectorAll('.source-select').forEach(btn => btn.addEventListener('click', () => {
+      selectedSource = selectedSource === btn.dataset.source ? 'all' : btn.dataset.source;
+      $('channelHeading').textContent = selectedSource === 'all' ? 'All merged channels' : (sources().find(s=>s.id===selectedSource)?.name || 'Selected source');
+      $('channelSubheading').textContent = selectedSource === 'all' ? 'Merged catalogue with cross-source alternatives.' : 'Only channels contributed by this source are shown.';
+      renderChannels();
+    }));
+  }
+
+  function matchesFilter(ch){
+    if(selectedSource !== 'all' && !(ch.source_ids || []).includes(selectedSource)) return false;
+    if(selectedFilter === 'sports' && !String(ch.category || '').toLowerCase().includes('sport')) return false;
+    if(selectedFilter === 'india' && !['IN','IND','INDIA'].includes(String(ch.country || '').toUpperCase())) return false;
+    if(selectedFilter === 'online' && !['online','working','available','verified','ok'].includes(String(ch.availability || '').toLowerCase())) return false;
+    const q = $('search').value.trim().toLowerCase();
+    if(q){ const hay = [ch.name,ch.country,ch.language,ch.category,(ch.source_names||[]).join(' ')].join(' ').toLowerCase(); if(!hay.includes(q)) return false; }
+    return true;
+  }
+
+  function playUrl(ch){
+    const player = new URL('/video-player.html', location.origin);
+    player.searchParams.set('provider','drm');
+    player.searchParams.set('api', new URL(DATA_URL, location.origin).href);
+    player.searchParams.set('id', ch.id);
+    player.searchParams.set('title', ch.name);
+    return player.href;
+  }
+
+  async function copyApi(ch){
+    const val = `api=${new URL(DATA_URL, location.origin).href}&id=${ch.id}`;
+    try { await navigator.clipboard.writeText(val); alert('Player API + ID copied.'); }
+    catch { prompt('Copy player API + ID:', val); }
+  }
+
+  function renderChannels(){
+    const rows = (data.channels || []).filter(matchesFilter);
+    $('visibleCount').textContent = `${rows.length.toLocaleString()} channels`;
+    $('channelGrid').innerHTML = rows.slice(0,1200).map(ch => {
+      const sourceLabels = (ch.source_names || []).slice(0,3).map(esc).join(' · ');
+      const initial = esc(String(ch.name || '?').slice(0,1).toUpperCase());
+      const logo = `<div class="logo-wrap"><span class="logo-fallback">${initial}</span>${ch.logo ? `<img class="logo" src="${esc(ch.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</div>`;
+      const backups = (ch.backup_streams || []).length;
+      const status = ['online','working','available','verified','ok'].includes(String(ch.availability||'').toLowerCase()) ? 'Source says online' : 'Listed';
+      return `<article class="channel"><div class="channel-head">${logo}<div style="min-width:0"><h3 title="${esc(ch.name)}">${esc(ch.name)}</h3><small>${esc(ch.country || 'Country n/a')} ${ch.language ? '· '+esc(ch.language) : ''}</small></div></div>
+      <div class="meta"><span class="tag">${esc(ch.category || 'TV')}</span><span class="tag">${esc(ch.format || 'Stream')}</span><span class="tag">${status}</span>${backups ? `<span class="tag">+${backups} backup(s)</span>` : ''}</div>
+      <small style="display:block;color:var(--muted);font-size:9px;min-height:14px;margin-bottom:11px" title="${esc(sourceLabels)}">${sourceLabels || 'Source not specified'}</small>
+      <div class="channel-actions"><a class="source-actions play" style="display:block;text-align:center;flex:1;padding:9px 10px" href="${esc(playUrl(ch))}">▶ Play in my player</a><button class="pill copy-api" data-id="${esc(ch.id)}">Copy API + ID</button></div></article>`;
+    }).join('') || '<div class="empty">No matching channels. Try another source or filter.</div>';
+    document.querySelectorAll('.copy-api').forEach(btn => btn.addEventListener('click', () => { const ch = rows.find(x=>x.id===btn.dataset.id); if(ch) copyApi(ch); }));
+  }
+
+  async function load(){
+    $('catalogStatus').textContent = 'Refreshing';
+    try{
+      const [d,r] = await Promise.all([
+        fetch(DATA_URL + '?t=' + Date.now(), {cache:'no-store'}).then(x=>{if(!x.ok)throw new Error('channel-data.json HTTP '+x.status);return x.json();}),
+        fetch(SOURCE_REGISTRY_URL + '?t=' + Date.now(), {cache:'no-store'}).then(x=>{if(!x.ok)throw new Error('channel-sources.json HTTP '+x.status);return x.json();})
+      ]);
+      data=d; registry=r;
+      $('totalChannels').textContent = Number(data.summary?.unique_channels ?? data.channels?.length ?? 0).toLocaleString();
+      $('healthySources').textContent = Number(data.summary?.successful_sources || 0).toLocaleString();
+      $('sourceCount').textContent = Number(data.summary?.source_feeds ?? registry.sources?.length ?? 0).toLocaleString();
+      $('syncTime').textContent = data.last_successful_sync ? new Date(data.last_successful_sync).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '—';
+      $('catalogStatus').textContent = data.last_successful_sync ? 'Data loaded' : 'First sync pending';
+      $('catalogStatus').className = 'status ' + (data.last_successful_sync ? 'ok' : 'stale');
+      renderSources(); renderChannels();
+    }catch(err){
+      $('catalogStatus').textContent = 'Cannot load data'; $('catalogStatus').className='status error';
+      $('channelGrid').innerHTML = `<div class="empty">${esc(err.message)}<br><br>Deploy the catalogue files and run the “Sync Public Channel Catalogue” GitHub Action once.</div>`;
+    }
+  }
+  document.querySelectorAll('[data-filter]').forEach(btn => btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-filter]').forEach(x=>x.classList.remove('active'));
+    btn.classList.add('active'); selectedFilter=btn.dataset.filter; renderChannels();
+  }));
+  $('search').addEventListener('input',renderChannels);
+  $('refreshBtn').addEventListener('click',load);
+  load();
+})();
+</script>
+</body>
+</html>

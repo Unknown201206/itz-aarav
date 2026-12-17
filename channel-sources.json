@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "nexonic_verified",
+      "name": "Nexonic · Verified Global",
+      "type": "m3u",
+      "url": "https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u",
+      "group": "Free-to-watch directory",
+      "scope": "Global",
+      "trust": "publisher-stated-free",
+      "auto_import": true,
+      "priority": 1,
+      "description": "The publisher says this list contains channels that passed a recent health check."
+    },
+    {
+      "id": "nexonic_india",
+      "name": "Nexonic · India",
+      "type": "m3u",
+      "url": "https://nexonic-technologies.github.io/nexonic-iptv/playlists/countries/in.m3u",
+      "group": "Free-to-watch directory",
+      "scope": "India",
+      "trust": "publisher-stated-free",
+      "auto_import": true,
+      "priority": 2,
+      "description": "India country playlist from the Nexonic free-channel project."
+    },
+    {
+      "id": "free_tv_global",
+      "name": "Free-TV · Global",
+      "type": "m3u",
+      "url": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
+      "group": "Free-to-watch directory",
+      "scope": "Global",
+      "trust": "free-only-project-policy",
+      "auto_import": true,
+      "priority": 3,
+      "description": "The repository says it includes officially free channels and excludes paid subscription channels."
+    },
+    {
+      "id": "nexus_sports",
+      "name": "IPTV Nexus · Sports JSON",
+      "type": "json",
+      "url": "https://dearbulut.github.io/iptv/api/v1/by-category/sports.json",
+      "group": "Free-to-watch directory",
+      "scope": "Sports · Global",
+      "trust": "publisher-stated-free",
+      "auto_import": true,
+      "priority": 4,
+      "description": "Sports-category JSON from a project that says it rejects subscription and credential-protected streams."
+    },
+    {
+      "id": "nexus_india",
+      "name": "IPTV Nexus · India JSON",
+      "type": "json",
+      "url": "https://dearbulut.github.io/iptv/api/v1/by-country/in.json",
+      "group": "Free-to-watch directory",
+      "scope": "India",
+      "trust": "publisher-stated-free",
+      "auto_import": true,
+      "priority": 5,
+      "description": "India country JSON from the same project."
+    },
+    {
+      "id": "doubo_public_index",
+      "name": "Doubo · Public Channel Index",
+      "type": "reference",
+      "url": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/index.json",
+      "repository": "https://github.com/streamline-iptv/iptv-playlists",
+      "group": "Review before import",
+      "scope": "Global · JSON index",
+      "trust": "public-broadcaster-claim",
+      "auto_import": false,
+      "description": "The repository describes this as a machine-readable index. Its exact channel-record schema has not been validated for this collector yet."
+    },
+    {
+      "id": "iptv_org_sports",
+      "name": "IPTV-org · Sports playlist",
+      "type": "reference",
+      "url": "https://iptv-org.github.io/iptv/categories/sports.m3u",
+      "repository": "https://github.com/iptv-org/iptv",
+      "group": "Review before import",
+      "scope": "Sports · Global",
+      "trust": "community-public-list",
+      "auto_import": false,
+      "description": "Large community playlist. Public listing does not by itself establish redistribution rights for every channel. Review entries before adding them to the automatic player catalogue."
+    },
+    {
+      "id": "iptv_org_india",
+      "name": "IPTV-org · India playlist",
+      "type": "reference",
+      "url": "https://iptv-org.github.io/iptv/countries/in.m3u",
+      "repository": "https://github.com/iptv-org/iptv",
+      "group": "Review before import",
+      "scope": "India",
+      "trust": "community-public-list",
+      "auto_import": false,
+      "description": "Country playlist from the community directory; review broadcaster rights before importing."
+    },
+    {
+      "id": "iptv_org_global",
+      "name": "IPTV-org · Global playlist",
+      "type": "reference",
+      "url": "https://iptv-org.github.io/iptv/index.m3u",
+      "repository": "https://github.com/iptv-org/iptv",
+      "group": "Review before import",
+      "scope": "Global",
+      "trust": "community-public-list",
+      "auto_import": false,
+      "description": "Global community playlist; not automatically merged until individual channel sources have been reviewed."
+    },
+    {
+      "id": "saptarshi_repo",
+      "name": "Saptarshi / EVORA · Feed map",
+      "type": "reference",
+      "url": "https://github.com/saptarshiorg/saptarshiorg.github.io",
+      "repository": "https://github.com/saptarshiorg/saptarshiorg.github.io",
+      "group": "Review before import",
+      "scope": "Sports-event feeds + IPTV",
+      "trust": "community-aggregator",
+      "auto_import": false,
+      "description": "Its config points to FanCode event JSON, SonyLIV event JSON, a Willow feed and an IPTV-org playlist. Some sports feeds contain protected playback material, so this manager does not import their keys or session data."
+    },
+    {
+      "id": "willow_existing",
+      "name": "Willow API · Existing feed",
+      "type": "protected-reference",
+      "url": "https://willow-api.hogix28221.workers.dev/",
+      "group": "Existing feeds · Not imported",
+      "scope": "Cricket events",
+      "trust": "protected-playback-data",
+      "auto_import": false,
+      "no_external_link": true,
+      "description": "Feed supplied by you. It contains protected DASH/playback metadata; it is not included in the public free-channel JSON."
+    },
+    {
+      "id": "allrounder_existing",
+      "name": "Allrounder · Existing sports JSON",
+      "type": "protected-reference",
+      "url": "https://allrounder3-0.pages.dev/api/sports.json",
+      "group": "Existing feeds · Not imported",
+      "scope": "Sports channel configuration",
+      "trust": "protected-playback-data",
+      "auto_import": false,
+      "no_external_link": true,
+      "description": "Feed supplied by you. It includes expiring authorization and DRM fields; those are not copied into the merged catalogue."
+    },
+    {
+      "id": "sonujson_existing",
+      "name": "SonuJSON · Existing sports JSON",
+      "type": "protected-reference",
+      "url": "https://sonujson-v7.pages.dev/Data/sports.json",
+      "group": "Existing feeds · Not imported",
+      "scope": "Sports channel configuration",
+      "trust": "protected-playback-data",
+      "auto_import": false,
+      "no_external_link": true,
+      "description": "Feed supplied by you. It overlaps with the Allrounder feed and includes protected playback fields; it is not auto-imported."
+    }
+  ]
+}
