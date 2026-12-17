@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
+import concurrent.futures
 import hashlib
 import json
 import os
 import re
+import ssl
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -12,26 +15,85 @@ OUT_DIR = os.path.join(ROOT, "data", "sources")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; AaRAvChannelHubBot/2.0)",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
     "Accept": "*/*",
 }
+
+SSL_CTX = ssl.create_default_context()
+
+
+def is_safe_public_stream(url):
+    """Keep only public non-tokenized HLS/MP4/WebM links; exclude DRM/DASH/token streams."""
+    if not isinstance(url, str):
+        return False
+    low = url.strip().lower()
+    if not low.startswith(("http://", "https://")):
+        return False
+    if ".mpd" in low or "__hdnea" in low or "drm" in low or "token=" in low or "cookie=" in low:
+        return False
+    return True
 
 
 def fetch_text(url, timeout=25):
     req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
         return resp.read().decode("utf-8", errors="replace")
+
+
+def probe_stream(url, timeout=3.5):
+    """Fast HEAD -> small GET check. Returns 'alive' or 'dead'."""
+    for method in ("HEAD", "GET"):
+        try:
+            req_headers = dict(HEADERS)
+            if method == "GET":
+                req_headers["Range"] = "bytes=0-1024"
+            req = urllib.request.Request(url, headers=req_headers, method=method)
+            with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
+                code = getattr(resp, "status", 200)
+                if 200 <= code < 400:
+                    return "alive"
+                if method == "HEAD" and code in (400, 403, 405, 501):
+                    continue
+                return "dead"
+        except urllib.error.HTTPError as he:
+            if method == "HEAD" and he.code in (400, 403, 405, 501):
+                continue
+            return "dead"
+        except Exception:
+            if method == "HEAD":
+                continue
+            return "dead"
+    return "dead"
+
+
+def health_check_channels(channels, limit=500):
+    """Check up to `limit` streams concurrently without slowing down GitHub Actions."""
+    to_check = channels[:limit]
+    for ch in channels[limit:]:
+        ch["health"] = "unknown"
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=40) as pool:
+        future_map = {pool.submit(probe_stream, ch["url"]): ch for ch in to_check}
+        for fut in concurrent.futures.as_completed(future_map):
+            ch = future_map[fut]
+            try:
+                ch["health"] = fut.result()
+            except Exception:
+                ch["health"] = "dead"
+
+    # Sort alive first, then unknown, then dead
+    order = {"alive": 0, "unknown": 1, "dead": 2}
+    channels.sort(key=lambda c: order.get(c.get("health", "unknown"), 1))
+    return channels
 
 
 def parse_m3u(text, source_id, default_category="General"):
     channels = []
     seen_urls = set()
-    lines = text.splitlines()
     current_meta = None
-
     attr_re = re.compile(r'([a-zA-Z0-9_-]+)="([^"]*)"')
 
-    for raw_line in lines:
+    for raw_line in text.splitlines():
         line = raw_line.strip()
         if not line:
             continue
@@ -46,11 +108,10 @@ def parse_m3u(text, source_id, default_category="General"):
                 "logo": attrs.get("tvg-logo", "").strip(),
                 "group": attrs.get("group-title", "").strip() or default_category,
                 "country": attrs.get("tvg-country", "").strip(),
-                "lang": attrs.get("tvg-language", "").strip(),
             }
         elif not line.startswith("#") and current_meta:
-            url = line
-            if url.startswith(("http://", "https://")) and url not in seen_urls:
+            url = line.strip()
+            if is_safe_public_stream(url) and url not in seen_urls:
                 seen_urls.add(url)
                 cid = hashlib.md5(f"{source_id}:{url}".encode("utf-8")).hexdigest()[:12]
                 channels.append(
@@ -61,6 +122,7 @@ def parse_m3u(text, source_id, default_category="General"):
                         "group": current_meta["group"],
                         "country": current_meta["country"],
                         "url": url,
+                        "health": "unknown",
                     }
                 )
             current_meta = None
@@ -68,53 +130,48 @@ def parse_m3u(text, source_id, default_category="General"):
     return channels
 
 
-def discover_evora_live_feeds(config_url):
-    """Extract live JSON feed URLs (FanCode, SonyLIV, etc.) from EVORA's config.js."""
-    discovered = []
-    if not config_url:
-        return discovered
+def parse_json_feed(text, source_id, default_category="General"):
+    data = json.loads(text)
+    if isinstance(data, list):
+        items = data
+    elif isinstance(data, dict):
+        items = next((v for v in data.values() if isinstance(v, list)), [])
+    else:
+        items = []
 
-    try:
-        js_text = fetch_text(config_url, timeout=20)
-    except Exception as exc:
-        print(f"[EVORA] Skipped config.js discovery: {exc}")
-        return discovered
+    channels = []
+    seen_urls = set()
 
-    # Match key/variable names paired with https://...json URLs
-    pattern = re.compile(
-        r'([a-zA-Z0-9_$-]{2,40})\s*[:=]\s*["\'`](https?://[^"\'`\s]+\.json(?:\?[^"\'`\s]*)?)["\'`]',
-        re.IGNORECASE,
-    )
-    seen = set()
-    skip_keywords = ("willow", "iptv-org", "package", "manifest", "schema")
-
-    for key, url in pattern.findall(js_text):
-        low_url = url.lower()
-        low_key = key.lower()
-        if url in seen or any(k in low_url for k in skip_keywords):
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict):
             continue
-        seen.add(url)
+        url = (
+            item.get("url")
+            or item.get("stream_url")
+            or item.get("stream")
+            or (item.get("streams")[0].get("url") if isinstance(item.get("streams"), list) and item["streams"] and isinstance(item["streams"][0], dict) else "")
+            or ""
+        ).strip()
 
-        label = re.sub(r"[_-]+", " ", key).strip().title()
-        if "fancode" in low_url or "fancode" in low_key:
-            label = f"FanCode ({label})" if "fancode" not in label.lower() else label
-        elif "sony" in low_url or "sony" in low_key:
-            label = f"SonyLIV ({label})" if "sony" not in label.lower() else label
+        if not is_safe_public_stream(url) or url in seen_urls:
+            continue
+        seen_urls.add(url)
 
-        slug = "evora-" + re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")[:24]
-        discovered.append(
+        name = str(item.get("name") or item.get("title") or f"Channel {idx + 1}").strip()
+        cid = hashlib.md5(f"{source_id}:{url}".encode("utf-8")).hexdigest()[:12]
+        channels.append(
             {
-                "id": slug,
-                "name": label,
-                "badge": "EVORA LIVE",
-                "category": "Sports",
-                "mode": "live_api",
+                "id": cid,
+                "name": name,
+                "logo": str(item.get("logo") or item.get("tvg_logo") or "").strip(),
+                "group": str(item.get("category") or item.get("group") or default_category).strip(),
+                "country": str(item.get("country") or "").strip(),
                 "url": url,
+                "health": "unknown",
             }
         )
 
-    print(f"[EVORA] Discovered {len(discovered)} live JSON feed(s)")
-    return discovered
+    return channels
 
 
 def main():
@@ -124,7 +181,6 @@ def main():
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     index_sources = []
 
-    # 1. Sync public M3U playlists into separate lightweight JSON files
     for src in cfg.get("sync_sources", []):
         sid = src["id"]
         out_file = os.path.join(OUT_DIR, f"{sid}.json")
@@ -134,24 +190,33 @@ def main():
 
         try:
             raw = fetch_text(src["url"], timeout=30)
-            channels = parse_m3u(raw, sid, src.get("category", "General"))
+            if src.get("format") == "json":
+                channels = parse_json_feed(raw, sid, src.get("category", "General"))
+            else:
+                channels = parse_m3u(raw, sid, src.get("category", "General"))
+
             if not channels:
-                raise ValueError("0 valid streams parsed")
+                raise ValueError("0 valid public streams parsed")
+
+            limit = int(src.get("health_check_limit", 400))
+            channels = health_check_channels(channels, limit=limit)
+            alive_count = sum(1 for c in channels if c.get("health") == "alive")
 
             payload = {
                 "id": sid,
                 "name": src["name"],
                 "updated_at": now_iso,
                 "count": len(channels),
+                "alive_count": alive_count,
                 "channels": channels,
             }
             with open(out_file, "w", encoding="utf-8") as wf:
                 json.dump(payload, wf, ensure_ascii=False, separators=(",", ":"))
-            print(f"[OK] {sid}: {len(channels)} channels saved")
+            print(f"[OK] {sid}: {alive_count}/{len(channels)} alive")
         except Exception as exc:
             status = "stale"
             error_msg = str(exc)[:180]
-            print(f"[WARN] {sid} failed ({error_msg}); preserving previous snapshot if present")
+            print(f"[WARN] {sid} failed ({error_msg}); keeping previous snapshot")
             if os.path.exists(out_file):
                 try:
                     with open(out_file, "r", encoding="utf-8") as ef:
@@ -160,6 +225,7 @@ def main():
                 except Exception:
                     channels = []
 
+        alive_count = sum(1 for c in channels if c.get("health") == "alive")
         index_sources.append(
             {
                 "id": sid,
@@ -169,31 +235,22 @@ def main():
                 "mode": "sync",
                 "file": f"{sid}.json",
                 "count": len(channels),
+                "alive_count": alive_count,
                 "status": status,
                 "error": error_msg,
             }
         )
 
-    # 2. Auto-discover EVORA live JSON endpoints (FanCode, SonyLIV, etc.)
-    evora_feeds = discover_evora_live_feeds(cfg.get("evora_config_url", ""))
-    evora_out = os.path.join(OUT_DIR, "evora-live-feeds.json")
-    if evora_feeds or not os.path.exists(evora_out):
-        with open(evora_out, "w", encoding="utf-8") as ef:
-            json.dump({"updated_at": now_iso, "feeds": evora_feeds}, ef, ensure_ascii=False, indent=2)
-
-    # 3. Write compact master index (only ~2 KB)
     index_payload = {
         "updated_at": now_iso,
         "repo": cfg.get("repo", "Unknown201206/itz-aarav"),
         "branch": cfg.get("branch", "main"),
-        "live_sources": cfg.get("live_sources", []),
-        "evora_sources": evora_feeds,
         "sync_sources": index_sources,
     }
     with open(os.path.join(OUT_DIR, "index.json"), "w", encoding="utf-8") as idxf:
         json.dump(index_payload, idxf, ensure_ascii=False, indent=2)
 
-    print(f"[DONE] Index updated at {now_iso}")
+    print(f"[DONE] All sources synced & health-checked at {now_iso}")
 
 
 if __name__ == "__main__":
