@@ -732,7 +732,7 @@
             ${item.logo
               ? `<img src="${escapeHtml(item.logo)}" alt="" loading="lazy" decoding="async" class="${item.isCover ? "cover" : ""}" onerror="this.remove(); this.parentElement.insertAdjacentHTML('beforeend','<span class=ch-fallback>${initials}</span>')" />`
               : `<span class="ch-fallback">${initials}</span>`}
-            <span class="ch-badge">${escapeHtml(item.badge)}</span>
+            <span class="ch-badge ${item.isLive ? "live" : ""}">${escapeHtml(item.badge)}</span>
             <button class="fav-btn ${isFav(item.uid) ? "active" : ""}" type="button" aria-label="Favorite">★</button>
             ${buildCastIconHtml(item.health)}
           </div>
@@ -740,7 +740,7 @@
           <p class="ch-meta">${escapeHtml(item.meta)}</p>
         </div>
         <button class="play-btn ${item.playable ? "" : "disabled"}" type="button" ${item.playable ? "" : "disabled"}>
-          ${item.health === "dead" ? "▶ Try Stream" : "▶ Watch Live"}
+          ${!item.playable ? "🫠  Unavailable" : (item.health === "dead" ? "▶  Try Stream" : "▶  Watch Live")}
         </button>
       `;
 
