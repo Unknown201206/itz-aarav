@@ -1,0 +1,151 @@
+{
+  "updated_at": "2026-12-17T16:19:14Z",
+  "repo": "Unknown201206/itz-aarav",
+  "branch": "main",
+  "sync_sources": [
+    {
+      "id": "iptv-nexus-sports",
+      "name": "IPTV Nexus Sports",
+      "badge": "JSON SPORTS",
+      "category": "Sports",
+      "mode": "sync",
+      "file": "iptv-nexus-sports.json",
+      "count": 447,
+      "alive_count": 292,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "iptv-nexus-india",
+      "name": "IPTV Nexus India",
+      "badge": "JSON INDIA",
+      "category": "India",
+      "mode": "sync",
+      "file": "iptv-nexus-india.json",
+      "count": 778,
+      "alive_count": 552,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "nexonic-india",
+      "name": "Nexonic India",
+      "badge": "48H VERIFIED",
+      "category": "India",
+      "mode": "sync",
+      "file": "nexonic-india.json",
+      "count": 545,
+      "alive_count": 521,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "iptv-org-sports",
+      "name": "IPTV-org Sports",
+      "badge": "SPORTS",
+      "category": "Sports",
+      "mode": "sync",
+      "file": "iptv-org-sports.json",
+      "count": 531,
+      "alive_count": 318,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "iptv-org-india",
+      "name": "IPTV-org India",
+      "badge": "INDIA TV",
+      "category": "India",
+      "mode": "sync",
+      "file": "iptv-org-india.json",
+      "count": 819,
+      "alive_count": 543,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "doubo-sports",
+      "name": "Doubo Sports",
+      "badge": "DAILY CHECK",
+      "category": "Sports",
+      "mode": "sync",
+      "file": "doubo-sports.json",
+      "count": 280,
+      "alive_count": 214,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "doubo-india",
+      "name": "Doubo India",
+      "badge": "DAILY CHECK",
+      "category": "India",
+      "mode": "sync",
+      "file": "doubo-india.json",
+      "count": 471,
+      "alive_count": 411,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "iptv-org-news",
+      "name": "IPTV-org News",
+      "badge": "WORLD NEWS",
+      "category": "News",
+      "mode": "sync",
+      "file": "iptv-org-news.json",
+      "count": 1068,
+      "alive_count": 311,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "iptv-org-movies",
+      "name": "IPTV-org Movies",
+      "badge": "MOVIES",
+      "category": "Movies",
+      "mode": "sync",
+      "file": "iptv-org-movies.json",
+      "count": 730,
+      "alive_count": 281,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "iptv-org-entertainment",
+      "name": "IPTV-org Entertainment",
+      "badge": "ENTERTAINMENT",
+      "category": "Entertainment",
+      "mode": "sync",
+      "file": "iptv-org-entertainment.json",
+      "count": 893,
+      "alive_count": 297,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "free-tv",
+      "name": "Free-TV Global",
+      "badge": "FREE-TO-AIR",
+      "category": "Global",
+      "mode": "sync",
+      "file": "free-tv.json",
+      "count": 2132,
+      "alive_count": 376,
+      "status": "ok",
+      "error": ""
+    },
+    {
+      "id": "nexonic-verified",
+      "name": "Nexonic Global",
+      "badge": "48H VERIFIED",
+      "category": "Global",
+      "mode": "sync",
+      "file": "nexonic-verified.json",
+      "count": 4402,
+      "alive_count": 376,
+      "status": "ok",
+      "error": ""
+    }
+  ]
+}
