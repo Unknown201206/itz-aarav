@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T17:10:19Z",
+  "updated_at": "2026-12-17T17:39:27Z",
   "repo": "Unknown201206/itz-aarav",
   "branch": "main",
   "live_sources": [
@@ -70,10 +70,10 @@
       "category": "Global",
       "mode": "sync",
       "file": "iptv-nexus-best.json",
-      "count": 0,
-      "alive_count": 0,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 10508,
+      "alive_count": 445,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "iptv-nexus-sports",
@@ -82,10 +82,10 @@
       "category": "Sports",
       "mode": "sync",
       "file": "iptv-nexus-sports.json",
-      "count": 447,
-      "alive_count": 292,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 455,
+      "alive_count": 293,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "iptv-nexus-india",
@@ -94,10 +94,10 @@
       "category": "India",
       "mode": "sync",
       "file": "iptv-nexus-india.json",
-      "count": 778,
-      "alive_count": 552,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 780,
+      "alive_count": 551,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "nexonic-india",
@@ -106,10 +106,10 @@
       "category": "India",
       "mode": "sync",
       "file": "nexonic-india.json",
-      "count": 545,
-      "alive_count": 521,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 547,
+      "alive_count": 524,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "iptv-org-sports",
@@ -118,10 +118,10 @@
       "category": "Sports",
       "mode": "sync",
       "file": "iptv-org-sports.json",
-      "count": 531,
-      "alive_count": 318,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 535,
+      "alive_count": 322,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "iptv-org-india",
@@ -130,10 +130,10 @@
       "category": "India",
       "mode": "sync",
       "file": "iptv-org-india.json",
-      "count": 819,
+      "count": 820,
       "alive_count": 543,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "doubo-sports",
@@ -142,10 +142,10 @@
       "category": "Sports",
       "mode": "sync",
       "file": "doubo-sports.json",
-      "count": 280,
-      "alive_count": 214,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 287,
+      "alive_count": 220,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "doubo-india",
@@ -154,10 +154,10 @@
       "category": "India",
       "mode": "sync",
       "file": "doubo-india.json",
-      "count": 471,
-      "alive_count": 411,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 473,
+      "alive_count": 415,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "iptv-org-news",
@@ -166,10 +166,10 @@
       "category": "News",
       "mode": "sync",
       "file": "iptv-org-news.json",
-      "count": 1068,
-      "alive_count": 311,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 1080,
+      "alive_count": 300,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "iptv-org-movies",
@@ -178,10 +178,10 @@
       "category": "Movies",
       "mode": "sync",
       "file": "iptv-org-movies.json",
-      "count": 730,
-      "alive_count": 281,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 754,
+      "alive_count": 272,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "iptv-org-entertainment",
@@ -190,10 +190,10 @@
       "category": "Entertainment",
       "mode": "sync",
       "file": "iptv-org-entertainment.json",
-      "count": 893,
-      "alive_count": 297,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 905,
+      "alive_count": 292,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "free-tv",
@@ -202,10 +202,10 @@
       "category": "Global",
       "mode": "sync",
       "file": "free-tv.json",
-      "count": 2132,
-      "alive_count": 376,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 2162,
+      "alive_count": 384,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "nexonic-verified",
@@ -214,10 +214,10 @@
       "category": "Global",
       "mode": "sync",
       "file": "nexonic-verified.json",
-      "count": 4402,
-      "alive_count": 376,
-      "status": "stale",
-      "error": "name 'is_safe_public_stream' is not defined"
+      "count": 4447,
+      "alive_count": 375,
+      "status": "ok",
+      "error": ""
     }
   ]
 }
