@@ -567,10 +567,12 @@
     let currentItems = [];
     let filteredItems = [];
     let renderedCount = 0;
+    let aliveOnly = false;
 
     let favorites = [];
     try { favorites = JSON.parse(localStorage.getItem("aarav_hub_favs") || "[]"); } catch {}
 
+    
     // Theme Sync
     const themeBtn = document.getElementById("themeBtn");
     function updateThemeBtn() {
@@ -586,6 +588,7 @@
       updateThemeBtn();
     });
 
+    
     // Multi-CDN JSON fetcher (0 Vercel bandwidth for synced data)
     async function fetchCdnJson(filename, bust = false) {
       const q = bust ? `?t=${Date.now()}` : "";
@@ -610,6 +613,7 @@
       return await r2.json();
     }
 
+    
     // Normalize any live JSON (Willow, Allrounder, SonuJSON, FanCode, SonyLIV) into uniform cards
     function normalizeLiveItems(data, source) {
       let arr = [];
@@ -649,11 +653,13 @@
           isCover,
           badge: status === "LIVE" ? "LIVE" : (status === "UPCOMING" ? "UPCOMING" : source.badge),
           isLive: status === "LIVE",
+          health: playUrl ? "alive" : (status === "UPCOMING" ? "unknown" : "dead"),
           playable: Boolean(playUrl),
           playUrl
         };
       });
     }
+    
 
     function normalizeSyncItems(data, source) {
       const list = Array.isArray(data?.channels) ? data.channels : [];
@@ -673,10 +679,12 @@
         }))
         .sort((a, b) => (rank[a.health] ?? 1) - (rank[b.health] ?? 1));
     }
+    
 
     function isFav(uid) {
       return favorites.some(f => f.uid === uid);
     }
+    
 
     function toggleFav(item, btnEl) {
       const idx = favorites.findIndex(f => f.uid === item.uid);
@@ -693,9 +701,23 @@
         applyFilter();
       }
     }
+    
 
     function escapeHtml(s) {
       return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+
+    function buildCastIconHtml(health) {
+      const h = health === "alive" || health === "dead" ? health : "unknown";
+      const label = h === "alive" ? "Verified alive" : (h === "dead" ? "Offline / dead" : "Unverified");
+      return `
+        <span class="cast-status ${h}" title="${label}" aria-label="${label}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
+            <line x1="2" y1="20" x2="2.01" y2="20"/>
+          </svg>
+        </span>`;
     }
 
 
@@ -888,12 +910,6 @@
 
       renderTabs();
       if (allSources.length) selectSource(allSources[0], false);
-    } catch (err) {
-        document.getElementById("channelGrid").innerHTML =
-          `<div class="empty-box">Run  GitHub  Actions   →   <b>Sync  Public  Channel  Catalogue</b>   Once  To  Generate  Your  Health - Checked  Channel  Files  .</div>`;
-        document.getElementById("statusLeft").textContent = "Waiting for initial sync";
-      }
-    }
 
     boot();
     
