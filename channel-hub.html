@@ -171,6 +171,7 @@
       color: var(--text-muted);
     }
 
+
     .pill-btn:hover { transform: translateY(-2px); }
     .pill-btn:active { transform: scale(0.97); box-shadow: var(--neo-in); }
 
@@ -450,7 +451,7 @@
       font-weight: 600;
     }
 
-    /*   Unique  Corner  Cast  Health  Indicator   */
+    /* Unique Corner Cast Health Indicator */
     .cast-status {
       position: absolute;
       bottom: 7px;
@@ -513,7 +514,6 @@
 </head>
   
 <body>
-  
   <div class="bg-mesh" aria-hidden="true"></div>
 
   <div class="wrap">
@@ -566,9 +566,7 @@
     let activeSource = null;
     let currentItems = [];
     let filteredItems = [];
-
     let renderedCount = 0;
-    let aliveOnly = false;
 
     let favorites = [];
     try { favorites = JSON.parse(localStorage.getItem("aarav_hub_favs") || "[]"); } catch {}
@@ -601,6 +599,62 @@
       throw new Error("Could not load " + filename);
     }
 
+    // Live API fetcher (Direct browser first -> Edge Proxy fallback only if CORS blocks)
+    async function fetchLiveApiJson(url) {
+      try {
+        const r = await fetch(url, { cache: "no-store" });
+        if (r.ok) return await r.json();
+      } catch {}
+      const r2 = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`, { cache: "no-store" });
+      if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
+      return await r2.json();
+    }
+
+    // Normalize any live JSON (Willow, Allrounder, SonuJSON, FanCode, SonyLIV) into uniform cards
+    function normalizeLiveItems(data, source) {
+      let arr = [];
+      if (Array.isArray(data)) arr = data;
+      else if (data && typeof data === "object") {
+        const firstList = Object.values(data).find(v => Array.isArray(v) && v.length && typeof v[0] === "object");
+        arr = firstList || [];
+      }
+
+      return arr.map((item, idx) => {
+        const id = item.match_id || item.channel_id || item.id || item.slug || item.code || String(idx + 1);
+        const title = item.title || item.name || item.match_name || item.event_name || `Stream #${idx + 1}`;
+        const logo = item.cover_image || item.banner || item.poster || item.logo || item.image || item.src || "";
+        const status = String(item.status || "").toUpperCase();
+        const timeStr = item.time || item.start_time || item.category || item.group || source.name;
+        const isCover = Boolean(item.cover_image || item.banner || item.poster);
+
+        // Detect if playable stream exists right now (Willow UPCOMING matches have empty stream_url_alpha)
+        const strDump = JSON.stringify(item);
+        const hasStream = /\.(?:mpd|m3u8|mp4)/i.test(strDump) || Boolean(item.stream_url || item.url || item.mpd || item.m3u8 || item.play_url);
+        const directM3u8 = typeof item.url === "string" && item.url.includes(".m3u8") && !item.drm_key && !item.cookie ? item.url : "";
+
+        let playUrl = "";
+        if (hasStream) {
+          if (directM3u8 && !strDump.includes("drm") && !strDump.includes("__hdnea")) {
+            playUrl = `/video-player.html?provider=hls&video=${encodeURIComponent(directM3u8)}&title=${encodeURIComponent(title)}`;
+          } else {
+            playUrl = `/video-player.html?provider=drm&api=${encodeURIComponent(source.url)}&id=${encodeURIComponent(id)}&title=${encodeURIComponent(title)}`;
+          }
+        }
+
+        return {
+          uid: `${source.id}:${id}`,
+          title,
+          meta: status ? `${status} • ${timeStr}` : timeStr,
+          logo,
+          isCover,
+          badge: status === "LIVE" ? "LIVE" : (status === "UPCOMING" ? "UPCOMING" : source.badge),
+          isLive: status === "LIVE",
+          playable: Boolean(playUrl),
+          playUrl
+        };
+      });
+    }
+
     function normalizeSyncItems(data, source) {
       const list = Array.isArray(data?.channels) ? data.channels : [];
       const rank = { alive: 0, unknown: 1, dead: 2 };
@@ -610,7 +664,9 @@
           title: ch.name || "Channel",
           meta: [ch.group, ch.country].filter(Boolean).join(" • ") || source.name,
           logo: ch.logo || "",
+          isCover: false,
           badge: source.badge,
+          isLive: false,
           health: ch.health || "unknown",
           playable: Boolean(ch.url),
           playUrl: `/video-player.html?provider=hls&video=${encodeURIComponent(ch.url)}&title=${encodeURIComponent(ch.name || "Live TV")}`
@@ -642,20 +698,6 @@
       return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    function buildCastIconHtml(health) {
-      const state = health === "alive" ? "alive" : (health === "dead" ? "dead" : "unknown");
-      const label = state === "alive" ? "Stream Alive" : (state === "dead" ? "Stream Offline / Dead" : "Unchecked Stream");
-      return `
-        <span class="cast-status ${state}" title="${label}" aria-label="${label}">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 16.1A5 5 0 0 1 5.9 20"/>
-            <path d="M2 12.05A9 9 0 0 1 9.95 20"/>
-            <path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
-            <circle cx="2.5" cy="19.5" r="1.35" fill="currentColor" stroke="none"/>
-          </svg>
-        </span>
-      `;
-    }
 
     function buildCard(item) {
       const card = document.createElement("article");
@@ -666,7 +708,7 @@
         <div>
           <div class="ch-thumb-wrap">
             ${item.logo
-              ? `<img src="${escapeHtml(item.logo)}" alt="" loading="lazy" decoding="async" onerror="this.remove(); this.parentElement.insertAdjacentHTML('beforeend','<span class=ch-fallback>${initials}</span>')" />`
+              ? `<img src="${escapeHtml(item.logo)}" alt="" loading="lazy" decoding="async" class="${item.isCover ? "cover" : ""}" onerror="this.remove(); this.parentElement.insertAdjacentHTML('beforeend','<span class=ch-fallback>${initials}</span>')" />`
               : `<span class="ch-fallback">${initials}</span>`}
             <span class="ch-badge">${escapeHtml(item.badge)}</span>
             <button class="fav-btn ${isFav(item.uid) ? "active" : ""}" type="button" aria-label="Favorite">★</button>
@@ -694,6 +736,7 @@
       }
       return card;
     }
+    
 
     function renderBatch(reset = false) {
       const grid = document.getElementById("channelGrid");
@@ -705,7 +748,7 @@
       }
 
       if (!filteredItems.length) {
-        grid.innerHTML = `<div class="empty-box">No channels found. Try turning off "Alive Only" or pick another source tab.</div>`;
+        grid.innerHTML = `<div class="empty-box">No channels or matches found. Try another source tab or search term.</div>`;
         loadMoreWrap.style.display = "none";
         return;
       }
@@ -718,6 +761,7 @@
 
       loadMoreWrap.style.display = renderedCount < filteredItems.length ? "block" : "none";
     }
+    
 
     function applyFilter() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
@@ -732,6 +776,7 @@
         `${activeSource.name} — ${filteredItems.length} shown (${aliveCount} verified alive)`;
       renderBatch(true);
     }
+    
 
     async function selectSource(src, forceRefresh = false) {
       activeSource = src;
@@ -758,13 +803,19 @@
       grid.innerHTML = `<div class="empty-box">Fetching ${escapeHtml(src.name)}...</div>`;
 
       try {
-        const data = await fetchCdnJson(src.file, forceRefresh);
-        const items = normalizeSyncItems(data, src);
+        let items = [];
+        if (src.mode === "live_api") {
+          const data = await fetchLiveApiJson(src.url);
+          items = normalizeLiveItems(data, src);
+        } else {
+          const data = await fetchCdnJson(src.file, forceRefresh);
+          items = normalizeSyncItems(data, src);
+        }
         cache.set(src.id, items);
         currentItems = items;
         applyFilter();
       } catch (err) {
-        grid.innerHTML = `<div class="empty-box">Could not load <b>${escapeHtml(src.name)}</b> right now (${escapeHtml(err.message)}). Try another source tab.</div>`;
+        grid.innerHTML = `<div class="empty-box">Could  Not  Load   <b>${escapeHtml(src.name)}</b>   Right  Now   (${escapeHtml(err.message)})  .   Try  Another  Source  Tab  !!</div>`;
         document.getElementById("statusLeft").textContent = `${src.name} — Temporarily unavailable`;
       }
     }
@@ -777,7 +828,8 @@
         btn.type = "button";
         btn.className = "src-tab";
         btn.dataset.id = src.id;
-        const dot = src.id === "favorites" ? "★" : `<span class="sync-dot"></span>`;
+
+        const dot = src.mode === "live_api" ? `<span class="live-dot"></span>` : (src.id === "favorites" ? "★" : `<span class="sync-dot"></span>`);
         const countText = typeof src.alive_count === "number" && src.alive_count > 0
           ? `${src.alive_count}/${src.count}`
           : (typeof src.count === "number" && src.count > 0 ? String(src.count) : "");
@@ -805,26 +857,46 @@
     document.getElementById("refreshBtn").addEventListener("click", () => {
       if (activeSource) selectSource(activeSource, true);
     });
+    
 
     async function boot() {
+      let indexData = null;
       try {
-        const indexData = await fetchCdnJson("index.json");
-        document.getElementById("statusRight").textContent = indexData.updated_at ? `Health Checked: ${indexData.updated_at}` : "";
-        allSources = [
-          ...(indexData.sync_sources || []),
-          { id: "favorites", name: "Favorites", badge: "SAVED", mode: "fav" }
-        ];
-        renderTabs();
-        if (allSources.length) selectSource(allSources[0], false);
-      } catch (err) {
+        indexData = await fetchCdnJson("index.json");
+      } catch {
+        // Fallback if GitHub Action hasn't run yet: still load your 3 Live Sports tabs!
+        indexData = {
+          updated_at: "Pending first sync",
+          live_sources: [
+            { id: "willow", name: "Willow Cricket", badge: "LIVE CRICKET", mode: "live_api", url: "https://willow-api.hogix28221.workers.dev/" },
+            { id: "allrounder", name: "Allrounder Sports", badge: "SPORTS TV", mode: "live_api", url: "https://allrounder3-0.pages.dev/api/sports.json" },
+            { id: "sonujson", name: "SonuJSON Sports", badge: "SPORTS TV", mode: "live_api", url: "https://sonujson-v7.pages.dev/Data/sports.json" }
+          ],
+          evora_sources: [],
+          sync_sources: []
+        };
+      }
+
+      document.getElementById("statusRight").textContent = indexData.updated_at ? `Synced: ${indexData.updated_at}` : "";
+
+      allSources = [
+        ...(indexData.live_sources || []),
+        ...(indexData.evora_sources || []),
+        ...(indexData.sync_sources || []),
+        { id: "favorites", name: "Favorites", badge: "SAVED", mode: "fav" }
+      ];
+
+      renderTabs();
+      if (allSources.length) selectSource(allSources[0], false);
+    } catch (err) {
         document.getElementById("channelGrid").innerHTML =
-          `<div class="empty-box">Run GitHub Actions → <b>Sync Public Channel Catalogue</b> once to generate your health-checked channel files.</div>`;
+          `<div class="empty-box">Run  GitHub  Actions   →   <b>Sync  Public  Channel  Catalogue</b>   Once  To  Generate  Your  Health - Checked  Channel  Files  .</div>`;
         document.getElementById("statusLeft").textContent = "Waiting for initial sync";
       }
     }
 
     boot();
-
+    
   </script>
   
 </body>
