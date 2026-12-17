@@ -30,11 +30,30 @@
   ],
   "sync_sources": [
     {
+      "id": "iptv-nexus-sports",
+      "name": "IPTV Nexus Sports",
+      "badge": "JSON SPORTS",
+      "category": "Sports",
+      "format": "json",
+      "health_check_limit": 600,
+      "url": "https://dearbulut.github.io/iptv/api/v1/by-category/sports.json"
+    },
+    {
+      "id": "iptv-nexus-india",
+      "name": "IPTV Nexus India",
+      "badge": "JSON INDIA",
+      "category": "India",
+      "format": "json",
+      "health_check_limit": 600,
+      "url": "https://dearbulut.github.io/iptv/api/v1/by-country/in.json"
+    },
+    {
       "id": "nexonic-india",
       "name": "Nexonic India",
-      "badge": "VERIFIED IN",
+      "badge": "48H VERIFIED",
       "category": "India",
       "format": "m3u",
+      "health_check_limit": 600,
       "url": "https://nexonic-technologies.github.io/nexonic-iptv/playlists/countries/in.m3u"
     },
     {
@@ -43,6 +62,7 @@
       "badge": "SPORTS",
       "category": "Sports",
       "format": "m3u",
+      "health_check_limit": 600,
       "url": "https://iptv-org.github.io/iptv/categories/sports.m3u"
     },
     {
@@ -51,6 +71,7 @@
       "badge": "INDIA TV",
       "category": "India",
       "format": "m3u",
+      "health_check_limit": 600,
       "url": "https://iptv-org.github.io/iptv/countries/in.m3u"
     },
     {
@@ -59,6 +80,7 @@
       "badge": "DAILY CHECK",
       "category": "Sports",
       "format": "m3u",
+      "health_check_limit": 500,
       "url": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/categories/sports.m3u"
     },
     {
@@ -67,7 +89,44 @@
       "badge": "DAILY CHECK",
       "category": "India",
       "format": "m3u",
+      "health_check_limit": 500,
       "url": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/in.m3u"
+    },
+    {
+      "id": "iptv-org-news",
+      "name": "IPTV-org News",
+      "badge": "WORLD NEWS",
+      "category": "News",
+      "format": "m3u",
+      "health_check_limit": 400,
+      "url": "https://iptv-org.github.io/iptv/categories/news.m3u"
+    },
+    {
+      "id": "iptv-org-movies",
+      "name": "IPTV-org Movies",
+      "badge": "MOVIES",
+      "category": "Movies",
+      "format": "m3u",
+      "health_check_limit": 400,
+      "url": "https://iptv-org.github.io/iptv/categories/movies.m3u"
+    },
+    {
+      "id": "iptv-org-entertainment",
+      "name": "IPTV-org Entertainment",
+      "badge": "ENTERTAINMENT",
+      "category": "Entertainment",
+      "format": "m3u",
+      "health_check_limit": 400,
+      "url": "https://iptv-org.github.io/iptv/categories/entertainment.m3u"
+    },
+    {
+      "id": "free-tv",
+      "name": "Free-TV Global",
+      "badge": "FREE-TO-AIR",
+      "category": "Global",
+      "format": "m3u",
+      "health_check_limit": 600,
+      "url": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"
     },
     {
       "id": "nexonic-verified",
@@ -75,23 +134,8 @@
       "badge": "48H VERIFIED",
       "category": "Global",
       "format": "m3u",
+      "health_check_limit": 400,
       "url": "https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u"
-    },
-    {
-      "id": "iptv-nexus-best",
-      "name": "IPTV Nexus Best",
-      "badge": "HEALTH CHECKED",
-      "category": "Global",
-      "format": "m3u",
-      "url": "https://dearbulut.github.io/iptv/playlists/best.m3u"
-    },
-    {
-      "id": "free-tv",
-      "name": "Free-TV Global",
-      "badge": "HD FREE",
-      "category": "Global",
-      "format": "m3u",
-      "url": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"
     }
   ]
 }
