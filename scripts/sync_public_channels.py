@@ -22,18 +22,6 @@ HEADERS = {
 SSL_CTX = ssl.create_default_context()
 
 
-def is_safe_public_stream(url):
-    """Keep only public non-tokenized HLS/MP4/WebM links; exclude DRM/DASH/token streams."""
-    if not isinstance(url, str):
-        return False
-    low = url.strip().lower()
-    if not low.startswith(("http://", "https://")):
-        return False
-    if ".mpd" in low or "__hdnea" in low or "drm" in low or "token=" in low or "cookie=" in low:
-        return False
-    return True
-
-
 def fetch_text(url, timeout=25):
     req = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
@@ -173,6 +161,54 @@ def parse_json_feed(text, source_id, default_category="General"):
 
     return channels
 
+def discover_evora_live_feeds(config_url):
+    """Extract live JSON feed URLs (FanCode, SonyLIV, etc.) from EVORA's config.js."""
+    discovered = []
+    if not config_url:
+        return discovered
+
+    try:
+        js_text = fetch_text(config_url, timeout=20)
+    except Exception as exc:
+        print(f"[EVORA] Skipped config.js discovery: {exc}")
+        return discovered
+
+    # Match key/variable names paired with https://...json URLs
+    pattern = re.compile(
+        r'([a-zA-Z0-9_$-]{2,40})\s*[:=]\s*["\'`](https?://[^"\'`\s]+\.json(?:\?[^"\'`\s]*)?)["\'`]',
+        re.IGNORECASE,
+    )
+    seen = set()
+    skip_keywords = ("willow", "iptv-org", "package", "manifest", "schema")
+
+    for key, url in pattern.findall(js_text):
+        low_url = url.lower()
+        low_key = key.lower()
+        if url in seen or any(k in low_url for k in skip_keywords):
+            continue
+        seen.add(url)
+
+        label = re.sub(r"[_-]+", " ", key).strip().title()
+        if "fancode" in low_url or "fancode" in low_key:
+            label = f"FanCode ({label})" if "fancode" not in label.lower() else label
+        elif "sony" in low_url or "sony" in low_key:
+            label = f"SonyLIV ({label})" if "sony" not in label.lower() else label
+
+        slug = "evora-" + re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")[:24]
+        discovered.append(
+            {
+                "id": slug,
+                "name": label,
+                "badge": "EVORA LIVE",
+                "category": "Sports",
+                "mode": "live_api",
+                "url": url,
+            }
+        )
+
+    print(f"[EVORA] Discovered {len(discovered)} live JSON feed(s)")
+    return discovered
+
 
 def main():
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
@@ -241,16 +277,25 @@ def main():
             }
         )
 
+    # 2. Auto-discover EVORA live JSON endpoints (FanCode, SonyLIV, etc.)
+    evora_feeds = discover_evora_live_feeds(cfg.get("evora_config_url", ""))
+    evora_out = os.path.join(OUT_DIR, "evora-live-feeds.json")
+    if evora_feeds or not os.path.exists(evora_out):
+        with open(evora_out, "w", encoding="utf-8") as ef:
+            json.dump({"updated_at": now_iso, "feeds": evora_feeds}, ef, ensure_ascii=False, indent=2)
+
     index_payload = {
         "updated_at": now_iso,
         "repo": cfg.get("repo", "Unknown201206/itz-aarav"),
         "branch": cfg.get("branch", "main"),
+        "live_sources": cfg.get("live_sources", []),
+        "evora_sources": evora_feeds,
         "sync_sources": index_sources,
     }
     with open(os.path.join(OUT_DIR, "index.json"), "w", encoding="utf-8") as idxf:
         json.dump(index_payload, idxf, ensure_ascii=False, indent=2)
 
-    print(f"[DONE] All sources synced & health-checked at {now_iso}")
+    print(f"[  DONE  ]   All  Sources  Synced  &  Health - Checked  at   {now_iso}")
 
 
 if __name__ == "__main__":
