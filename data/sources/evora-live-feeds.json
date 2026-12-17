@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T17:39:27Z",
+  "updated_at": "2026-12-17T18:16:01Z",
   "feeds": [
     {
       "id": "evora-fancode-cnptv",
@@ -18,20 +18,66 @@
       "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/main/fancode.json"
     },
     {
-      "id": "evora-fancode-json",
-      "name": "Fancode Json",
-      "badge": "EVORA LIVE",
-      "category": "Sports",
-      "mode": "live_api",
-      "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/refs/heads/main/fancode.json"
-    },
-    {
       "id": "evora-sonyliv-api",
       "name": "Sonyliv Api",
       "badge": "EVORA LIVE",
       "category": "Sports",
       "mode": "live_api",
-      "url": "https://raw.githubusercontent.com/kajju027/SonyLiv-Events-Json/refs/heads/main/sonyliv.json"
+      "url": "https://raw.githubusercontent.com/kajju027/SonyLiv-Events-Json/main/sonyliv.json"
+    }
+  ],
+  "repo_files": [
+    {
+      "path": "android-app/ev-native-player.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/android-app/ev-native-player.js"
+    },
+    {
+      "path": "api.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/api.js"
+    },
+    {
+      "path": "boot.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/boot.js"
+    },
+    {
+      "path": "config.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/config.js"
+    },
+    {
+      "path": "counter.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/counter.js"
+    },
+    {
+      "path": "desktop-app/main.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/desktop-app/main.js"
+    },
+    {
+      "path": "desktop-app/package.json",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/desktop-app/package.json"
+    },
+    {
+      "path": "desktop-app/preload.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/desktop-app/preload.js"
+    },
+    {
+      "path": "evdev/android-app/ev-native-player.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/evdev/android-app/ev-native-player.js"
+    },
+    {
+      "path": "pages.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/pages.js"
+    },
+    {
+      "path": "prime/config.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/prime/config.js"
+    },
+    {
+      "path": "script.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/script.js"
+    },
+    {
+      "path": "sw.js",
+      "url": "https://raw.githubusercontent.com/saptarshiorg/saptarshiorg.github.io/main/sw.js"
     }
   ]
 }
