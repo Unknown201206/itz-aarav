@@ -1,8 +1,80 @@
 {
-  "updated_at": "2026-12-17T16:19:14Z",
+  "updated_at": "2026-12-17T16:39:49Z",
   "repo": "Unknown201206/itz-aarav",
   "branch": "main",
+  "live_sources": [
+    {
+      "id": "willow",
+      "name": "Willow Cricket",
+      "badge": "LIVE CRICKET",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://willow-api.hogix28221.workers.dev/"
+    },
+    {
+      "id": "allrounder",
+      "name": "Allrounder Sports",
+      "badge": "SPORTS TV",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://allrounder3-0.pages.dev/api/sports.json"
+    },
+    {
+      "id": "sonujson",
+      "name": "SonuJSON Sports",
+      "badge": "SPORTS TV",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://sonujson-v7.pages.dev/Data/sports.json"
+    }
+  ],
+  "evora_sources": [
+    {
+      "id": "evora-fancode-cnptv",
+      "name": "Fancode Cnptv",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/main/fan.json"
+    },
+    {
+      "id": "evora-fancode-world",
+      "name": "Fancode World",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/main/fancode.json"
+    },
+    {
+      "id": "evora-fancode-json",
+      "name": "Fancode Json",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/refs/heads/main/fancode.json"
+    },
+    {
+      "id": "evora-sonyliv-api",
+      "name": "Sonyliv Api",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/SonyLiv-Events-Json/refs/heads/main/sonyliv.json"
+    }
+  ],
   "sync_sources": [
+    {
+      "id": "iptv-nexus-best",
+      "name": "IPTV Nexus Best",
+      "badge": "HEALTH CHECKED",
+      "category": "Global",
+      "mode": "sync",
+      "file": "iptv-nexus-best.json",
+      "count": 0,
+      "alive_count": 0,
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
+    },
     {
       "id": "iptv-nexus-sports",
       "name": "IPTV Nexus Sports",
@@ -12,8 +84,8 @@
       "file": "iptv-nexus-sports.json",
       "count": 447,
       "alive_count": 292,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "iptv-nexus-india",
@@ -24,8 +96,8 @@
       "file": "iptv-nexus-india.json",
       "count": 778,
       "alive_count": 552,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "nexonic-india",
@@ -36,8 +108,8 @@
       "file": "nexonic-india.json",
       "count": 545,
       "alive_count": 521,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "iptv-org-sports",
@@ -48,8 +120,8 @@
       "file": "iptv-org-sports.json",
       "count": 531,
       "alive_count": 318,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "iptv-org-india",
@@ -60,8 +132,8 @@
       "file": "iptv-org-india.json",
       "count": 819,
       "alive_count": 543,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "doubo-sports",
@@ -72,8 +144,8 @@
       "file": "doubo-sports.json",
       "count": 280,
       "alive_count": 214,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "doubo-india",
@@ -84,8 +156,8 @@
       "file": "doubo-india.json",
       "count": 471,
       "alive_count": 411,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "iptv-org-news",
@@ -96,8 +168,8 @@
       "file": "iptv-org-news.json",
       "count": 1068,
       "alive_count": 311,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "iptv-org-movies",
@@ -108,8 +180,8 @@
       "file": "iptv-org-movies.json",
       "count": 730,
       "alive_count": 281,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "iptv-org-entertainment",
@@ -120,8 +192,8 @@
       "file": "iptv-org-entertainment.json",
       "count": 893,
       "alive_count": 297,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "free-tv",
@@ -132,8 +204,8 @@
       "file": "free-tv.json",
       "count": 2132,
       "alive_count": 376,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     },
     {
       "id": "nexonic-verified",
@@ -144,8 +216,8 @@
       "file": "nexonic-verified.json",
       "count": 4402,
       "alive_count": 376,
-      "status": "ok",
-      "error": ""
+      "status": "stale",
+      "error": "name 'is_safe_public_stream' is not defined"
     }
   ]
 }

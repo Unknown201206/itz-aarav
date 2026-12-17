@@ -1,0 +1,37 @@
+{
+  "updated_at": "2026-12-17T16:39:49Z",
+  "feeds": [
+    {
+      "id": "evora-fancode-cnptv",
+      "name": "Fancode Cnptv",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/main/fan.json"
+    },
+    {
+      "id": "evora-fancode-world",
+      "name": "Fancode World",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/main/fancode.json"
+    },
+    {
+      "id": "evora-fancode-json",
+      "name": "Fancode Json",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/refs/heads/main/fancode.json"
+    },
+    {
+      "id": "evora-sonyliv-api",
+      "name": "Sonyliv Api",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/SonyLiv-Events-Json/refs/heads/main/sonyliv.json"
+    }
+  ]
+}
