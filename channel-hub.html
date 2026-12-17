@@ -1,148 +1,802 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080c18">
-<title>AaRAv OffiCiaL — Live Channel Hub</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#080c18;--panel:rgba(18,25,43,.86);--panel2:#111a2c;--line:rgba(148,163,184,.16);--text:#f8fafc;--muted:#9aa8bd;--purple:#a78bfa;--blue:#60a5fa;--green:#4ade80;--yellow:#fbbf24;--red:#fb7185}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 10% 0%,rgba(124,58,237,.20),transparent 34%),radial-gradient(circle at 92% 12%,rgba(37,99,235,.18),transparent 32%),linear-gradient(145deg,#080c18,#0a1020 60%,#101126);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text)}button,input{font:inherit}.wrap{max-width:1240px;margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(140deg,#7c3aed,#2563eb);font-weight:900;box-shadow:0 8px 28px #4c1d9580}.brand strong{display:block;letter-spacing:.04em}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:2px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.btn,.pill{border:1px solid var(--line);background:rgba(255,255,255,.045);color:var(--text);border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}.btn:hover,.pill:hover{border-color:#8b5cf6;background:#6d28d933}.hero{display:grid;grid-template-columns:1.4fr .8fr;gap:20px;align-items:stretch;margin-bottom:20px}.hero-main,.stat-panel,.panel,.source-card,.channel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 18px 46px #00000030}.hero-main{border-radius:26px;padding:28px}.eyebrow{color:#c4b5fd;font-weight:800;letter-spacing:.18em;text-transform:uppercase;font-size:10px}.hero h1{font-size:clamp(27px,5vw,46px);line-height:1.08;margin:10px 0 12px;letter-spacing:-.045em}.gradient{background:linear-gradient(100deg,#fff,#c4b5fd 48%,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);line-height:1.7;margin:0;max-width:700px;font-size:13px}.stat-panel{border-radius:26px;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#080e1b9c;border:1px solid var(--line);border-radius:17px;padding:15px}.stat b{display:block;font-size:25px;letter-spacing:-.04em}.stat span{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.12em}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:20px 0}.search{flex:1;min-width:220px;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:#0b1221;color:var(--text);outline:none}.search:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf633}.filter{display:flex;gap:7px;flex-wrap:wrap}.pill.active{background:linear-gradient(110deg,#6d28d9,#2563eb);border-color:transparent}.section-head{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:28px 0 12px}.section-head h2{font-size:17px;margin:0}.section-head p{font-size:11px;color:var(--muted);margin:5px 0 0}.source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.source-card{border-radius:18px;padding:15px;min-width:0}.source-top{display:flex;justify-content:space-between;gap:10px;align-items:start}.source-card h3{font-size:13px;margin:0 0 6px}.source-card p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 12px}.source-count{font-size:20px;font-weight:800}.status{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:5px 8px;background:#33415555;color:#cbd5e1;white-space:nowrap}.status.ok{color:var(--green);background:#14532d40}.status.stale{color:var(--yellow);background:#78350f55}.status.error{color:var(--red);background:#88133755}.source-actions{display:flex;gap:7px;flex-wrap:wrap}.source-actions a,.source-actions button{font-size:10px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:#ffffff08;color:#dbeafe;text-decoration:none;font-weight:800;cursor:pointer}.source-actions a:hover,.source-actions button:hover{background:#7c3aed44}.channel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.channel{border-radius:18px;padding:14px;min-width:0;transition:transform .18s ease,border-color .18s ease}.channel:hover{transform:translateY(-3px);border-color:#8b5cf688}.channel-head{display:flex;align-items:center;gap:11px;min-width:0}.logo-wrap{position:relative;width:42px;height:42px;flex:0 0 42px}.logo{position:absolute;inset:0;width:42px;height:42px;border-radius:12px;background:#1b2740;border:1px solid var(--line);object-fit:contain;padding:4px;z-index:1}.logo-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#c4b5fd;font-weight:900;font-size:16px;z-index:0}.channel h3{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 4px}.channel small{color:var(--muted);font-size:10px}.meta{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tag{font-size:9px;color:#cbd5e1;background:#ffffff0a;border:1px solid var(--line);border-radius:999px;padding:5px 8px}.channel-actions{display:flex;gap:7px}.play{flex:1;background:linear-gradient(110deg,#6d28d9,#2563eb)!important;border-color:transparent!important;color:#fff!important}.empty{grid-column:1/-1;text-align:center;padding:35px 15px;color:var(--muted);border:1px dashed var(--line);border-radius:18px;font-size:13px}.notice{margin-top:20px;border:1px solid #f59e0b44;background:#78350f22;color:#fde68a;padding:14px 16px;border-radius:15px;font-size:11px;line-height:1.65}.footer{padding:28px 4px 0;text-align:center;color:#738197;font-size:10px}.hidden{display:none!important}@media(max-width:900px){.hero{grid-template-columns:1fr}.source-grid,.channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.wrap{padding:15px 12px 35px}.top{align-items:flex-start}.top-actions .btn{padding:8px 10px}.hero-main{padding:20px}.source-grid,.channel-grid{grid-template-columns:1fr}.stat-panel{padding:12px}.stat b{font-size:21px}.section-head{align-items:start;flex-direction:column}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta id="theme-color-meta" name="theme-color" content="#f5f7fc" />
+  <title>AaRAv OffiCiaL — Live Channel Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    (function () {
+      if (localStorage.getItem("theme") === "dark") {
+        document.documentElement.classList.add("dark");
+        const m = document.getElementById("theme-color-meta");
+        if (m) m.content = "#070a12";
+      }
+    })();
+  </script>
+
+  <style>
+    :root {
+      --bg-base: #eef2ff;
+      --bg-grad: linear-gradient(225deg, #fce7f3 0%, #ede9fe 32%, #e0e7ff 66%, #cffafe 100%);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.94);
+      --glass-inner: inset 0 1px 1px rgba(255, 255, 255, 1), inset 0 -1px 2px rgba(148, 163, 184, 0.14);
+
+      --neo-surface: #f7f9fe;
+      --neo-elevated: #ffffff;
+      --neo-out: 8px 8px 20px rgba(99, 102, 241, 0.12), -6px -6px 16px rgba(255, 255, 255, 0.92);
+      --neo-sm: 4px 4px 10px rgba(100, 116, 139, 0.14), -4px -4px 10px rgba(255, 255, 255, 0.95);
+      --neo-in: inset 4px 4px 10px rgba(148, 163, 184, 0.22), inset -4px -4px 10px rgba(255, 255, 255, 0.95);
+
+      --accent-grad: linear-gradient(110deg, #111827 0%, #6d28d9 52%, #2563eb 100%);
+      --badge-bg: rgba(124, 58, 237, 0.11);
+      --badge-text: #6d28d9;
+      --live-red: #ef4444;
+      --live-green: #16a34a;
+    }
+
+    html.dark {
+      --bg-base: #070a12;
+      --bg-grad: linear-gradient(225deg, #271033 0%, #151232 34%, #091326 68%, #061b26 100%);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --glass-bg: rgba(13, 17, 29, 0.78);
+      --glass-border: rgba(167, 139, 250, 0.16);
+      --glass-inner: inset 0 1px 1px rgba(255, 255, 255, 0.08), inset 0 -1px 2px rgba(0, 0, 0, 0.65);
+
+      --neo-surface: #0d1220;
+      --neo-elevated: #121829;
+      --neo-out: 8px 8px 22px rgba(0, 0, 0, 0.8), -4px -4px 14px rgba(124, 58, 237, 0.1);
+      --neo-sm: 4px 4px 10px rgba(0, 0, 0, 0.72), -3px -3px 8px rgba(255, 255, 255, 0.04);
+      --neo-in: inset 4px 4px 10px rgba(0, 0, 0, 0.82), inset -3px -3px 8px rgba(255, 255, 255, 0.04);
+
+      --badge-bg: rgba(139, 92, 246, 0.2);
+      --badge-text: #c4b5fd;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: var(--bg-grad);
+      pointer-events: none;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      transform: rotate(-18deg);
+      filter: drop-shadow(0 4px 10px rgba(124, 58, 237, 0.28));
+    }
+
+    .brand-title {
+      font-size: clamp(1.15rem, 2.5vw, 1.55rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(100deg, #111827 0%, #6d28d9 50%, #2563eb 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+    html.dark .brand-title {
+      background: linear-gradient(100deg, #ffffff 0%, #c084fc 50%, #60a5fa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--neo-sm), var(--glass-inner);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+    .pill-btn:hover { transform: translateY(-2px); }
+    .pill-btn:active { transform: scale(0.97); box-shadow: var(--neo-in); }
+
+    /* Control Deck (Glass + Neo) */
+    .control-deck {
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+      border-radius: 22px;
+      padding: 14px;
+      margin-bottom: 18px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+      border: 1.5px solid var(--glass-border);
+      box-shadow: var(--neo-out), var(--glass-inner);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .neo-search {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--neo-surface);
+      box-shadow: var(--neo-in);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 500;
+      outline: none;
+    }
+    .neo-search::placeholder { color: var(--text-muted); }
+    .neo-search:focus { border-color: rgba(124, 58, 237, 0.55); }
+
+    /* Horizontal Scrollable Source Tabs */
+    .source-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 6px;
+      scrollbar-width: none;
+    }
+    .source-tabs::-webkit-scrollbar { display: none; }
+
+    .src-tab {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--neo-elevated);
+      box-shadow: var(--neo-sm);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease, color 0.2s ease;
+    }
+    .src-tab:hover { transform: translateY(-1.5px); color: var(--text-primary); }
+    .src-tab.active {
+      background: var(--accent-grad);
+      color: #ffffff;
+      border-color: rgba(167, 139, 250, 0.5);
+      box-shadow: 0 6px 18px rgba(109, 40, 217, 0.34);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--live-red);
+      box-shadow: 0 0 8px var(--live-red);
+      display: inline-block;
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--live-green);
+      display: inline-block;
+    }
+
+    .tab-count {
+      font-size: 0.66rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(124, 58, 237, 0.14);
+      color: var(--badge-text);
+    }
+    .src-tab.active .tab-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    /* Status Strip */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 4px 14px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    /* Responsive Channel Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+    }
+
+    .ch-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-radius: 18px;
+      padding: 12px;
+      background: var(--glass-bg);
+      border: 1.2px solid var(--glass-border);
+      box-shadow: var(--neo-out), var(--glass-inner);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      contain: layout style;
+    }
+    .ch-card:hover { transform: translateY(-3px); }
+
+    .ch-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--neo-surface);
+      box-shadow: var(--neo-in);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .ch-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 8px;
+      display: block;
+    }
+    .ch-thumb-wrap img.cover {
+      object-fit: cover;
+      padding: 0;
+    }
+
+    .ch-fallback {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--badge-text);
+    }
+
+    .ch-badge {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      backdrop-filter: blur(6px);
+    }
+    .ch-badge.live {
+      background: #dc2626;
+      box-shadow: 0 0 10px rgba(220, 38, 38, 0.55);
+    }
+
+    .fav-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.65);
+      color: #cbd5e1;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fav-btn.active { color: #facc15; }
+
+    .ch-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+
+    .ch-meta {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .play-btn {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent-grad);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(109, 40, 217, 0.28);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .play-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .play-btn:active { transform: scale(0.98); }
+    .play-btn.disabled {
+      background: var(--neo-surface);
+      color: var(--text-muted);
+      box-shadow: var(--neo-in);
+      cursor: not-allowed;
+    }
+
+    .load-more-wrap {
+      text-align: center;
+      margin-top: 22px;
+    }
+
+    .empty-box {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      border-radius: 20px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--neo-out);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand"><div class="mark">A</div><div><strong>AaRAv OffiCiaL</strong><small>Live Channel Hub</small></div></div>
-    <div class="top-actions"><a class="btn" href="/">Home</a><button class="btn" id="refreshBtn">↻ Refresh data</button></div>
-  </header>
-  <section class="hero">
-    <div class="hero-main"><div class="eyebrow">Public channel catalogue</div><h1>One hub. <span class="gradient">Multiple sources.</span></h1><p>Browse each channel source separately or use the merged catalogue. When the same free-to-watch channel appears in more than one source, its public stream alternatives are kept together for fallback in your existing player.</p></div>
-    <div class="stat-panel"><div class="stat"><b id="totalChannels">—</b><span>Unique channels</span></div><div class="stat"><b id="healthySources">—</b><span>Feeds updated</span></div><div class="stat"><b id="sourceCount">—</b><span>Configured feeds</span></div><div class="stat"><b id="syncTime">—</b><span>Last sync</span></div></div>
-  </section>
+  <div class="bg-mesh" aria-hidden="true"></div>
 
-  <div class="section-head"><div><h2>Choose a source</h2><p>Each source has its own button and source status. Select one to isolate its channels.</p></div><span class="status" id="catalogStatus">Loading catalogue</span></div>
-  <div class="source-grid" id="sourceGrid"><div class="empty">Loading source registry…</div></div>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <img src="feather-transparent.png" alt="Feather" onerror="this.style.display='none'" />
+        <div>
+          <h1 class="brand-title">AaRAv OffiCiaL</h1>
+          <p class="brand-sub">Live Channel &amp; Sports Hub</p>
+        </div>
+      </div>
 
-  <div class="section-head"><div><h2 id="channelHeading">All merged channels</h2><p id="channelSubheading">Duplicates are grouped and alternate public streams are retained where available.</p></div><span class="status" id="visibleCount">0 channels</span></div>
-  <div class="toolbar">
-    <input class="search" id="search" type="search" placeholder="Search channel, country, language or category…" autocomplete="off">
-    <div class="filter"><button class="pill active" data-filter="all">All</button><button class="pill" data-filter="sports">Sports</button><button class="pill" data-filter="india">India</button><button class="pill" data-filter="online">Source says online</button></div>
+      <div class="top-actions">
+        <a href="/index.html" class="pill-btn">🔗 Converter</a>
+        <button id="refreshBtn" class="pill-btn" type="button">↻ Refresh</button>
+        <button id="themeBtn" class="pill-btn" type="button">🌙 Theme</button>
+      </div>
+    </header>
+
+    <section class="control-deck">
+      <div class="search-row">
+        <input id="searchInput" class="neo-search" type="search" placeholder="Search channels, matches, Sony, Star, Willow, India..." autocomplete="off" />
+      </div>
+      <div id="sourceTabs" class="source-tabs"></div>
+    </section>
+
+    <div class="status-strip">
+      <span id="statusLeft">Loading sources...</span>
+      <span id="statusRight"></span>
+    </div>
+
+    <main id="channelGrid" class="grid"></main>
+
+    <div id="loadMoreWrap" class="load-more-wrap" style="display:none;">
+      <button id="loadMoreBtn" class="pill-btn" type="button" style="padding:11px 24px;">Load More Channels</button>
+    </div>
   </div>
-  <div class="channel-grid" id="channelGrid"><div class="empty">Channel data will appear after the first successful GitHub Actions sync.</div></div>
 
-  <div class="notice"><b>Playback and rights note:</b> this catalogue imports only direct, non-tokenized HTTPS HLS/MP4/WebM links from selected free/public sources. It deliberately excludes protected DASH manifests, DRM keys, cookies, authentication headers and expiring access tokens. A channel marked as recently checked was checked by its source project, not guaranteed to play from every country or network.</div>
-  <footer class="footer">AaRAv OffiCiaL · Public channel index · Feeds are refreshed by GitHub Actions. Third-party sources can change or disappear.</footer>
-</div>
-<script>
-(() => {
-  const DATA_URL = '/channel-data.json';
-  const SOURCE_REGISTRY_URL = '/channel-sources.json';
-  const $ = (id) => document.getElementById(id);
-  let data = {channels:[],sources:[]};
-  let registry = {sources:[]};
-  let selectedSource = 'all';
-  let selectedFilter = 'all';
+  <script>
+    const REPO = "Unknown201206/itz-aarav";
+    const BRANCH = "main";
+    const CDN_BASE = `https://cdn.jsdelivr.net/gh/${REPO}@${BRANCH}/data/sources/`;
+    const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/data/sources/`;
+    const LOCAL_BASE = `/data/sources/`;
 
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmtDate = (s) => { if(!s) return 'Not synced'; const d = new Date(s); return Number.isNaN(d.getTime()) ? s : d.toLocaleString(); };
-  const getSourceState = (id) => data.sources.find(s => s.id === id) || {status:'not_synced',channel_count:0,message:'Waiting for first sync'};
-  const sources = () => registry.sources || [];
+    const PAGE_SIZE = 36;
+    const cache = new Map();
+    let allSources = [];
+    let activeSource = null;
+    let currentItems = [];
+    let filteredItems = [];
+    let renderedCount = 0;
 
-  function renderSources(){
-    const active = sources();
-    $('sourceGrid').innerHTML = active.map(src => {
-      const state = getSourceState(src.id);
-      const isAuto = !!src.auto_import;
-      const statusClass = state.status === 'ok' ? 'ok' : state.status === 'stale' ? 'stale' : state.status === 'error' ? 'error' : '';
-      const badge = state.status === 'ok' ? 'Updated' : state.status === 'stale' ? 'Using saved copy' : state.status === 'error' ? 'Fetch failed' : isAuto ? 'Awaiting sync' : 'Review only';
-      return `<article class="source-card">
-        <div class="source-top"><div><h3>${esc(src.name)}</h3><p>${esc(src.scope || src.group || '')} · ${esc(src.type.toUpperCase())}<br>${esc(src.description || '')}</p></div><span class="status ${statusClass}">${badge}</span></div>
-        <div class="source-top" style="align-items:end;margin:5px 0 12px"><div><div class="source-count">${Number(state.channel_count || 0).toLocaleString()}</div><small>Imported records</small></div><small style="color:var(--muted);text-align:right">${esc(state.last_success ? fmtDate(state.last_success) : (isAuto ? 'No successful sync yet' : 'Manual review'))}</small></div>
-        <div class="source-actions">${isAuto ? `<button data-source="${esc(src.id)}" class="source-select">Show channels</button><a href="/data/sources/${esc(src.id)}.json" target="_blank" rel="noopener">Open JSON</a>` : (src.no_external_link ? `<span style="font-size:10px;color:#fbbf24;font-weight:800;padding:7px 2px">Protected feed · excluded</span>` : `<a href="${esc(src.url)}" target="_blank" rel="noopener">Open source</a>`)}${src.repository ? `<a href="${esc(src.repository)}" target="_blank" rel="noopener">Repository</a>` : ''}</div>
-      </article>`;
-    }).join('') || '<div class="empty">No source definitions found.</div>';
-    document.querySelectorAll('.source-select').forEach(btn => btn.addEventListener('click', () => {
-      selectedSource = selectedSource === btn.dataset.source ? 'all' : btn.dataset.source;
-      $('channelHeading').textContent = selectedSource === 'all' ? 'All merged channels' : (sources().find(s=>s.id===selectedSource)?.name || 'Selected source');
-      $('channelSubheading').textContent = selectedSource === 'all' ? 'Merged catalogue with cross-source alternatives.' : 'Only channels contributed by this source are shown.';
-      renderChannels();
-    }));
-  }
+    let favorites = [];
+    try { favorites = JSON.parse(localStorage.getItem("aarav_hub_favs") || "[]"); } catch {}
 
-  function matchesFilter(ch){
-    if(selectedSource !== 'all' && !(ch.source_ids || []).includes(selectedSource)) return false;
-    if(selectedFilter === 'sports' && !String(ch.category || '').toLowerCase().includes('sport')) return false;
-    if(selectedFilter === 'india' && !['IN','IND','INDIA'].includes(String(ch.country || '').toUpperCase())) return false;
-    if(selectedFilter === 'online' && !['online','working','available','verified','ok'].includes(String(ch.availability || '').toLowerCase())) return false;
-    const q = $('search').value.trim().toLowerCase();
-    if(q){ const hay = [ch.name,ch.country,ch.language,ch.category,(ch.source_names||[]).join(' ')].join(' ').toLowerCase(); if(!hay.includes(q)) return false; }
-    return true;
-  }
-
-  function playUrl(ch){
-    const player = new URL('/video-player.html', location.origin);
-    player.searchParams.set('provider','drm');
-    player.searchParams.set('api', new URL(DATA_URL, location.origin).href);
-    player.searchParams.set('id', ch.id);
-    player.searchParams.set('title', ch.name);
-    return player.href;
-  }
-
-  async function copyApi(ch){
-    const val = `api=${new URL(DATA_URL, location.origin).href}&id=${ch.id}`;
-    try { await navigator.clipboard.writeText(val); alert('Player API + ID copied.'); }
-    catch { prompt('Copy player API + ID:', val); }
-  }
-
-  function renderChannels(){
-    const rows = (data.channels || []).filter(matchesFilter);
-    $('visibleCount').textContent = `${rows.length.toLocaleString()} channels`;
-    $('channelGrid').innerHTML = rows.slice(0,1200).map(ch => {
-      const sourceLabels = (ch.source_names || []).slice(0,3).map(esc).join(' · ');
-      const initial = esc(String(ch.name || '?').slice(0,1).toUpperCase());
-      const logo = `<div class="logo-wrap"><span class="logo-fallback">${initial}</span>${ch.logo ? `<img class="logo" src="${esc(ch.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</div>`;
-      const backups = (ch.backup_streams || []).length;
-      const status = ['online','working','available','verified','ok'].includes(String(ch.availability||'').toLowerCase()) ? 'Source says online' : 'Listed';
-      return `<article class="channel"><div class="channel-head">${logo}<div style="min-width:0"><h3 title="${esc(ch.name)}">${esc(ch.name)}</h3><small>${esc(ch.country || 'Country n/a')} ${ch.language ? '· '+esc(ch.language) : ''}</small></div></div>
-      <div class="meta"><span class="tag">${esc(ch.category || 'TV')}</span><span class="tag">${esc(ch.format || 'Stream')}</span><span class="tag">${status}</span>${backups ? `<span class="tag">+${backups} backup(s)</span>` : ''}</div>
-      <small style="display:block;color:var(--muted);font-size:9px;min-height:14px;margin-bottom:11px" title="${esc(sourceLabels)}">${sourceLabels || 'Source not specified'}</small>
-      <div class="channel-actions"><a class="source-actions play" style="display:block;text-align:center;flex:1;padding:9px 10px" href="${esc(playUrl(ch))}">▶ Play in my player</a><button class="pill copy-api" data-id="${esc(ch.id)}">Copy API + ID</button></div></article>`;
-    }).join('') || '<div class="empty">No matching channels. Try another source or filter.</div>';
-    document.querySelectorAll('.copy-api').forEach(btn => btn.addEventListener('click', () => { const ch = rows.find(x=>x.id===btn.dataset.id); if(ch) copyApi(ch); }));
-  }
-
-  async function load(){
-    $('catalogStatus').textContent = 'Refreshing';
-    try{
-      const [d,r] = await Promise.all([
-        fetch(DATA_URL + '?t=' + Date.now(), {cache:'no-store'}).then(x=>{if(!x.ok)throw new Error('channel-data.json HTTP '+x.status);return x.json();}),
-        fetch(SOURCE_REGISTRY_URL + '?t=' + Date.now(), {cache:'no-store'}).then(x=>{if(!x.ok)throw new Error('channel-sources.json HTTP '+x.status);return x.json();})
-      ]);
-      data=d; registry=r;
-      $('totalChannels').textContent = Number(data.summary?.unique_channels ?? data.channels?.length ?? 0).toLocaleString();
-      $('healthySources').textContent = Number(data.summary?.successful_sources || 0).toLocaleString();
-      $('sourceCount').textContent = Number(data.summary?.source_feeds ?? registry.sources?.length ?? 0).toLocaleString();
-      $('syncTime').textContent = data.last_successful_sync ? new Date(data.last_successful_sync).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '—';
-      $('catalogStatus').textContent = data.last_successful_sync ? 'Data loaded' : 'First sync pending';
-      $('catalogStatus').className = 'status ' + (data.last_successful_sync ? 'ok' : 'stale');
-      renderSources(); renderChannels();
-    }catch(err){
-      $('catalogStatus').textContent = 'Cannot load data'; $('catalogStatus').className='status error';
-      $('channelGrid').innerHTML = `<div class="empty">${esc(err.message)}<br><br>Deploy the catalogue files and run the “Sync Public Channel Catalogue” GitHub Action once.</div>`;
+    // Theme Sync
+    const themeBtn = document.getElementById("themeBtn");
+    function updateThemeBtn() {
+      const dark = document.documentElement.classList.contains("dark");
+      themeBtn.textContent = dark ? "☀️ Light" : "🌙 Dark";
+      const meta = document.getElementById("theme-color-meta");
+      if (meta) meta.content = dark ? "#070a12" : "#f5f7fc";
     }
-  }
-  document.querySelectorAll('[data-filter]').forEach(btn => btn.addEventListener('click',()=>{
-    document.querySelectorAll('[data-filter]').forEach(x=>x.classList.remove('active'));
-    btn.classList.add('active'); selectedFilter=btn.dataset.filter; renderChannels();
-  }));
-  $('search').addEventListener('input',renderChannels);
-  $('refreshBtn').addEventListener('click',load);
-  load();
-})();
-</script>
+    updateThemeBtn();
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.classList.toggle("dark") ? "dark" : "light";
+      localStorage.setItem("theme", next);
+      updateThemeBtn();
+    });
+
+    // Multi-CDN JSON fetcher (0 Vercel bandwidth for synced data)
+    async function fetchCdnJson(filename, bust = false) {
+      const q = bust ? `?t=${Date.now()}` : "";
+      const urls = [CDN_BASE + filename + q, RAW_BASE + filename + q, LOCAL_BASE + filename + q];
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: bust ? "no-store" : "default" });
+          if (r.ok) return await r.json();
+        } catch {}
+      }
+      throw new Error("Could not load " + filename);
+    }
+
+    // Live API fetcher (Direct browser first -> Edge Proxy fallback only if CORS blocks)
+    async function fetchLiveApiJson(url) {
+      try {
+        const r = await fetch(url, { cache: "no-store" });
+        if (r.ok) return await r.json();
+      } catch {}
+      const r2 = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`, { cache: "no-store" });
+      if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
+      return await r2.json();
+    }
+
+    // Normalize any live JSON (Willow, Allrounder, SonuJSON, FanCode, SonyLIV) into uniform cards
+    function normalizeLiveItems(data, source) {
+      let arr = [];
+      if (Array.isArray(data)) arr = data;
+      else if (data && typeof data === "object") {
+        const firstList = Object.values(data).find(v => Array.isArray(v) && v.length && typeof v[0] === "object");
+        arr = firstList || [];
+      }
+
+      return arr.map((item, idx) => {
+        const id = item.match_id || item.channel_id || item.id || item.slug || item.code || String(idx + 1);
+        const title = item.title || item.name || item.match_name || item.event_name || `Stream #${idx + 1}`;
+        const logo = item.cover_image || item.banner || item.poster || item.logo || item.image || item.src || "";
+        const status = String(item.status || "").toUpperCase();
+        const timeStr = item.time || item.start_time || item.category || item.group || source.name;
+        const isCover = Boolean(item.cover_image || item.banner || item.poster);
+
+        // Detect if playable stream exists right now (Willow UPCOMING matches have empty stream_url_alpha)
+        const strDump = JSON.stringify(item);
+        const hasStream = /\.(?:mpd|m3u8|mp4)/i.test(strDump) || Boolean(item.stream_url || item.url || item.mpd || item.m3u8 || item.play_url);
+        const directM3u8 = typeof item.url === "string" && item.url.includes(".m3u8") && !item.drm_key && !item.cookie ? item.url : "";
+
+        let playUrl = "";
+        if (hasStream) {
+          if (directM3u8 && !strDump.includes("drm") && !strDump.includes("__hdnea")) {
+            playUrl = `/video-player.html?provider=hls&video=${encodeURIComponent(directM3u8)}&title=${encodeURIComponent(title)}`;
+          } else {
+            playUrl = `/video-player.html?provider=drm&api=${encodeURIComponent(source.url)}&id=${encodeURIComponent(id)}&title=${encodeURIComponent(title)}`;
+          }
+        }
+
+        return {
+          uid: `${source.id}:${id}`,
+          title,
+          meta: status ? `${status} • ${timeStr}` : timeStr,
+          logo,
+          isCover,
+          badge: status === "LIVE" ? "LIVE" : (status === "UPCOMING" ? "UPCOMING" : source.badge),
+          isLive: status === "LIVE",
+          playable: Boolean(playUrl),
+          playUrl
+        };
+      });
+    }
+
+    function normalizeSyncItems(data, source) {
+      const list = Array.isArray(data?.channels) ? data.channels : [];
+      return list.map(ch => ({
+        uid: `${source.id}:${ch.id}`,
+        title: ch.name || "Channel",
+        meta: [ch.group, ch.country].filter(Boolean).join(" • ") || source.name,
+        logo: ch.logo || "",
+        isCover: false,
+        badge: source.badge,
+        isLive: false,
+        playable: Boolean(ch.url),
+        playUrl: `/video-player.html?provider=hls&video=${encodeURIComponent(ch.url)}&title=${encodeURIComponent(ch.name || "Live TV")}`
+      }));
+    }
+
+    function isFav(uid) {
+      return favorites.some(f => f.uid === uid);
+    }
+
+    function toggleFav(item, btnEl) {
+      const idx = favorites.findIndex(f => f.uid === item.uid);
+      if (idx >= 0) {
+        favorites.splice(idx, 1);
+        btnEl.classList.remove("active");
+      } else {
+        favorites.unshift(item);
+        btnEl.classList.add("active");
+      }
+      localStorage.setItem("aarav_hub_favs", JSON.stringify(favorites.slice(0, 120)));
+      if (activeSource?.id === "favorites") {
+        currentItems = [...favorites];
+        applyFilter();
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function buildCard(item) {
+      const card = document.createElement("article");
+      card.className = "ch-card";
+      const initials = (item.title || "TV").replace(/[^a-zA-Z0-9 ]/g, "").trim().slice(0, 3).toUpperCase() || "TV";
+
+      card.innerHTML = `
+        <div>
+          <div class="ch-thumb-wrap">
+            ${item.logo
+              ? `<img src="${escapeHtml(item.logo)}" alt="" loading="lazy" decoding="async" class="${item.isCover ? "cover" : ""}" onerror="this.remove(); this.parentElement.insertAdjacentHTML('beforeend','<span class=ch-fallback>${initials}</span>')" />`
+              : `<span class="ch-fallback">${initials}</span>`}
+            <span class="ch-badge ${item.isLive ? "live" : ""}">${escapeHtml(item.badge)}</span>
+            <button class="fav-btn ${isFav(item.uid) ? "active" : ""}" type="button" aria-label="Favorite">★</button>
+          </div>
+          <h3 class="ch-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h3>
+          <p class="ch-meta">${escapeHtml(item.meta)}</p>
+        </div>
+        <button class="play-btn ${item.playable ? "" : "disabled"}" type="button" ${item.playable ? "" : "disabled"}>
+          ${item.playable ? "▶ Watch Live" : "Upcoming"}
+        </button>
+      `;
+
+      const favBtn = card.querySelector(".fav-btn");
+      favBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleFav(item, favBtn);
+      });
+
+      const playBtn = card.querySelector(".play-btn");
+      if (item.playable) {
+        playBtn.addEventListener("click", () => {
+          window.location.href = item.playUrl;
+        });
+      }
+      return card;
+    }
+
+    function renderBatch(reset = false) {
+      const grid = document.getElementById("channelGrid");
+      const loadMoreWrap = document.getElementById("loadMoreWrap");
+
+      if (reset) {
+        grid.innerHTML = "";
+        renderedCount = 0;
+      }
+
+      if (!filteredItems.length) {
+        grid.innerHTML = `<div class="empty-box">No channels or matches found. Try another source tab or search term.</div>`;
+        loadMoreWrap.style.display = "none";
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      const slice = filteredItems.slice(renderedCount, renderedCount + PAGE_SIZE);
+      slice.forEach(item => frag.appendChild(buildCard(item)));
+      grid.appendChild(frag);
+      renderedCount += slice.length;
+
+      loadMoreWrap.style.display = renderedCount < filteredItems.length ? "block" : "none";
+    }
+
+    function applyFilter() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      filteredItems = q
+        ? currentItems.filter(it => (it.title + " " + it.meta).toLowerCase().includes(q))
+        : currentItems;
+
+      document.getElementById("statusLeft").textContent =
+        `${activeSource.name} — Showing ${filteredItems.length} ${filteredItems.length === 1 ? "item" : "items"}`;
+      renderBatch(true);
+    }
+
+    async function selectSource(src, forceRefresh = false) {
+      activeSource = src;
+      document.querySelectorAll(".src-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.id === src.id);
+      });
+
+      const grid = document.getElementById("channelGrid");
+      document.getElementById("statusLeft").textContent = `Loading ${src.name}...`;
+      document.getElementById("loadMoreWrap").style.display = "none";
+
+      if (src.id === "favorites") {
+        currentItems = [...favorites];
+        applyFilter();
+        return;
+      }
+
+      if (!forceRefresh && cache.has(src.id)) {
+        currentItems = cache.get(src.id);
+        applyFilter();
+        return;
+      }
+
+      grid.innerHTML = `<div class="empty-box">Fetching ${escapeHtml(src.name)}...</div>`;
+
+      try {
+        let items = [];
+        if (src.mode === "live_api") {
+          const data = await fetchLiveApiJson(src.url);
+          items = normalizeLiveItems(data, src);
+        } else {
+          const data = await fetchCdnJson(src.file, forceRefresh);
+          items = normalizeSyncItems(data, src);
+        }
+        cache.set(src.id, items);
+        currentItems = items;
+        applyFilter();
+      } catch (err) {
+        grid.innerHTML = `<div class="empty-box">Could not load <b>${escapeHtml(src.name)}</b> right now (${escapeHtml(err.message)}). Try another source tab!</div>`;
+        document.getElementById("statusLeft").textContent = `${src.name} — Temporarily unavailable`;
+      }
+    }
+
+    function renderTabs() {
+      const container = document.getElementById("sourceTabs");
+      container.innerHTML = "";
+      allSources.forEach(src => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "src-tab";
+        btn.dataset.id = src.id;
+        const dot = src.mode === "live_api" ? `<span class="live-dot"></span>` : (src.id === "favorites" ? "★" : `<span class="sync-dot"></span>`);
+        const countBadge = typeof src.count === "number" && src.count > 0 ? `<span class="tab-count">${src.count}</span>` : "";
+        btn.innerHTML = `${dot}<span>${escapeHtml(src.name)}</span>${countBadge}`;
+        btn.addEventListener("click", () => selectSource(src, false));
+        container.appendChild(btn);
+      });
+    }
+
+    let searchTimer = null;
+    document.getElementById("searchInput").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(applyFilter, 180);
+    });
+
+    document.getElementById("loadMoreBtn").addEventListener("click", () => renderBatch(false));
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      if (activeSource) selectSource(activeSource, true);
+    });
+
+    async function boot() {
+      let indexData = null;
+      try {
+        indexData = await fetchCdnJson("index.json");
+      } catch {
+        // Fallback if GitHub Action hasn't run yet: still load your 3 Live Sports tabs!
+        indexData = {
+          updated_at: "Pending first sync",
+          live_sources: [
+            { id: "willow", name: "Willow Cricket", badge: "LIVE CRICKET", mode: "live_api", url: "https://willow-api.hogix28221.workers.dev/" },
+            { id: "allrounder", name: "Allrounder Sports", badge: "SPORTS TV", mode: "live_api", url: "https://allrounder3-0.pages.dev/api/sports.json" },
+            { id: "sonujson", name: "SonuJSON Sports", badge: "SPORTS TV", mode: "live_api", url: "https://sonujson-v7.pages.dev/Data/sports.json" }
+          ],
+          evora_sources: [],
+          sync_sources: []
+        };
+      }
+
+      document.getElementById("statusRight").textContent = indexData.updated_at ? `Synced: ${indexData.updated_at}` : "";
+
+      allSources = [
+        ...(indexData.live_sources || []),
+        ...(indexData.evora_sources || []),
+        ...(indexData.sync_sources || []),
+        { id: "favorites", name: "Favorites", badge: "SAVED", mode: "fav" }
+      ];
+
+      renderTabs();
+      if (allSources.length) selectSource(allSources[0], false);
+    }
+
+    boot();
+  </script>
 </body>
 </html>
