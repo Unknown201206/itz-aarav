@@ -30,6 +30,15 @@
   ],
   "sync_sources": [
     {
+      "id": "iptv-nexus-best",
+      "name": "IPTV Nexus Best",
+      "badge": "HEALTH CHECKED",
+      "category": "Global",
+      "health_check_limit": 600,
+      "format": "m3u",
+      "url": "https://dearbulut.github.io/iptv/playlists/best.m3u"
+    },
+    {
       "id": "iptv-nexus-sports",
       "name": "IPTV Nexus Sports",
       "badge": "JSON SPORTS",
