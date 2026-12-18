@@ -3443,17 +3443,57 @@ else if (provider === "hls" && videoElement) {
       }
 
       if (data.fatal) {
-        //   Reactive  Auth  Recovery  :  On  Http  401  Or  403  Refresh  Expired  Token  Before  Proxy  Fallbacks
         const fatalHttpCode = data?.response?.code || 0;
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && (fatalHttpCode === 401 || fatalHttpCode === 403) && sourceApi) {
-          refreshHlsTokenSilently(`Http  ${fatalHttpCode}`).then((ok) => {
-            if (!ok && !triedOuterViaVercel) {
-              triedOuterViaVercel = true;
-              window._hlsProxyActive = true;
-              sourceUrl = buildHlsProxyUrl(rawVideoUrl, wrapperReferer);
-              hls.loadSource(sourceUrl);
+
+        //   Check  Whether  The  Token  Is  Actually  Expired  Before  Retrying  Api  Refresh
+        const currentExpUnix = extractHlsExpiryUnix(rawVideoUrl);
+        const isTokenActuallyExpired = currentExpUnix > 0 && (currentExpUnix * 1000) <= (Date.now() + 60000);
+
+        //   Reactive  Token  Refresh  Only  When  Token  Is  Truly  Expired  Or  On  401
+        if (
+          data.type === Hls.ErrorTypes.NETWORK_ERROR &&
+          (fatalHttpCode === 401 || (fatalHttpCode === 403 && isTokenActuallyExpired)) &&
+          sourceApi
+        ) {
+          refreshHlsTokenSilently(`Expired  Http  ${fatalHttpCode}`).then((ok) => {
+            if (!ok && !window._triedNativeHlsFallback && videoElement.canPlayType('application/vnd.apple.mpegurl')) {
+              window._triedNativeHlsFallback = true;
+              try { hls.destroy(); } catch {}
+              forceHideLoader();
+              videoElement.preload = 'auto';
+              videoElement.src = rawVideoUrl;
+              if (!(window.player instanceof Plyr)) {
+                const plyrInstance = new Plyr('#player', plyrConfig);
+                initAllPlayerEvents(plyrInstance);
+              }
+              videoElement.play().catch(() => {});
             }
           });
+          return;
+        }
+
+        //   Zero  Quota  Priority  :  Switch  To  Browser  Native  Hls  Before  Touching  Vercel  Proxy
+        if (
+          data.type === Hls.ErrorTypes.NETWORK_ERROR &&
+          !window._triedNativeHlsFallback &&
+          /^https?:\/\//i.test(rawVideoUrl) &&
+          !useProxy &&
+          videoElement.canPlayType('application/vnd.apple.mpegurl')
+        ) {
+          window._triedNativeHlsFallback = true;
+          if (window.DEBUG_MODE) {
+            console.warn(`[  ZERO  QUOTA  FALLBACK  ]  Http  ${fatalHttpCode}  On  Hls  Xhr  ->  Switching  To  Native  Hls  (Zero  Vercel  Quota)`);
+          }
+          hls.destroy();
+          forceHideLoader();
+          videoElement.preload = 'auto';
+          videoElement.src = rawVideoUrl;
+          if (!(window.player instanceof Plyr)) {
+            const plyrInstance = new Plyr('#player', plyrConfig);
+            initAllPlayerEvents(plyrInstance);
+          }
+          if (typeof window.initNativeQualityBar === 'function') window.initNativeQualityBar();
+          videoElement.play().catch(() => {});
           return;
         }
 
