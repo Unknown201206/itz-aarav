@@ -2071,10 +2071,25 @@ if (isDrmOrDash && videoElement) {
       logShakaDetail(err, "SHAKA  EVENT");
 
       const httpStatus = Array.isArray(err?.data) ? err.data[1] : null;
+      const isSegment404 = err?.code === 1001 && httpStatus === 404;
       const isAuthExpired = err?.code === 1001 && (httpStatus === 401 || httpStatus === 403);
       const isKeyMissing = err?.code === 4012 || err?.code === 6007 || err?.code === 6008;
       const canRefresh = Boolean(apiUrl || cookieUrl);
       const cooldownPassed = (Date.now() - lastRefreshAt) > 30000;
+
+      //   Skip  Missing  Live  Segment  Immediately  Instead  of  Freezing  On  404
+      if (isSegment404 && shakaPlayer.isLive() && videoElement) {
+        const range = shakaPlayer.seekRange();
+        if (range && range.end > range.start) {
+          const target = Math.min(range.end - 3, videoElement.currentTime + 6);
+          if (target > videoElement.currentTime + 1) {
+            videoElement.currentTime = target;
+            console.warn(`[AUTO-SKIP] 404 segment skipped -> ${target.toFixed(1)}s`);
+          }
+        }
+        forceHideLoader();
+        return;
+      }
 
       if ((isAuthExpired || isKeyMissing) && canRefresh && !isRefreshingToken && cooldownPassed) {
         isRefreshingToken = true;
@@ -2129,15 +2144,31 @@ if (isDrmOrDash && videoElement) {
 
         if (!finalStreamUrl) throw new Error("No  Stream  URL  Provided  or  Found  in  API  .");
 
-        //   3.  Configure  Shaka  Player  For  Live  Low - Latency  And  DRM  Playback
+        //   3.  Configure  Shaka  Player  For  Stable  Live  And  DRM  Playback
         const shakaConfig = {
-          manifest: { defaultPresentationDelay: 5 },
+          manifest: {
+            defaultPresentationDelay: 12,
+            retryParameters: {
+              maxAttempts: 2,
+              baseDelay: 400,
+              backoffFactor: 1.5,
+              timeout: 8000
+            }
+          },
           streaming: {
-            lowLatencyMode: true,
-            bufferingGoal: 10,
+            lowLatencyMode: false,
+            bufferingGoal: 25,
             rebufferingGoal: 2,
             bufferBehind: 30,
-            safeSeekOffset: 5
+            safeSeekOffset: 5,
+            gapDetectionThreshold: 0.5,
+            jumpLargeGaps: true,
+            retryParameters: {
+              maxAttempts: 2,
+              baseDelay: 400,
+              backoffFactor: 1.5,
+              timeout: 8000
+            }
           }
         };
 
@@ -3751,13 +3782,9 @@ window.startSessionTracking = function() {
             setSessionDotState("playing");
         }
         
-        //   Format  The  Actual  Total  Duration  Perfectly   (  Now  Immune  To  1 - Hour  Offsets  )
+        //   Show  " Live  Stream "   Instead  of  a  Drifting / Resetting  Live  Window  Timestamp
         if (isYtLive) {
-            if (dur > 0 && dur < 86400 * 30) {
-                document.getElementById("sessionTotalDuration").textContent = formatSessionTime(Math.floor(dur * 1000));
-            } else {
-                document.getElementById("sessionTotalDuration").textContent = "Live Stream";
-            }
+            document.getElementById("sessionTotalDuration").textContent = "Live Stream";
         } else if (dur === Infinity) {
             document.getElementById("sessionTotalDuration").textContent = "Live Stream";
         } else {
@@ -3833,8 +3860,22 @@ window.startSessionTracking = function() {
     //   Plyr  Natively  Calculates  Remaining  Time  INTERNALLY  &  Drifts  Wildly  When  The  Tab  Sleeps  .
     //   We  Use  Our  Pure   API  Math  To  Forcefully  Overwrite  The  Broken  Numbers  On  The  Screen  !!
     const shakaRange = isShakaLive ? window.shakaPlayer.seekRange() : null;
-    const shakaWindowLen = shakaRange ? Math.max(0, shakaRange.end - shakaRange.start) : 0;
-    const shakaPosInWindow = shakaRange ? Math.max(0, Math.min(shakaWindowLen, cur - shakaRange.start)) : 0;
+    const rawWindowLen = shakaRange ? Math.max(0, shakaRange.end - shakaRange.start) : 0;
+
+    // Prevent the displayed duration from collapsing to ~30s on brief 404/manifest glitches
+    if (isShakaLive) {
+        if (!window._shakaMaxWindow || rawWindowLen > window._shakaMaxWindow) {
+            window._shakaMaxWindow = rawWindowLen;
+        } else if (rawWindowLen > 0 && window._shakaMaxWindow - rawWindowLen > 120) {
+            // Only shrink if the stream genuinely rolled over to a brand new smaller DVR window
+            window._shakaMaxWindow = rawWindowLen;
+        }
+    }
+
+    const shakaWindowLen = isShakaLive ? Math.max(rawWindowLen, window._shakaMaxWindow || 0) : 0;
+    const shakaPosInWindow = shakaRange
+        ? Math.max(0, Math.min(shakaWindowLen, shakaWindowLen - Math.max(0, shakaRange.end - cur)))
+        : 0;
 
     const curEl = document.querySelector('.plyr__time--current');
     if (curEl && !window._isUserScrubbing && Date.now() >= window._seekLockUntil) {
@@ -3855,6 +3896,11 @@ window.startSessionTracking = function() {
     const durEl = document.querySelector('.plyr__time--duration');
     if (durEl) {
         durEl.textContent = isShakaLive ? formatTime(Math.floor(shakaWindowLen)) : formatTime(Math.floor(dur));
+    }
+
+    // Keep the Current Session card's Total Duration synced to the same smooth live window
+    if (isShakaLive && shakaWindowLen > 0) {
+        document.getElementById("sessionTotalDuration").textContent = formatSessionTime(Math.floor(shakaWindowLen * 1000));
     }
   }
 
