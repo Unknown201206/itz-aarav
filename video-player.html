@@ -1061,6 +1061,121 @@
       box-shadow: 0 8px 20px rgba(109, 40, 217, 0.35) !important;
     }
 
+    /*   Universal  Delayed / Out-of-Sync  Qualities  Bar  &  Live  MM:SS:MS  Telemetry   */
+    #liveQualityMonitorBar {
+      display: none;
+    }
+    .excl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    #excludedQualityGrid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+    .excl-q-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--neo-shadow-sm), var(--glass-inner);
+      color: var(--text-primary);
+      border-radius: 14px;
+      padding: 8px 6px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .excl-q-btn:hover { transform: translateY(-2px); }
+    .excl-q-btn:active { transform: scale(0.97); box-shadow: var(--neo-shadow-in); }
+    .excl-q-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .excl-q-btn.active {
+      background: linear-gradient(110deg, #111827 0%, #6d28d9 52%, #2563eb 100%) !important;
+      color: #ffffff !important;
+      border-color: rgba(167, 139, 250, 0.7) !important;
+      box-shadow: 0 8px 20px rgba(109, 40, 217, 0.35) !important;
+    }
+    .excl-q-res { font-size: 0.78rem; font-weight: 800; line-height: 1.1; }
+    .excl-q-sub {
+      font-size: 0.64rem;
+      font-weight: 700;
+      opacity: 0.88;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    #excludedQualityStatus {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--neo-shadow-out), var(--glass-inner);
+      font-size: 0.74rem;
+      line-height: 1.5;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .excl-stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .excl-stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.69rem;
+      font-weight: 800;
+      background: var(--neo-surface);
+      box-shadow: var(--neo-shadow-in);
+    }
+    .excl-stat-delta {
+      margin-top: 6px;
+      font-weight: 800;
+      font-size: 0.72rem;
+    }
+    .excl-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 9px;
+    }
+    .excl-action-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: none;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .excl-action-btn.live-btn { background: linear-gradient(90deg, #16a34a, #059669); }
+    .excl-action-btn.smooth-btn { background: linear-gradient(90deg, #6d28d9, #2563eb); }
+
   </style>
 
 
@@ -1201,9 +1316,31 @@
   </div>
 </div>
 
+
 <!--   3 - Buttons - in - a - Row  Quality  Selector   (  Auto - Appears  Right  Below  Player  Box  )   -->
 <div id="nativeQualityBar" style="display:none;" class="w-full max-w-4xl mx-auto px-4 -mt-3 mb-7">
   <div id="nativeQualityGrid"></div>
+</div>
+
+<!--   Universal  Delayed / Out-of-Sync  Qualities  +  Live  MM:SS:MS  Sync  Telemetry   -->
+<div id="liveQualityMonitorBar" class="w-full max-w-4xl mx-auto px-4 -mt-3 mb-7">
+  <div class="excl-header">
+    <span>⏱️ Delayed / Out-of-Sync Qualities</span>
+    <span id="liveSyncSummary">Scanning live edge...</span>
+  </div>
+  <div id="excludedQualityGrid"></div>
+  <div id="excludedQualityStatus">
+    <div class="excl-stat-row">
+      <strong id="exclSelTitle">Selected Quality</strong>
+      <span class="excl-stat-pill" id="exclLiveDelay">Behind Live: 00m 00s 000ms</span>
+    </div>
+    <div id="exclSmoothLine"><strong>Smooth Playback Offset:</strong> Calculating...</div>
+    <div id="exclDeltaMsg" class="excl-stat-delta">🔄 Background live monitor active...</div>
+    <div class="excl-actions">
+      <button type="button" class="excl-action-btn smooth-btn" id="snapSmoothOffsetBtn">🎯 Jump to Smooth Offset</button>
+      <button type="button" class="excl-action-btn live-btn" id="returnToLiveSyncedBtn">⚡ Back to Live-Synced Mode</button>
+    </div>
+  </div>
 </div>
 
 
@@ -2397,21 +2534,30 @@ else if (provider === "hls" && videoElement) {
       }).catch(() => {});
     });
   } else if (Hls.isSupported()) {
+    const isSignedStreamUrl = (u) => /[?&](?:_cb|hdnts|hdnea|__hdnea__|signature|x-amz-signature|policy|hmac|token|auth|md5)=/i.test(u);
+
     const hls = new Hls({ 
       debug: false,
       maxBufferLength: 30,                       //   Max  Seconds  of  Video  To  Keep  in  Memory  Ahead  of  Playback
       maxMaxBufferLength: 60,                    //   Absolute  Maximum  Limit  Even  if  RAM  is  Completely  Free
       maxBufferSize: 50 * 1000 * 1000,           //   Maximum  Buffer  Size  in  Bytes   (  50 MB  )
+      liveSyncDurationCount: 4,                  //   4-Segment  Buffer  Cushion  For  Smooth  Live  Playback
+      liveMaxLatencyDurationCount: 10,
+      maxBufferHole: 1,
+      nudgeOffset: 0.2,
+      nudgeMaxRetry: 5,
+      fragLoadingMaxRetry: 4,
+      manifestLoadingMaxRetry: 4,
+      levelLoadingMaxRetry: 4,
       xhrSetup: function (xhr, url) { 
         //   When  Proxy  Mode  is  Active  ,,   Route  Any  External  Sub - Manifests  &  Segments  Through  /api/proxy  Too
         if (window._hlsProxyActive && /^https?:\/\//i.test(url) && !url.startsWith(window.location.origin)) {
           url = buildHlsProxyUrl(url, activeProxyReferer, true);
           xhr.open('GET', url, true);
-        } else if (url.toLowerCase().includes('.m3u8')) {
-          //   Bust  Stale  Browser / CDN  Manifest  Cache  On  Live  HLS  Polls
+        } else if (/^https?:\/\//i.test(url) && url.toLowerCase().includes('.m3u8') && !isSignedStreamUrl(url)) {
+          //   Bust  Stale  CDN / Browser  Cache  On  Unsigned  Live  HLS  Polls  (Skips  blob:  &  Signed  URLs)
           const sep = url.includes('?') ? '&' : '?';
           xhr.open('GET', `${url}${sep}_cb=${Date.now()}`, true);
-          xhr.setRequestHeader('Cache-Control', 'no-cache');
         }
 
         const headerKey = params.get("headerKey");
@@ -2436,16 +2582,520 @@ else if (provider === "hls" && videoElement) {
       }
     });
     
-    hls.loadSource(sourceUrl);
-    hls.attachMedia(videoElement);
-    
-    window.initialLiveSeekDone = false;
-    hls.on(Hls.Events.LEVEL_LOADED, function (event, data) {
-      if (data.details.live && !window.initialLiveSeekDone) {
-        window.initialLiveSeekDone = true;
-        setTimeout(() => { if (hls.liveSyncPosition) videoElement.currentTime = hls.liveSyncPosition; }, 200);
+    const originalMasterUrl = sourceUrl;
+    let activeMasterBlobUrl = null;
+    let masterHeaderLines = [];
+    let allVariantStates = [];          //   All  Variants  Parsed  From  Any  Master  .m3u8
+    let activeExcludedVariant = null;   //   Currently  Selected  Delayed / Excluded  Variant
+    let isActiveStreamLive = false;
+    let isMonitoringLive = false;
+    let currentPlyrHeight = 0;          //   0  =  Auto
+    let lastLiveFailoverAt = 0;
+    window._pendingLiveEdgeSnap = false;
+
+    const LIVE_SYNC_MAX_BEHIND_MS = 20000; //   <= 20s  Behind  Leading  Rung  =  Fully  Live
+
+    function fmtExactMs(ms) {
+      const safe = Math.max(0, Math.round(ms));
+      const mins = Math.floor(safe / 60000);
+      const secs = Math.floor((safe % 60000) / 1000);
+      const remMs = safe % 1000;
+      return `${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s ${String(remMs).padStart(3, '0')}ms`;
+    }
+
+    function fmtCompactLag(ms) {
+      const safe = Math.max(0, Math.round(ms / 1000));
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `-${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    //   Universal  Manifest  Fetcher  (Tries  Cache-Busted  First  For  Unsigned  URLs  ->  Falls  Back  To  Raw  URL)
+    async function fetchTextNoCache(u, timeoutMs = 4500) {
+      const attempt = async (target) => {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const r = await fetch(target, { cache: 'no-store', signal: ctrl.signal });
+          if (!r.ok) return null;
+          return await r.text();
+        } catch {
+          return null;
+        } finally {
+          clearTimeout(t);
+        }
+      };
+
+      if (!isSignedStreamUrl(u)) {
+        const sep = u.includes('?') ? '&' : '?';
+        const res = await attempt(`${u}${sep}_cb=${Date.now()}`);
+        if (res) return res;
+      }
+      return await attempt(u);
+    }
+
+    function parseMasterVariantsFull(masterText, masterUrl) {
+      const lines = masterText.split(/\r?\n/);
+      const headers = [];
+      const vars = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        if (line.startsWith('#EXT-X-STREAM-INF:')) {
+          let uri = '';
+          for (let j = i + 1; j < lines.length; j++) {
+            const next = lines[j].trim();
+            if (!next) continue;
+            if (!next.startsWith('#')) { uri = next; i = j; break; }
+          }
+          if (!uri) continue;
+          let absUrl = uri;
+          try { absUrl = new URL(uri, masterUrl).href; } catch {}
+          const resMatch = line.match(/RESOLUTION=(\d+)x(\d+)/i);
+          const bwMatch = line.match(/(?:AVERAGE-BANDWIDTH|BANDWIDTH)=(\d+)/i);
+          const fpsMatch = line.match(/FRAME-RATE=([\d.]+)/i);
+          const height = resMatch ? parseInt(resMatch[2], 10) : 0;
+          const kbps = bwMatch ? Math.round(parseInt(bwMatch[1], 10) / 1000) : 0;
+          const fps = fpsMatch && parseFloat(fpsMatch[1]) > 35 ? ` ${Math.round(parseFloat(fpsMatch[1]))}fps` : '';
+          const resLabel = height ? `${height}p${fps}` : (kbps ? `${kbps}k` : `Stream ${vars.length + 1}`);
+          vars.push({
+            inf: line,
+            url: absUrl,
+            height,
+            kbps,
+            resLabel,
+            ok: false,
+            isVod: false,
+            endSeq: null,
+            avgSegMs: 4000,
+            targetDurSec: 5,
+            behindMs: 0,
+            prevBehindMs: null,
+            initBehindMs: null,
+            status: 'unknown', //   'live' | 'delayed' | 'frozen' | 'offline' | 'ended'
+            lastEndSeq: null,
+            lastAdvanceAt: Date.now(),
+            lastPolledAt: Date.now(),
+            advancing: true,
+            inPlyrMenu: false
+          });
+        } else {
+          const fixed = line.replace(/URI="([^"]+)"/gi, (_, u) => {
+            try { return `URI="${new URL(u, masterUrl).href}"`; } catch { return `URI="${u}"`; }
+          });
+          headers.push(fixed);
+        }
+      }
+      return { headers, vars };
+    }
+
+    async function probeAllVariants(isInitial = false) {
+      if (!allVariantStates.length) return { hasLive: false };
+
+      await Promise.all(allVariantStates.map(async (v) => {
+        const txt = await fetchTextNoCache(v.url, 4500);
+        v.lastPolledAt = Date.now();
+        if (!txt || !txt.includes('#EXTM3U')) {
+          v.ok = false;
+          v.status = 'offline';
+          v.advancing = false;
+          return;
+        }
+        v.ok = true;
+        if (txt.includes('#EXT-X-ENDLIST')) {
+          v.isVod = true;
+          v.status = 'ended';
+          v.advancing = false;
+          return;
+        }
+        v.isVod = false;
+        const seqMatch = txt.match(/#EXT-X-MEDIA-SEQUENCE:\s*(\d+)/i);
+        const tdMatch = txt.match(/#EXT-X-TARGETDURATION:\s*([\d.]+)/i);
+        const extinfs = [...txt.matchAll(/#EXTINF:\s*([\d.]+)/gi)].map(m => parseFloat(m[1])).filter(n => n > 0 && n < 30);
+        const segCount = txt.split(/\r?\n/).filter(l => l.trim() && !l.startsWith('#')).length;
+
+        if (tdMatch) v.targetDurSec = parseFloat(tdMatch[1]) || 5;
+        if (extinfs.length) {
+          v.avgSegMs = (extinfs.reduce((a, b) => a + b, 0) / extinfs.length) * 1000;
+        }
+
+        if (seqMatch && segCount > 0) {
+          const newEndSeq = parseInt(seqMatch[1], 10) + segCount - 1;
+          if (v.lastEndSeq === null || newEndSeq > v.lastEndSeq) {
+            v.lastAdvanceAt = Date.now();
+            v.advancing = true;
+          } else if (Date.now() - v.lastAdvanceAt > Math.max(18000, v.avgSegMs * 3.5)) {
+            v.advancing = false;
+          }
+          v.lastEndSeq = newEndSeq;
+          v.endSeq = newEndSeq;
+        }
+      }));
+
+      const okList = allVariantStates.filter(v => v.ok);
+      if (!okList.length || okList.every(v => v.isVod)) {
+        if (window.DEBUG_MODE && isInitial) console.log('[ LIVE SYNC ] VOD or unreachable variants -> using untouched master URL');
+        return { hasLive: false };
+      }
+
+      const seqList = allVariantStates.filter(v => v.ok && !v.isVod && typeof v.endSeq === 'number');
+      if (!seqList.length) return { hasLive: false };
+
+      const maxEndSeq = Math.max(...seqList.map(v => v.endSeq));
+      const leaderVar = seqList.find(v => v.endSeq === maxEndSeq);
+      const refSegMs = leaderVar?.avgSegMs || 4000;
+
+      const newlyRestored = [];
+      const newlyDemoted = [];
+
+      allVariantStates.forEach(v => {
+        if (!v.ok) { v.status = 'offline'; v.inPlyrMenu = false; return; }
+        if (v.isVod) { v.status = 'ended'; v.inPlyrMenu = false; return; }
+
+        const prevBehind = v.behindMs;
+        const rawBehindSegs = typeof v.endSeq === 'number' ? Math.max(0, maxEndSeq - v.endSeq) : 0;
+        const newBehindMs = rawBehindSegs < 50000 ? rawBehindSegs * (v.avgSegMs || refSegMs) : 0;
+
+        if (!isInitial) v.prevBehindMs = prevBehind;
+        v.behindMs = newBehindMs;
+        if (v.initBehindMs === null && newBehindMs > LIVE_SYNC_MAX_BEHIND_MS) {
+          v.initBehindMs = newBehindMs;
+        }
+
+        const wasInMenu = v.inPlyrMenu;
+        if (!v.advancing && !isInitial) {
+          v.status = 'frozen';
+          v.inPlyrMenu = false;
+          if (wasInMenu) newlyDemoted.push(`${v.resLabel} (frozen)`);
+        } else if (newBehindMs <= LIVE_SYNC_MAX_BEHIND_MS) {
+          v.status = 'live';
+          v.inPlyrMenu = true;
+          if (!isInitial && !wasInMenu) newlyRestored.push(v.resLabel);
+        } else {
+          v.status = 'delayed';
+          v.inPlyrMenu = false;
+          if (wasInMenu) newlyDemoted.push(`${v.resLabel} (${fmtCompactLag(newBehindMs)})`);
+        }
+      });
+
+      //   Guarantee  At  Least  The  Leading  Variant  Stays  In  Plyr's  Live  Pool
+      if (!allVariantStates.some(v => v.inPlyrMenu) && leaderVar) {
+        leaderVar.status = 'live';
+        leaderVar.inPlyrMenu = true;
+      }
+
+      if (window.DEBUG_MODE) {
+        const snap = allVariantStates.map(v => `${v.resLabel}:${v.status}(#${v.endSeq ?? '?'},-${Math.round(v.behindMs / 1000)}s)`).join(' | ');
+        console.log(`[ LIVE SYNC ${isInitial ? 'INIT' : 'POLL'} ] ${snap}`);
+      }
+
+      if (newlyRestored.length) {
+        console.log(`[ LIVE SYNC ] Auto-Restored To Plyr Menu: ${newlyRestored.join(', ')}`);
+        showToast(`🟢 ${newlyRestored.join(', ')} Now Live!`);
+      }
+      if (newlyDemoted.length) {
+        console.warn(`[ LIVE SYNC ] Moved Below Player: ${newlyDemoted.join(', ')}`);
+      }
+
+      return { hasLive: true, maxEndSeq, newlyRestored, newlyDemoted };
+    }
+
+    function createLivePoolBlobUrl() {
+      const liveVars = allVariantStates.filter(v => v.inPlyrMenu);
+      if (!liveVars.length) return originalMasterUrl;
+      const m3u8 = [...masterHeaderLines, ...liveVars.flatMap(v => [v.inf, v.url])].join('\n');
+      return URL.createObjectURL(new Blob([m3u8], { type: 'application/vnd.apple.mpegurl' }));
+    }
+
+    function loadIntoHls(url, snapToLive = true) {
+      const oldBlob = activeMasterBlobUrl;
+      activeMasterBlobUrl = url.startsWith('blob:') ? url : null;
+      window._pendingLiveEdgeSnap = snapToLive;
+      hls.loadSource(url);
+      if (oldBlob && oldBlob !== activeMasterBlobUrl) {
+        setTimeout(() => URL.revokeObjectURL(oldBlob), 5000);
+      }
+    }
+
+    //   Unified  Quality  Selector  Used  By  Both  Initial  &  Auto-Restored  Plyr  Menu  Items
+    window._selectLiveQualityHeight = function (height) {
+      currentPlyrHeight = height;
+      const wasWatchingExcluded = Boolean(activeExcludedVariant);
+      activeExcludedVariant = null;
+      renderExcludedQualityUI();
+      updateSelectedExcludedTelemetry();
+
+      const existsInLevels = height === 0
+        ? !wasWatchingExcluded
+        : (!wasWatchingExcluded && hls.levels.some(l => l.height === height));
+
+      if (existsInLevels) {
+        if (isActiveStreamLive) window._pendingLiveEdgeSnap = true;
+        hls.currentLevel = height === 0 ? -1 : hls.levels.findIndex(l => l.height === height);
+      } else {
+        const freshBlob = createLivePoolBlobUrl();
+        hls.once(Hls.Events.MANIFEST_PARSED, () => {
+          if (height === 0) hls.currentLevel = -1;
+          else {
+            const idx = hls.levels.findIndex(l => l.height === height);
+            if (idx !== -1) hls.currentLevel = idx;
+          }
+        });
+        loadIntoHls(freshBlob, true);
+      }
+      syncPlyrQualityMenuDom(true);
+      showToast(height === 0 ? '🟢 Auto (Live Synced)' : `🟢 ${height}p (Live Synced)`);
+    };
+
+    //   Dynamically  Rebuild  Plyr's  Settings -> Quality  Menu  In  Place  Without  Restarting  Playback
+    function syncPlyrQualityMenuDom(forceRefresh = false) {
+      const menu = document.querySelector('.plyr__menu__container [id$="-quality"] [role="menu"]');
+      const homeVal = document.querySelector('.plyr__menu__container button[aria-controls$="-quality"] .plyr__menu__value');
+      if (homeVal && activeExcludedVariant) {
+        homeVal.textContent = `${activeExcludedVariant.resLabel} (Lag)`;
+      } else if (homeVal && !activeExcludedVariant) {
+        homeVal.textContent = currentPlyrHeight === 0 ? 'Auto' : `${currentPlyrHeight}p`;
+      }
+      if (!menu) return;
+
+      const liveHeights = [...new Set(allVariantStates.filter(v => v.inPlyrMenu && v.height).map(v => v.height))].sort((a, b) => b - a);
+      const options = [0, ...liveHeights];
+      const sig = `${options.join(',')}|${activeExcludedVariant ? activeExcludedVariant.url : currentPlyrHeight}`;
+      if (!forceRefresh && menu.dataset.liveSig === sig) return;
+      menu.dataset.liveSig = sig;
+
+      menu.innerHTML = '';
+      options.forEach(h => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'plyr__control';
+        btn.setAttribute('role', 'menuitemradio');
+        btn.setAttribute('data-plyr', 'quality');
+        btn.value = String(h);
+        const isChecked = !activeExcludedVariant && currentPlyrHeight === h;
+        btn.setAttribute('aria-checked', isChecked ? 'true' : 'false');
+        btn.innerHTML = h === 0
+          ? `<span>Auto<span class="plyr__menu__value"><span class="plyr__badge">LIVE</span></span></span>`
+          : `<span>${h}p</span>`;
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window._selectLiveQualityHeight(h);
+          const plyrRoot = document.querySelector('.plyr');
+          if (plyrRoot?.classList.contains('plyr--menu-open')) {
+            plyrRoot.querySelector('[data-plyr="settings"]')?.click();
+          }
+        });
+        menu.appendChild(btn);
+      });
+    }
+
+    function selectExcludedVariant(v) {
+      activeExcludedVariant = v;
+      v.initBehindMs = v.behindMs;
+      v.prevBehindMs = v.behindMs;
+      vibrate();
+      if (window.DEBUG_MODE) console.log(`[ EXCLUDED SELECT ] Isolated ${v.resLabel} | Behind Live: ${fmtExactMs(v.behindMs)} | Status: ${v.status}`);
+      loadIntoHls(v.url, true);
+      showToast(`⏱️ ${v.resLabel} (${v.status === 'frozen' ? 'Frozen' : fmtCompactLag(v.behindMs)})`);
+      syncPlyrQualityMenuDom(true);
+      renderExcludedQualityUI();
+      updateSelectedExcludedTelemetry();
+    }
+
+    function renderExcludedQualityUI() {
+      const bar = document.getElementById('liveQualityMonitorBar');
+      const grid = document.getElementById('excludedQualityGrid');
+      const summary = document.getElementById('liveSyncSummary');
+      if (!bar || !grid) return;
+
+      const excluded = allVariantStates.filter(v => !v.inPlyrMenu);
+      const liveCount = allVariantStates.filter(v => v.inPlyrMenu).length;
+
+      if (!excluded.length && !activeExcludedVariant) {
+        bar.style.display = 'none';
+        return;
+      }
+
+      bar.style.display = 'block';
+      if (summary) summary.textContent = `${liveCount} Live in Menu • ${excluded.length} Delayed`;
+
+      grid.innerHTML = '';
+      excluded.forEach(v => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'excl-q-btn' + (activeExcludedVariant && activeExcludedVariant.url === v.url ? ' active' : '');
+        const subText = v.status === 'offline'
+          ? 'Offline'
+          : (v.status === 'ended' ? 'Ended' : (v.status === 'frozen' ? `🧊 ${fmtCompactLag(v.behindMs)}` : fmtCompactLag(v.behindMs)));
+        btn.innerHTML = `<span class="excl-q-res">${escapeHTML(v.resLabel)}</span><span class="excl-q-sub">${escapeHTML(subText)}</span>`;
+        btn.disabled = v.status === 'offline' || v.status === 'ended';
+        btn.onclick = () => selectExcludedVariant(v);
+        grid.appendChild(btn);
+      });
+    }
+
+    //   Bind  Static  Telemetry  Action  Buttons  Once  (Never  Destroyed  By  100ms  Updates)
+    const backToLiveBtn = document.getElementById('returnToLiveSyncedBtn');
+    if (backToLiveBtn) {
+      backToLiveBtn.onclick = () => window._selectLiveQualityHeight(0);
+    }
+    const snapSmoothBtn = document.getElementById('snapSmoothOffsetBtn');
+    if (snapSmoothBtn) {
+      snapSmoothBtn.onclick = () => {
+        if (!activeExcludedVariant || !videoElement) return;
+        const ownEdge = hls.liveSyncPosition || (isFinite(videoElement.duration) ? videoElement.duration : 0);
+        const smoothSec = ((activeExcludedVariant.avgSegMs || 4000) * 4) / 1000;
+        if (ownEdge > smoothSec + 2) {
+          const start = videoElement.seekable.length ? videoElement.seekable.start(0) : 0;
+          videoElement.currentTime = Math.max(start + 1, ownEdge - smoothSec);
+          showToast(`🎯 Snapped -${smoothSec.toFixed(1)}s for smooth buffer`);
+          vibrate();
+        }
+      };
+    }
+
+    function updateSelectedExcludedTelemetry() {
+      const box = document.getElementById('excludedQualityStatus');
+      if (!box) return;
+      if (!activeExcludedVariant) {
+        box.style.display = 'none';
+        return;
+      }
+
+      const v = activeExcludedVariant;
+      box.style.display = 'block';
+
+      const sincePollMs = Math.max(0, Date.now() - v.lastPolledAt);
+      const extraTickMs = (!v.advancing || videoElement.paused || videoElement.readyState < 3) ? sincePollMs : 0;
+      const ownEdge = hls.liveSyncPosition || (isFinite(videoElement.duration) ? videoElement.duration : 0);
+      const ownPlayerLagMs = (ownEdge > 0 && videoElement.currentTime > 0)
+        ? Math.max(0, (ownEdge - videoElement.currentTime) * 1000)
+        : 0;
+
+      const exactBehindLiveMs = v.status === 'live'
+        ? ownPlayerLagMs
+        : (v.behindMs + extraTickMs + ownPlayerLagMs);
+
+      const smoothBehindMs = Math.round((v.avgSegMs || 4000) * 4);
+      const totalSmoothBehindLiveMs = v.status === 'live' ? smoothBehindMs : (v.behindMs + extraTickMs + smoothBehindMs);
+
+      const titleEl = document.getElementById('exclSelTitle');
+      const delayEl = document.getElementById('exclLiveDelay');
+      const smoothEl = document.getElementById('exclSmoothLine');
+      const deltaEl = document.getElementById('exclDeltaMsg');
+
+      if (titleEl) titleEl.textContent = `Selected: ${v.resLabel}`;
+      if (delayEl) delayEl.textContent = `Behind Live: ${fmtExactMs(exactBehindLiveMs)}`;
+      if (smoothEl) {
+        smoothEl.textContent = v.status === 'frozen'
+          ? `Smooth Offset: Frozen — cannot run continuously until new segments publish`
+          : `Run Smoother At: ${fmtExactMs(smoothBehindMs)} behind its edge (${fmtExactMs(totalSmoothBehindLiveMs)} behind Live)`;
+      }
+
+      if (deltaEl) {
+        if (v.status === 'live') {
+          deltaEl.style.color = '#16a34a';
+          deltaEl.textContent = `🟢 ${v.resLabel} is NOW FULLY LIVE (${fmtExactMs(ownPlayerLagMs)} behind) — Auto-restored to Player Menu!`;
+        } else if (v.status === 'frozen') {
+          const stuckMs = Date.now() - v.lastAdvanceAt;
+          deltaEl.style.color = '#ef4444';
+          deltaEl.textContent = `🧊 Playlist frozen at seg #${v.endSeq || '?'} for ${fmtExactMs(stuckMs)} — playback will pause after current buffer ends.`;
+        } else if (v.initBehindMs !== null && v.behindMs < v.initBehindMs - 1000) {
+          const closerMs = v.initBehindMs - v.behindMs;
+          deltaEl.style.color = '#16a34a';
+          deltaEl.textContent = `📉 Catching up! Now behind lesser than earlier by ${fmtExactMs(closerMs)}.`;
+        } else if (v.initBehindMs !== null && v.behindMs > v.initBehindMs + 1000) {
+          const slowerMs = v.behindMs - v.initBehindMs;
+          deltaEl.style.color = '#f59e0b';
+          deltaEl.textContent = `📈 Behind more than earlier by +${fmtExactMs(slowerMs)}.`;
+        } else {
+          deltaEl.style.color = 'var(--text-muted)';
+          deltaEl.textContent = `🔄 Live background monitor active (polling every 10s • seg #${v.endSeq || '?'})`;
+        }
+      }
+    }
+
+    hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
+      if (window.DEBUG_MODE) {
+        const lv = hls.levels[data.level];
+        if (lv) console.log(`[ HLS QUALITY ] Switched -> ${lv.height || '?'}p (${Math.round((lv.bitrate || 0) / 1000)} kbps)`);
       }
     });
+
+    hls.on(Hls.Events.LEVEL_LOADED, (event, data) => {
+      if (!data?.details?.live) return;
+      isActiveStreamLive = true;
+      if (window._pendingLiveEdgeSnap && hls.liveSyncPosition) {
+        const behind = hls.liveSyncPosition - videoElement.currentTime;
+        if (behind > 15 || behind < -5) {
+          videoElement.currentTime = hls.liveSyncPosition;
+          if (window.DEBUG_MODE) console.log(`[ LIVE SNAP ] Jumped playhead -> ${hls.liveSyncPosition.toFixed(1)}s`);
+        }
+        window._pendingLiveEdgeSnap = false;
+      }
+    });
+
+    //   Startup  Scan  +  Background  10s  Sync  Monitor  +  100ms  Millisecond  Ticker
+    (async () => {
+      let startUrl = originalMasterUrl;
+      if (!window._hlsProxyActive && /^https?:\/\//i.test(originalMasterUrl) && originalMasterUrl.toLowerCase().includes('.m3u8')) {
+        const masterText = await fetchTextNoCache(originalMasterUrl, 5000);
+        if (masterText && masterText.includes('#EXT-X-STREAM-INF')) {
+          const parsed = parseMasterVariantsFull(masterText, originalMasterUrl);
+          if (parsed.vars.length > 1) {
+            masterHeaderLines = parsed.headers;
+            allVariantStates = parsed.vars;
+            const probeRes = await probeAllVariants(true);
+            if (probeRes.hasLive) {
+              isMonitoringLive = true;
+              const dropped = allVariantStates.filter(v => !v.inPlyrMenu);
+              if (dropped.length) {
+                startUrl = createLivePoolBlobUrl();
+                console.log(`[ VARIANT GUARD ] Menu: ${allVariantStates.filter(v => v.inPlyrMenu).map(v => v.resLabel).join(', ')} | Below Player: ${dropped.map(v => `${v.resLabel}(${fmtCompactLag(v.behindMs)})`).join(', ')}`);
+              }
+            }
+          }
+        }
+      }
+
+      loadIntoHls(startUrl, true);
+      hls.attachMedia(videoElement);
+      renderExcludedQualityUI();
+
+      if (isMonitoringLive) {
+        const pollTimer = setInterval(async () => {
+          if (window.hls !== hls || !document.body.contains(videoElement)) { clearInterval(pollTimer); return; }
+          if (document.hidden || window._hlsProxyActive) return;
+
+          const res = await probeAllVariants(false);
+          syncPlyrQualityMenuDom();
+          renderExcludedQualityUI();
+          updateSelectedExcludedTelemetry();
+
+          //   Auto-Failover  If  Currently  Playing  Live-Pool  Rung  Froze / Fell  Behind  While  Another  Rung  Is  Live
+          if (!activeExcludedVariant && res?.newlyDemoted?.length && (Date.now() - lastLiveFailoverAt) > 25000) {
+            const activeLv = hls.levels[hls.currentLevel === -1 ? hls.loadLevel : hls.currentLevel];
+            const activeState = activeLv ? allVariantStates.find(v => v.height === activeLv.height) : null;
+            if (activeState && !activeState.inPlyrMenu && allVariantStates.some(v => v.inPlyrMenu)) {
+              lastLiveFailoverAt = Date.now();
+              console.warn(`[  LIVE  FAILOVER  ]   Active   ${activeState.resLabel}   Became   ${activeState.status}  ;   Reloading  Live - Synced  Pool`);
+              showToast(`⚡   Switched  From  Stalled   ${activeState.resLabel}   To  Live  Pool`);
+              currentPlyrHeight = 0;
+              loadIntoHls(createLivePoolBlobUrl(), true);
+              syncPlyrQualityMenuDom(true);
+            }
+          }
+        }, 10000);
+
+        const msTimer = setInterval(() => {
+          if (window.hls !== hls || !document.body.contains(videoElement)) { clearInterval(msTimer); return; }
+          if (!document.hidden && activeExcludedVariant && !window._isThemeTransitioning) {
+            updateSelectedExcludedTelemetry();
+          }
+        }, 100);
+      }
+    })();
 
     hls.on(Hls.Events.ERROR, function (event, data) {
       if (window.DEBUG_MODE) {
@@ -2579,13 +3229,24 @@ else if (provider === "hls" && videoElement) {
         options: uniqueQualities,
         forced: true,
         onChange: (newQuality) => {
-          if (newQuality === 0) hls.currentLevel = -1;
-          else hls.currentLevel = hls.levels.findIndex(l => l.height === newQuality);
+          if (typeof window._selectLiveQualityHeight === 'function' && allVariantStates.length) {
+            window._selectLiveQualityHeight(newQuality);
+          } else {
+            if (newQuality === 0) hls.currentLevel = -1;
+            else hls.currentLevel = hls.levels.findIndex(l => l.height === newQuality);
+          }
         }
       };
 
-      const plyrInstance = new Plyr('#player', plyrConfig);
-      initAllPlayerEvents(plyrInstance);
+      if (!(window.player instanceof Plyr)) {
+        const plyrInstance = new Plyr('#player', plyrConfig);
+        initAllPlayerEvents(plyrInstance);
+        plyrInstance.on('ready', () => {
+          if (allVariantStates.length) syncPlyrQualityMenuDom(true);
+        });
+      } else if (allVariantStates.length) {
+        syncPlyrQualityMenuDom(true);
+      }
     });
 
     window.hls = hls; 
