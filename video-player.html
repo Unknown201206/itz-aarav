@@ -261,11 +261,20 @@
     #gestureLeft { left: 0; right: auto; }
     #gestureRight { right: 0; left: auto; }
 
-    /*   Force  Plyr  Controls  To  Render  Above  Gesture  Zones   */
+    /*   Force  Plyr  Controls  To  Render  Above  Gesture  Zones  And  Prevent  Default  Ui  Blink   */
     .plyr__controls {
       position: relative;
-      z-index: 9999;              /*   Very  High  So  it  Sits  Above  Gesture  Zones  &  Other  Overlays   */
+      z-index: 9999;              /*   Very  High  So  It  Sits  Above  Gesture  Zones  And  Other  Overlays   */
+      transition: opacity 150ms ease;
     }
+
+    /*   Keep  Controls  Hidden  Until  Custom  Seek  And  Volume  Ui  Are  Fully  Injected   */
+    .plyr:not(.custom-ui-ready) .plyr__controls {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
 
     /*   Prevent  Mobile  Browser  Scroll / Gestures  From  Cancelling  Slider  Drags   */
     .plyr__progress input[data-plyr="seek"] {
@@ -1493,8 +1502,10 @@ const skipSecondsFinal = Number.isFinite(skipSeconds) ? skipSeconds : 13.8;     
 //   🪄  UNIVERSAL  PARAMETERS  FOR  COOKIES  ,,   APIs  ,,   HEADERS  &  PROXY
 const customCookie = params.get("cookie") || "";
 const cookieUrl = params.get("cookieUrl") || "";
-const apiUrl = params.get("api") || "";                      //   e.g.   ?api=https://.../sports.json&id=STEN3
+const apiUrl = params.get("api") || "";                      //   Json  Api  Source  For  Drm  And  Dynamic  Channel  Loading
 const channelId = params.get("id") || "";
+const sourceApi = params.get("sourceApi") || "";             //   Preserved  Json  Api  Source  For  Silent  Hls  Token  Auto  Refresh
+const sourceId = params.get("sourceId") || "";               //   Preserved  Match  Or  Channel  Id  For  Silent  Hls  Token  Auto  Refresh
 const customReferer = params.get("referer") || "";
 const customUserAgent = params.get("ua") || "";
 const useProxy = params.get("proxy") === "1" || params.has("proxy");
@@ -1866,6 +1877,11 @@ function initAllPlayerEvents(plyrInstance) {
       injectInlineVolumeSlider();
       disableGesturesWhileMenusOpen();
       setupUniversalSeekBar();
+      syncGestureZoneBottomToControls();
+
+      //   Reveal  Customized  Control  Bar  Only  After  All  Custom  Buttons  Are  Mounted
+      const plyrRootEl = document.querySelector('.plyr');
+      if (plyrRootEl) plyrRootEl.classList.add('custom-ui-ready');
 
       //   Ensure  Every  Fresh  Load  Starts  at  Normal  (  1x  )  Speed
       player.speed = 1;
@@ -1952,8 +1968,9 @@ if (isDrmOrDash && videoElement) {
       if (!apiUrl && !cookieUrl) return;
 
       let expUnix = Number(explicitExpireUnix) || 0;
-      if (!expUnix && cookieStr) {
-        const m = String(cookieStr).match(/~exp=(\d{10})/i);
+      const tokenSource = `${cookieStr || ""}  ${finalStreamUrl || ""}`;
+      if (!expUnix && tokenSource) {
+        const m = tokenSource.match(/(?:^|[?&~;\s])(?:exp|expires|expire)=(\d{10})(?:\b|~|&|$)/i);
         if (m) expUnix = parseInt(m[1], 10);
       }
       if (!expUnix || expUnix <= 0) return;
@@ -2297,12 +2314,15 @@ if (isDrmOrDash && videoElement) {
           !resolvedCookie;
 
         if (isPlainHls && !params.has("forceShaka")) {
-          console.log("[ AUTO-ROUTE ] Plain .m3u8 with 0 DRM keys -> switching to HLS.js / Native HLS");
+          if (window.DEBUG_MODE) console.log("[  AUTO  ROUTE  ]  Plain  m3u8  With  Zero  Drm  Keys  ->  Switching  To  Hls  Engine");
           await shakaPlayer.destroy();
           const hlsParams = new URLSearchParams();
           hlsParams.set("provider", "hls");
           hlsParams.set("video", finalStreamUrl);
           if (title) hlsParams.set("title", title);
+          if (apiUrl) hlsParams.set("sourceApi", apiUrl);
+          if (channelId) hlsParams.set("sourceId", channelId);
+          if (cookieUrl) hlsParams.set("cookieUrl", cookieUrl);
           if (resolvedReferer) hlsParams.set("referer", resolvedReferer);
           if (resolvedUA) hlsParams.set("ua", resolvedUA);
           if (useProxy) hlsParams.set("proxy", "1");
@@ -2490,7 +2510,146 @@ else if (provider === "hls" && videoElement) {
   let triedOuterViaVercel = useProxy;
   let triedInnerViaVercel = false;
   let triedInnerBridgeRef = false;
-  if (window.DEBUG_MODE) console.log(`[  HLS  INIT  ]   Loading  :  ${sourceUrl}`);
+  let hlsTokenTimer = null;
+  let isRefreshingHlsToken = false;
+  let lastHlsTokenRefreshAt = 0;
+  if (window.DEBUG_MODE) console.log(`[  HLS  INIT  ]  Loading  :  ${sourceUrl}`);
+
+  //   Extract  Unix  Expiry  Timestamp  From  Any  Akamai  Or  Cloudfront  Or  Signed  Stream  Url
+  function extractHlsExpiryUnix(urlStr) {
+    const m = String(urlStr || "").match(/(?:^|[?&~;])(?:exp|expires|expire)=(\d{10})(?:\b|~|&|$)/i);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  //   Universally  Re  Fetch  Fresh  M3u8  Url  From  Preserved  Json  Api  Source  In  Background
+  async function fetchFreshHlsUrlFromApi() {
+    if (!sourceApi) return null;
+    try {
+      const targetApi = decodeURIComponent(sourceApi);
+      let res;
+      try {
+        res = await fetch(targetApi, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Direct  Http  ${res.status}`);
+      } catch {
+        const p = new URLSearchParams({ url: targetApi });
+        if (activeProxyReferer) p.set("referer", activeProxyReferer);
+        if (customUserAgent) p.set("ua", customUserAgent);
+        res = await fetch(`/api/proxy?${p.toString()}`, { cache: "no-store" });
+      }
+      if (!res.ok) return null;
+      const data = await res.json();
+
+      //   Locate  Matching  Match  Or  Channel  Entry  Universally  Across  Any  Json  Structure
+      let ch = null;
+      const arrays = Array.isArray(data)
+        ? [data]
+        : (data && typeof data === "object"
+            ? Object.values(data).filter(v => Array.isArray(v) && v.length > 0 && v.some(it => it && typeof it === "object"))
+            : []);
+
+      if (data && typeof data === "object" && !Array.isArray(data) && sourceId && data[sourceId] && typeof data[sourceId] === "object") {
+        ch = data[sourceId];
+      } else if (arrays.length > 0) {
+        if (sourceId) {
+          const target = sourceId.trim().toLowerCase();
+          const idKeys = /(?:^id$|_id$|id$|^slug$|^code$|^key$|^name$|^title$)/i;
+          for (const list of arrays) {
+            const hit = list.find(it => it && typeof it === "object" && Object.entries(it).some(([k, v]) =>
+              idKeys.test(k) && (typeof v === "string" || typeof v === "number") && String(v).trim().toLowerCase() === target
+            ));
+            if (hit) { ch = hit; break; }
+          }
+        } else {
+          ch = arrays[0][0];
+        }
+      } else if (data && typeof data === "object") {
+        ch = data;
+      }
+      if (!ch) return null;
+
+      //   Recursively  Discover  Fresh  M3u8  Stream  Urls  Inside  The  Matched  Entry
+      const found = [];
+      const visited = new WeakSet();
+      const scan = (node, depth = 0) => {
+        if (!node || depth > 6) return;
+        if (typeof node === "string") {
+          const s = node.trim();
+          if (/^https?:\/\//i.test(s) && /\.m3u8(?:\?|$)/i.test(s) && !found.includes(s)) found.push(s);
+          return;
+        }
+        if (Array.isArray(node)) { node.forEach(it => scan(it, depth + 1)); return; }
+        if (typeof node === "object") {
+          if (visited.has(node)) return;
+          visited.add(node);
+          Object.values(node).forEach(v => scan(v, depth + 1));
+        }
+      };
+      scan(ch);
+      return found[0] || null;
+    } catch (e) {
+      if (window.DEBUG_MODE) console.warn(`[  HLS  TOKEN  WARN  ]  Api  Refresh  Failed  :  ${e?.message || e}`);
+      return null;
+    }
+  }
+
+  //   Silently  Swap  Expired  Hls  Token  Or  Url  Without  Stopping  Playback
+  async function refreshHlsTokenSilently(reason = "Proactive") {
+    if (!sourceApi || isRefreshingHlsToken || (Date.now() - lastHlsTokenRefreshAt) < 30000) return false;
+    isRefreshingHlsToken = true;
+    lastHlsTokenRefreshAt = Date.now();
+    try {
+      if (window.DEBUG_MODE) console.log(`[  HLS  TOKEN  REFRESH  ]  Trigger  :  ${reason}  |  Fetching  Fresh  Stream  Url`);
+      const freshUrl = await fetchFreshHlsUrlFromApi();
+      if (!freshUrl) return false;
+
+      if (freshUrl === rawVideoUrl) {
+        if (window.DEBUG_MODE) console.warn("[  HLS  TOKEN  REFRESH  ]  Api  Returned  Identical  Token  -  Will  Retry  Later");
+        scheduleHlsTokenRefresh(freshUrl, 60000);
+        return false;
+      }
+
+      rawVideoUrl = freshUrl;
+      sourceUrl = window._hlsProxyActive ? buildHlsProxyUrl(freshUrl, wrapperReferer) : freshUrl;
+      if (window._hlsPlaylistCache) window._hlsPlaylistCache.clear();
+
+      if (window._triedNativeHlsFallback && videoElement) {
+        videoElement.src = freshUrl;
+        videoElement.play().catch(() => {});
+      } else if (window.hls) {
+        window._pendingLiveEdgeSnap = true;
+        window.hls.loadSource(sourceUrl);
+      }
+
+      if (window.DEBUG_MODE) console.log(`[  HLS  TOKEN  REFRESH  ]  Swapped  To  Fresh  Token  Url  Successfully`);
+      scheduleHlsTokenRefresh(freshUrl);
+      return true;
+    } finally {
+      isRefreshingHlsToken = false;
+    }
+  }
+
+  //   Schedule  Silent  Background  Refresh  90  Seconds  Before  Url  Token  Expires
+  function scheduleHlsTokenRefresh(urlStr, forceDelayMs = 0) {
+    clearTimeout(hlsTokenTimer);
+    if (!sourceApi) return;
+
+    let delayMs = forceDelayMs;
+    if (!delayMs) {
+      const expUnix = extractHlsExpiryUnix(urlStr);
+      if (!expUnix) return;
+      delayMs = Math.max(15000, Math.min((expUnix * 1000) - Date.now() - 90000, 2147483647));
+    }
+
+    if (window.DEBUG_MODE) {
+      console.log(`[  HLS  TOKEN  TIMER  ]  Scheduled  Silent  Background  Refresh  In  ${Math.max(1, Math.round(delayMs / 60000))}  Min`);
+    }
+    hlsTokenTimer = setTimeout(() => {
+      refreshHlsTokenSilently("Proactive  Expiry  Timer");
+    }, delayMs);
+  }
+
+  //   Arm  Proactive  Expiry  Watchdog  On  Initial  Hls  Load
+  scheduleHlsTokenRefresh(rawVideoUrl);
   
   //   Safe  Global  Fallback  To  Hide  The  Loader  if  The  Network  Fails  Early
   function forceHideLoader() {
@@ -3284,6 +3443,20 @@ else if (provider === "hls" && videoElement) {
       }
 
       if (data.fatal) {
+        //   Reactive  Auth  Recovery  :  On  Http  401  Or  403  Refresh  Expired  Token  Before  Proxy  Fallbacks
+        const fatalHttpCode = data?.response?.code || 0;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && (fatalHttpCode === 401 || fatalHttpCode === 403) && sourceApi) {
+          refreshHlsTokenSilently(`Http  ${fatalHttpCode}`).then((ok) => {
+            if (!ok && !triedOuterViaVercel) {
+              triedOuterViaVercel = true;
+              window._hlsProxyActive = true;
+              sourceUrl = buildHlsProxyUrl(rawVideoUrl, wrapperReferer);
+              hls.loadSource(sourceUrl);
+            }
+          });
+          return;
+        }
+
         //   Auto - Fallback  1  :  Retry  The  Original  Stream  Via  Vercel  Proxy   (  With  Wrapper  Referer  +  Browser  UA  )
         if (!triedOuterViaVercel && data.type === Hls.ErrorTypes.NETWORK_ERROR) {
           triedOuterViaVercel = true;
