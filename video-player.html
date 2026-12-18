@@ -122,43 +122,45 @@
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8);
     }  */
     
-    .toast {  
-      position: absolute;  
-      top: 50%;  
-      left: 50%;  
-      transform: translate(-50%, -50%);  
-      background: rgba(0, 0, 0, 0.8);  
-      color: white;  
-      padding: 0.5rem 1rem;  
-      border-radius: 0.5rem;  
-      font-size: 1rem;  
-      z-index: 60;  
-      opacity: 0;  
-      transition: opacity 0.3s ease;  
-      pointer-events: none;  
-    }  
-    .toast.show {  
-      opacity: 1;  
-    } 
+    /*   Floating  Toast  Positioned  Outside  The  Player  Box   */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 10px);
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffffff;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      padding: 0.55rem 1.15rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      max-width: 90vw;
+      text-align: center;
+      z-index: 99999;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
 
-    /* ===== Player-only Loader (scoped & small) =====
-    Paste/append this inside your existing <style> (near other #playerLoader rules)
-    */
+    /*   Player  Loader  With  Solid  Opaque  Black  Background   */
     #playerLoader {
       position: absolute;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: black;                 /* black background inside player box */
-      z-index: 11000;                    /* above controls */
+      background: #000000;               /*   Solid  Opaque  Black  Background  Inside  Player  Box   */
+      z-index: 11000;                    /*   Always  Above  Player  Controls   */
       visibility: hidden;
       opacity: 0;
       transition: opacity 180ms ease, visibility 180ms;
       pointer-events: none;
-    }
-    #playerLoader.soft-buffer {
-      background: rgba(0, 0, 0, 0.48);
     }
 
     /* visible state */
@@ -1239,12 +1241,14 @@
   <h2 class="radhe-title text-sm sm:text-base md:text-lg -mt-1">.......&nbsp;&nbsp;!!&nbsp;&nbsp;&nbsp;राधे&nbsp;&nbsp;राधे&nbsp;&nbsp;&nbsp;!!&nbsp;&nbsp;.......</h2>
 </div>
 
-<!-- Player -->
+<!--   Floating  Toast  Outside  Player  Box   -->
+<div class="toast" id="toast">Toast</div>
+
+<!--   Player  Container   -->
 <div class="w-full max-w-4xl mx-auto px-4 mb-9">
   <div id="playerCard" class="bg-white dark:bg-gray-800 transition duration-300 ease-in-out overflow-visible" style="aspect-ratio: 16/9;">
     <div id="playerWrapper" class="relative group w-full h-full">
-      <div class="toast" id="toast">Toast</div>
-      <!-- Video and gesture zones injected by JS -->
+      <!--   Video  And  Gesture  Zones  Injected  By  JS   -->
         <!-- Player-only loader (insert after #toast) -->
   <div id="playerLoader" aria-hidden="true">
     <div class="loader-container">
@@ -1755,8 +1759,11 @@ function initAllPlayerEvents(plyrInstance) {
       hideCustomLoader();
       return;
     }
-    if (hasPlayedOnce) myLoader.classList.add('soft-buffer');
+    
+    //   Keep  Spinner  Background  Fully  Opaque  Black  During  Lag  Or  Buffering
+    myLoader.classList.remove('soft-buffer');
     myLoader.classList.add('show');
+
     //   Safety  Net  :  if  a  Seek  On  a  Paused / Ended  Video  Never  Emits  Seeked / Playing  ,,   Auto - Clear  After  2.5s
     clearTimeout(loaderFailSafeTimer);
     loaderFailSafeTimer = setTimeout(() => {
@@ -2534,9 +2541,105 @@ else if (provider === "hls" && videoElement) {
       }).catch(() => {});
     });
   } else if (Hls.isSupported()) {
-    //   Monotonic  Playlist  Loader  :  Blocks  Backward  #EXT-X-MEDIA-SEQUENCE  Rollbacks  From  Flip-Flopping  CDN  Edges
+    //   Universal  Stale  Live  Playlist  Extender  State  Variables
+    let staleExtendSafetyMs = 8000;
+    let staleExtendDisabled = false;
+    let staleExtend404Count = 0;
+    let lastStaleExtendLogAt = 0;
+
+    //   Synthesize  Missing  Live  Segments  When  Any  CDN  Caches  A  Live  Playlist  Behind  Wall  Clock
+    function extendStaleLivePlaylist(text, silentLog = false) {
+      if (staleExtendDisabled || !text) return text;
+      if (!text.includes('#EXTINF:') || text.includes('#EXT-X-ENDLIST') || text.includes('#EXT-X-STREAM-INF')) return text;
+
+      const lines = text.split(/\r?\n/);
+      const entries = [];
+      const headerLines = [];
+      let inHeader = true;
+      let curDur = '4.000';
+      let curPdt = '';
+
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i].trim();
+        if (!l) continue;
+        if (l.startsWith('#EXTINF:')) {
+          inHeader = false;
+          const dm = l.match(/#EXTINF:\s*([0-9.]+)/i);
+          if (dm) curDur = dm[1];
+        } else if (l.startsWith('#EXT-X-PROGRAM-DATE-TIME:')) {
+          inHeader = false;
+          curPdt = l.substring(25).trim();
+        } else if (l.startsWith('#')) {
+          if (inHeader && !l.startsWith('#EXT-X-MEDIA-SEQUENCE:')) headerLines.push(l);
+        } else {
+          inHeader = false;
+          entries.push({ dur: curDur, pdt: curPdt, uri: l });
+          curPdt = '';
+        }
+      }
+
+      if (!entries.length) return text;
+      const last = entries[entries.length - 1];
+      if (!last.pdt) return text;
+
+      const lastMs = Date.parse(last.pdt);
+      if (!lastMs || Number.isNaN(lastMs)) return text;
+
+      //   Match  Any  Sequential  Segment  Naming  Pattern  (Ts  Or  M4s  Or  Aac)
+      const segMatch = last.uri.match(/^(.*[-_])(\d+)(\.(?:ts|m4s|aac)(?:[?#&].*)?)$/i);
+      if (!segMatch) return text;
+
+      const prefix = segMatch[1];
+      const lastSeq = parseInt(segMatch[2], 10);
+      const suffix = segMatch[3];
+
+      //   Use  Median  Duration  So  Short  Ad  Splice  Segments  Never  Skew  Live  Math
+      const durs = entries.map(e => parseFloat(e.dur)).filter(n => n >= 1 && n <= 20).sort((a, b) => a - b);
+      const medDurSec = durs.length ? durs[Math.floor(durs.length / 2)] : 4;
+      const medDurStr = medDurSec.toFixed(3);
+      const segDurMs = Math.max(1000, Math.round(medDurSec * 1000));
+
+      const elapsed = Math.floor((Date.now() - lastMs - staleExtendSafetyMs) / segDurMs);
+      if (elapsed <= 0 || elapsed > 10800) return text;
+
+      const winSize = Math.max(30, Math.min(entries.length, 75));
+      const seqM = text.match(/#EXT-X-MEDIA-SEQUENCE:\s*(\d+)/i);
+      const baseSeq = seqM ? parseInt(seqM[1], 10) : 0;
+      const startOff = Math.max(1, elapsed - (winSize - 1));
+      const totalVirtual = entries.length + elapsed;
+      const newBase = baseSeq + Math.max(0, totalVirtual - winSize);
+
+      const finals = [];
+      if (startOff === 1) {
+        const keep = Math.max(0, entries.length - (winSize - elapsed));
+        for (let i = keep; i < entries.length; i++) finals.push(entries[i]);
+      }
+      for (let k = startOff; k <= elapsed; k++) {
+        finals.push({
+          dur: medDurStr,
+          pdt: new Date(lastMs + k * segDurMs).toISOString(),
+          uri: `${prefix}${lastSeq + k}${suffix}`
+        });
+      }
+
+      if (window.DEBUG_MODE && !silentLog && (Date.now() - lastStaleExtendLogAt) > 10000) {
+        lastStaleExtendLogAt = Date.now();
+        console.log(`[  STALE  EXTEND  ]  Synthesized  +${elapsed}  Segments  (${Math.round((elapsed * segDurMs) / 1000)}s  Ahead)  |  Safety  Delay  :  ${staleExtendSafetyMs / 1000}s`);
+      }
+
+      const out = headerLines.slice();
+      out.push(`#EXT-X-MEDIA-SEQUENCE:${newBase}`);
+      for (let j = 0; j < finals.length; j++) {
+        out.push(`#EXTINF:${finals[j].dur},`);
+        if (finals[j].pdt) out.push(`#EXT-X-PROGRAM-DATE-TIME:${finals[j].pdt}`);
+        out.push(finals[j].uri);
+      }
+      return out.join('\n') + '\n';
+    }
+
+    //   Smart  Live  Playlist  Loader  :  Extends  Cached  Live  Playlists  And  Blocks  Backward  Rollbacks
     window._hlsPlaylistCache = new Map();
-    class MonotonicPlaylistLoader extends Hls.DefaultConfig.loader {
+    class SmartLivePlaylistLoader extends Hls.DefaultConfig.loader {
       load(context, config, callbacks) {
         const isMediaPlaylist =
           context && (context.type === 'level' || context.type === 'audioTrack' || context.type === 'subtitleTrack');
@@ -2551,7 +2654,8 @@ else if (provider === "hls" && videoElement) {
         const wrappedCallbacks = {
           ...callbacks,
           onSuccess: (response, stats, ctx, networkDetails) => {
-            const text = typeof response?.data === 'string' ? response.data : '';
+            const rawText = typeof response?.data === 'string' ? response.data : '';
+            const text = extendStaleLivePlaylist(rawText, false);
             if (text && !text.includes('#EXT-X-ENDLIST')) {
               const seqMatch = text.match(/#EXT-X-MEDIA-SEQUENCE:\s*(\d+)/i);
               if (seqMatch) {
@@ -2559,7 +2663,7 @@ else if (provider === "hls" && videoElement) {
                 const prev = window._hlsPlaylistCache.get(cacheKey);
                 if (prev && seq < prev.seq && (prev.seq - seq) < 50000) {
                   if (window.DEBUG_MODE) {
-                    console.warn(`[ STALE EDGE BLOCKED ] Ignored rollback #${seq} < #${prev.seq} on ${cacheKey.slice(-36)}`);
+                    console.warn(`[  STALE  EDGE  BLOCKED  ]  Ignored  Rollback  #${seq}  <  #${prev.seq}  On  ${cacheKey.slice(-32)}`);
                   }
                   origOnSuccess({ ...response, data: prev.data }, stats, ctx, networkDetails);
                   return;
@@ -2569,7 +2673,7 @@ else if (provider === "hls" && videoElement) {
                 }
               }
             }
-            origOnSuccess(response, stats, ctx, networkDetails);
+            origOnSuccess({ ...response, data: text }, stats, ctx, networkDetails);
           }
         };
 
@@ -2579,7 +2683,7 @@ else if (provider === "hls" && videoElement) {
 
     const hls = new Hls({ 
       debug: false,
-      pLoader: MonotonicPlaylistLoader,          //   Prevents  Negative  Duration  &  ±2000s  Timeline  Jumps
+      pLoader: SmartLivePlaylistLoader,          //   Auto  Syncs  Cached  Live  Playlists  And  Blocks  Rollbacks
       maxBufferLength: 30,                       //   Max  Seconds  of  Video  To  Keep  in  Memory  Ahead  of  Playback
       maxMaxBufferLength: 60,                    //   Absolute  Maximum  Limit  Even  if  RAM  is  Completely  Free
       maxBufferSize: 50 * 1000 * 1000,           //   Maximum  Buffer  Size  in  Bytes   (  50 MB  )
@@ -2726,7 +2830,9 @@ else if (provider === "hls" && videoElement) {
       if (!allVariantStates.length) return { hasLive: false };
 
       await Promise.all(allVariantStates.map(async (v) => {
-        const txt = await fetchTextNoCache(v.url, 4500);
+        //   Apply  Stale  Extender  Before  Measuring  Lag  So  Cached  Live  Rungs  Stay  In  Plyr  Menu
+        const rawTxt = await fetchTextNoCache(v.url, 4500);
+        const txt = extendStaleLivePlaylist(rawTxt, true);
         v.lastPolledAt = Date.now();
         if (!txt || !txt.includes('#EXTM3U')) {
           v.ok = false;
@@ -2825,16 +2931,16 @@ else if (provider === "hls" && videoElement) {
       }
 
       if (window.DEBUG_MODE) {
-        const snap = allVariantStates.map(v => `${v.resLabel}:${v.status}(#${v.endSeq ?? '?'},-${Math.round(v.behindMs / 1000)}s)`).join(' | ');
-        console.log(`[ LIVE SYNC ${isInitial ? 'INIT' : 'POLL'} ] ${snap}`);
+        const snap = allVariantStates.map(v => `${v.resLabel}:${v.status}(#${v.endSeq ?? '?'},-${Math.round(v.behindMs / 1000)}s)`).join('  |  ');
+        console.log(`[  LIVE  SYNC  ${isInitial ? 'INIT' : 'POLL'}  ]  ${snap}`);
       }
 
       if (newlyRestored.length) {
-        console.log(`[ LIVE SYNC ] Auto-Restored To Plyr Menu: ${newlyRestored.join(', ')}`);
-        showToast(`🟢 ${newlyRestored.join(', ')} Now Live!`);
+        if (window.DEBUG_MODE) console.log(`[  LIVE  SYNC  ]  Auto  Restored  To  Plyr  Menu  :  ${newlyRestored.join(',  ')}`);
+        showToast(`🟢  ${newlyRestored.join(', ')}  Now  Live!`);
       }
-      if (newlyDemoted.length) {
-        console.warn(`[ LIVE SYNC ] Moved Below Player: ${newlyDemoted.join(', ')}`);
+      if (newlyDemoted.length && window.DEBUG_MODE) {
+        console.warn(`[  LIVE  SYNC  ]  Moved  Below  Player  :  ${newlyDemoted.join(',  ')}`);
       }
 
       return { hasLive: true, maxEndSeq, newlyRestored, newlyDemoted };
@@ -3076,7 +3182,12 @@ else if (provider === "hls" && videoElement) {
       }
     });
 
-    //   Startup  Scan  +  Background  10s  Sync  Monitor  +  100ms  Millisecond  Ticker
+    //   Reset  Consecutive  Segment  404  Counter  Whenever  Normal  Fragments  Load  Successfully
+    hls.on(Hls.Events.FRAG_LOADED, () => {
+      staleExtend404Count = 0;
+    });
+
+    //   Lazy  Hybrid  Startup  Scan  :  Background  Monitor  Stays  Dormant  Unless  A  Rung  Truly  Lags
     (async () => {
       let startUrl = originalMasterUrl;
       if (!window._hlsProxyActive && /^https?:\/\//i.test(originalMasterUrl) && originalMasterUrl.toLowerCase().includes('.m3u8')) {
@@ -3088,11 +3199,15 @@ else if (provider === "hls" && videoElement) {
             allVariantStates = parsed.vars;
             const probeRes = await probeAllVariants(true);
             if (probeRes.hasLive) {
-              isMonitoringLive = true;
               const dropped = allVariantStates.filter(v => !v.inPlyrMenu);
               if (dropped.length) {
+                isMonitoringLive = true;
                 startUrl = createLivePoolBlobUrl();
-                console.log(`[ VARIANT GUARD ] Menu: ${allVariantStates.filter(v => v.inPlyrMenu).map(v => v.resLabel).join(', ')} | Below Player: ${dropped.map(v => `${v.resLabel}(${fmtCompactLag(v.behindMs)})`).join(', ')}`);
+                if (window.DEBUG_MODE) {
+                  console.log(`[  LAZY  HYBRID  ]  Activated  Monitor  |  Menu  :  ${allVariantStates.filter(v => v.inPlyrMenu).map(v => v.resLabel).join(',  ')}  |  Below  Player  :  ${dropped.map(v => `${v.resLabel}(${fmtCompactLag(v.behindMs)})`).join(',  ')}`);
+                }
+              } else if (window.DEBUG_MODE) {
+                console.log('[  LAZY  HYBRID  ]  All  Qualities  Synced  Live  -  Background  Monitor  Dormant  (Zero  Extra  Polling)');
               }
             }
           }
@@ -3103,6 +3218,7 @@ else if (provider === "hls" && videoElement) {
       hls.attachMedia(videoElement);
       renderExcludedQualityUI();
 
+      //   Only  Start  Background  Timers  When  At  Least  One  Quality  Is  Actually  Out  Of  Sync
       if (isMonitoringLive) {
         const pollTimer = setInterval(async () => {
           if (window.hls !== hls || !document.body.contains(videoElement)) { clearInterval(pollTimer); return; }
@@ -3113,7 +3229,7 @@ else if (provider === "hls" && videoElement) {
           renderExcludedQualityUI();
           updateSelectedExcludedTelemetry();
 
-          //   Auto-Failover  ONLY  When  Playback  Is  Actually  Stalled  AND  Another  Live  Rung  Is  Genuinely  Advancing
+          //   Auto  Failover  Only  When  Playback  Is  Actually  Stalled  And  Another  Live  Rung  Is  Advancing
           if (!activeExcludedVariant && !videoElement.paused && (Date.now() - lastLiveFailoverAt) > 35000) {
             const bufEnd = videoElement.buffered.length ? videoElement.buffered.end(videoElement.buffered.length - 1) : 0;
             const aheadSec = Math.max(0, bufEnd - videoElement.currentTime);
@@ -3127,8 +3243,10 @@ else if (provider === "hls" && videoElement) {
 
             if (isActuallyStalled && activeState && !activeState.inPlyrMenu && hasFreshAdvancingRung) {
               lastLiveFailoverAt = Date.now();
-              console.warn(`[  LIVE  FAILOVER  ]   Playback  stalled  on   ${activeState.resLabel}   (${activeState.status})  ;   Switching  To  Advancing  Live  Pool`);
-              showToast(`⚡   Switched  From  Stalled   ${activeState.resLabel}   To  live  Pool`);
+              if (window.DEBUG_MODE) {
+                console.warn(`[  LIVE  FAILOVER  ]  Playback  Stalled  On  ${activeState.resLabel}  (${activeState.status})  ;  Switching  To  Advancing  Live  Pool`);
+              }
+              showToast(`⚡  Switched  From  Stalled  ${activeState.resLabel}  To  Live  Pool`);
               currentPlyrHeight = 0;
               loadIntoHls(createLivePoolBlobUrl(), true);
               syncPlyrQualityMenuDom(true);
@@ -3146,9 +3264,22 @@ else if (provider === "hls" && videoElement) {
     })();
 
     hls.on(Hls.Events.ERROR, function (event, data) {
+      //   Auto  Backoff  If  A  Synthesized  Live  Segment  Returns  404  (Stream  Ended  Or  Delayed)
+      if (data?.details === Hls.ErrorDetails.FRAG_LOAD_ERROR && data?.response?.code === 404 && !staleExtendDisabled) {
+        staleExtend404Count++;
+        staleExtendSafetyMs = Math.min(60000, staleExtendSafetyMs + 8000);
+        if (window.DEBUG_MODE) {
+          console.warn(`[  STALE  EXTEND  ]  Segment  404  (#${staleExtend404Count})  ->  Increasing  Safety  Delay  To  ${staleExtendSafetyMs / 1000}s`);
+        }
+        if (staleExtend404Count >= 5) {
+          staleExtendDisabled = true;
+          if (window.DEBUG_MODE) console.warn('[  STALE  EXTEND  ]  Disabled  After  5  Consecutive  Segment  404s');
+        }
+      }
+
       if (window.DEBUG_MODE) {
-        const httpCode = data.response ? ` | HTTP: ${data.response.code}` : '';
-        console.error(`[  HLS  ERROR  ]   Type  :  ${data.type}   |   Details  :  ${data.details}${httpCode}`);
+        const httpCode = data.response ? `  |  HTTP  :  ${data.response.code}` : '';
+        console.error(`[  HLS  ERROR  ]  Type  :  ${data.type}  |  Details  :  ${data.details}${httpCode}`);
       }
 
       if (data.fatal) {
