@@ -2162,7 +2162,6 @@ if (isDrmOrDash && videoElement) {
             bufferBehind: 30,
             safeSeekOffset: 5,
             gapDetectionThreshold: 0.5,
-            jumpLargeGaps: true,
             retryParameters: {
               maxAttempts: 2,
               baseDelay: 400,
@@ -4037,7 +4036,13 @@ window.startSessionTracking = function() {
                       console.log(`[  NETWORK  ]   Buffered  :  ${percent}%  (${Math.floor(bufEnd)}s of ${Math.floor(vid.duration)}s)  |  ${quotaTag}`);
                   }
               } else {
-                  console.log(`[  NATIVE  BUFFER  ]   Ahead  :  ${ahead}s   |   Pos  :  ${vid.currentTime.toFixed(1)}s   |   ReadyState  :  ${vid.readyState}   |   ${quotaTag}`);
+                  const ranges = [];
+                  for (let i = 0; i < vid.buffered.length; i++) {
+                      ranges.push(`${vid.buffered.start(i).toFixed(1)}-${vid.buffered.end(i).toFixed(1)}`);
+                  }
+                  const sr = (window.shakaPlayer && window.shakaPlayer.isLive()) ? window.shakaPlayer.seekRange() : null;
+                  const srText = sr ? ` | Seek: ${sr.start.toFixed(1)}-${sr.end.toFixed(1)}` : '';
+                  console.log(`[ NATIVE BUFFER ] Ahead: ${ahead}s | Pos: ${vid.currentTime.toFixed(1)}s | Ranges: [${ranges.join(', ')}]${srText} | RS: ${vid.readyState}`);
               }
           }
       }, 4000);
