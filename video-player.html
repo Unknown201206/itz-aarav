@@ -2567,14 +2567,15 @@ else if (provider === "hls" && videoElement) {
       }
       if (!ch) return null;
 
-      //   Recursively  Discover  Fresh  M3u8  Stream  Urls  Inside  The  Matched  Entry
+      //   Recursively  Discover  Fresh  Media  Stream  Urls  Of  Any  Format  Inside  The  Matched  Entry
       const found = [];
       const visited = new WeakSet();
+      const mediaPattern = /\.(?:m3u8|mpd|mp4|webm|ogg|mov)(?:\?|$)/i;
       const scan = (node, depth = 0) => {
         if (!node || depth > 6) return;
         if (typeof node === "string") {
           const s = node.trim();
-          if (/^https?:\/\//i.test(s) && /\.m3u8(?:\?|$)/i.test(s) && !found.includes(s)) found.push(s);
+          if (/^https?:\/\//i.test(s) && mediaPattern.test(s) && !found.includes(s)) found.push(s);
           return;
         }
         if (Array.isArray(node)) { node.forEach(it => scan(it, depth + 1)); return; }
@@ -3722,6 +3723,73 @@ else if (provider === "hls" && videoElement) {
       } else {
           videoElement.src = rawVideoUrl;
           setupVideoLoad();
+      }
+
+      //   Universal  Html5  Auto  Refresh  :  Re  Fetches  Expiring  Mp4  Or  Webm  Links  When  Source  Api  Is  Provided
+      if (sourceApi && !videoElement._html5RefreshBound) {
+        videoElement._html5RefreshBound = true;
+        let html5RefreshBusy = false;
+        let lastHtml5RefreshAt = 0;
+
+        async function refreshHtml5FromApi(reason) {
+          if (html5RefreshBusy || (Date.now() - lastHtml5RefreshAt) < 30000) return;
+          html5RefreshBusy = true;
+          lastHtml5RefreshAt = Date.now();
+          try {
+            if (window.DEBUG_MODE) console.log(`[  HTML5  REFRESH  ]  Trigger  :  ${reason}`);
+            const r = await fetch(decodeURIComponent(sourceApi), { cache: 'no-store' });
+            if (!r.ok) return;
+            const data = await r.json();
+            const found = [];
+            const seen = new WeakSet();
+            const mediaRe = /\.(?:mp4|webm|ogg|mov|m3u8|mpd)(?:\?|$)/i;
+            const scanNode = (node, depth = 0) => {
+              if (!node || depth > 6) return;
+              if (typeof node === 'string') {
+                const s = node.trim();
+                if (/^https?:\/\//i.test(s) && mediaRe.test(s) && !found.includes(s)) found.push(s);
+                return;
+              }
+              if (Array.isArray(node)) { node.forEach(x => scanNode(x, depth + 1)); return; }
+              if (typeof node === 'object') {
+                if (seen.has(node)) return;
+                seen.add(node);
+                Object.values(node).forEach(v => scanNode(v, depth + 1));
+              }
+            };
+            const list = Array.isArray(data) ? data : (Object.values(data).find(v => Array.isArray(v)) || [data]);
+            const target = sourceId
+              ? list.find(it => it && typeof it === 'object' && Object.values(it).some(v => String(v).trim().toLowerCase() === sourceId.trim().toLowerCase()))
+              : list[0];
+            if (!target) return;
+            scanNode(target);
+            const fresh = found[0];
+            if (!fresh || fresh === rawVideoUrl) return;
+            const resumeAt = isFinite(videoElement.currentTime) ? videoElement.currentTime : 0;
+            rawVideoUrl = fresh;
+            videoElement.src = fresh;
+            if (resumeAt > 0) {
+              videoElement.addEventListener('loadedmetadata', () => {
+                try { videoElement.currentTime = resumeAt; } catch {}
+              }, { once: true });
+            }
+            videoElement.play().catch(() => {});
+            if (window.DEBUG_MODE) console.log('[  HTML5  REFRESH  ]  Swapped  To  Fresh  Url  Successfully');
+          } catch (e) {
+            if (window.DEBUG_MODE) console.warn(`[  HTML5  REFRESH  FAIL  ]  ${e?.message || e}`);
+          } finally {
+            html5RefreshBusy = false;
+          }
+        }
+
+        const expMatch = String(rawVideoUrl).match(/(?:^|[?&~;])(?:exp|expires|expire)=(\d{10})(?:\b|~|&|$)/i);
+        if (expMatch) {
+          const msLeft = Math.max(15000, Math.min((parseInt(expMatch[1], 10) * 1000) - Date.now() - 90000, 2147483647));
+          setTimeout(() => refreshHtml5FromApi('Proactive  Expiry  Timer'), msLeft);
+        }
+        videoElement.addEventListener('error', () => {
+          refreshHtml5FromApi(`Media  Error  ${videoElement.error?.code || 0}`);
+        });
       }
   }
 }
@@ -5075,26 +5143,52 @@ window.startSessionTracking = function() {
     }
   }
 
-  //   Make  The  Live  Indicator  Button  Clickable  To  Forcefully  Jump  Back  To  Live  Edge
+  //   Make  The  Live  Indicator  Button  Clickable  To  Jump  Back  To  Live  Edge  For  All  Link  Types
   const liveInd = document.getElementById('liveIndicator');
   if (liveInd) {
       liveInd.addEventListener('click', () => {
           if (!window.player) return;
-          
-          const isYtLive = (window.player.provider === 'youtube' && window.player.embed && typeof window.player.embed.getVideoData === 'function' && window.player.embed.getVideoData().isLive);
+
+          const media = window.player.media;
+          const isYtLive = (
+              window.player.provider === 'youtube' &&
+              window.player.embed &&
+              typeof window.player.embed.getVideoData === 'function' &&
+              window.player.embed.getVideoData().isLive
+          );
 
           if (window.shakaPlayer && window.shakaPlayer.isLive()) {
               const range = window.shakaPlayer.seekRange();
-              if (range && range.end > 0) window.player.currentTime = Math.max(range.start, range.end - 2);
-          } else if (window.hls && window.hls.liveSyncPosition) {
+              if (range && range.end > 0) {
+                  const target = Math.max(range.start, range.end - 2);
+                  window.player.currentTime = target;
+                  if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]  Shaka  Edge  ->  ${target.toFixed(1)}s`);
+              }
+          } else if (!window._triedNativeHlsFallback && window.hls && window.hls.liveSyncPosition) {
               window.player.currentTime = window.hls.liveSyncPosition;
+              if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]  Hls  Sync  Edge  ->  ${window.hls.liveSyncPosition.toFixed(1)}s`);
           } else if (isYtLive && window.player.embed && window.player.embed.seekTo) {
-              //   👇🏻  YOUTUBE  JUMP  BYPASS  :  Seek  Using  Google's  Legendary  999999999  Trick  !!
-              //   By  Seeking  To  an  Impossibly  High  Number  ,,   Google's  Engine  Forcibly  Caps  it  at  The  Exact  True  Live  Edge  .
+              //   YouTube  Live  Edge  Jump  Using  High  Target  Cap
               window.player.embed.seekTo(999999999, true);
-          } else if (window.player.duration && window.player.duration !== Infinity) {
+              if (window.DEBUG_MODE) console.log('[  LIVE  JUMP  ]  YouTube  Live  Edge  Requested');
+          } else if (media && media.seekable && media.seekable.length > 0) {
+              //   Native  Hls  And  Html5  Live  Edge  Jump  With  2  Second  Safety  Buffer
+              const seekStart = media.seekable.start(0);
+              const seekEnd = media.seekable.end(media.seekable.length - 1);
+              if (isFinite(seekEnd) && seekEnd > seekStart) {
+                  const target = Math.max(seekStart, seekEnd - 2);
+                  media.currentTime = target;
+                  if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]  Native  Seekable  Edge  ->  ${target.toFixed(1)}s`);
+              }
+          } else if (isFinite(window.ytMaxSeen) && window.ytMaxSeen > 0 && media) {
+              const target = Math.max(0, window.ytMaxSeen - 2);
+              media.currentTime = target;
+              if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]  Tracked  Live  Edge  ->  ${target.toFixed(1)}s`);
+          } else if (window.player.duration && isFinite(window.player.duration)) {
               window.player.currentTime = window.player.duration;
           }
+
+          window.player.play().catch(() => {});
       });
   }
 
