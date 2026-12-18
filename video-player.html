@@ -2085,12 +2085,13 @@ if (isDrmOrDash && videoElement) {
                 addClearKeys(s);
                 return;
               }
-              //   Capture  Any  Direct  Manifest  Or  Media  Stream  URL
+              //   Capture  Any  Direct  Manifest  Or  Media  Stream  URL  And  Stop  So  It  Is  Never  Treated  As  A  Cookie
               if (/^https?:\/\//i.test(s) && /\.(?:mpd|m3u8|mp4|webm)(?:\?|$)/i.test(s)) {
                 pushStreamCandidate(s, parentKey);
+                return;
               }
-              //   Capture  Akamai  Or  Tokenized  Cookie  Strings
-              if (!discoveredCookie && (/__hdnea/i.test(s) || (s.includes("exp=") && s.includes("hmac=")))) {
+              //   Capture  Akamai  Or  Tokenized  Cookie  Strings  Only  When  Not  An  Http  Url
+              if (!discoveredCookie && !/^https?:\/\//i.test(s) && (/__hdnea/i.test(s) || (s.includes("exp=") && s.includes("hmac=")))) {
                 discoveredCookie = s;
               }
               return;
@@ -2370,8 +2371,8 @@ if (isDrmOrDash && videoElement) {
 
           let targetUrl = request.uris[0];
 
-          //   Append  Or  Replace  Akamai  And  JioTV  Query  Tokens  On  Manifest  And  Segment  URLs
-          if (resolvedCookie) {
+          //   Append  Or  Replace  Akamai  And  JioTV  Query  Tokens  Only  When  Cookie  Is  Not  A  Full  Url
+          if (resolvedCookie && !/^https?:\/\//i.test(resolvedCookie.trim())) {
             const cleanCookie = resolvedCookie.trim();
             const hdneaMatch = cleanCookie.match(/(__hdnea(?:__|_)?=[^;\s]+)/i);
             const isRawAkamai = cleanCookie.includes("exp=") && cleanCookie.includes("hmac=");
