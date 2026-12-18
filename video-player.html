@@ -2144,6 +2144,28 @@ if (isDrmOrDash && videoElement) {
 
         if (!finalStreamUrl) throw new Error("No  Stream  URL  Provided  or  Found  in  API  .");
 
+        //   Auto - Switch  Plain  ,,   Unencrypted  .m3u8  Streams  Away  From  Shaka  To  HLS.js / Native HLS
+        const isPlainHls =
+          finalStreamUrl.toLowerCase().includes(".m3u8") &&
+          !hasDrmKeys &&
+          !resolvedLicenseUrl &&
+          !resolvedCookie;
+
+        if (isPlainHls && !params.has("forceShaka")) {
+          console.log("[ AUTO-ROUTE ] Plain .m3u8 with 0 DRM keys -> switching to HLS.js / Native HLS");
+          await shakaPlayer.destroy();
+          const hlsParams = new URLSearchParams();
+          hlsParams.set("provider", "hls");
+          hlsParams.set("video", finalStreamUrl);
+          if (title) hlsParams.set("title", title);
+          if (resolvedReferer) hlsParams.set("referer", resolvedReferer);
+          if (resolvedUA) hlsParams.set("ua", resolvedUA);
+          if (useProxy) hlsParams.set("proxy", "1");
+          if (window.DEBUG_MODE) hlsParams.set("debug", "1");
+          window.location.replace(`/video-player.html?${hlsParams.toString()}`);
+          return;
+        }
+
         //   3.  Configure  Shaka  Player  For  Stable  Live  And  DRM  Playback
         const shakaConfig = {
           manifest: {
