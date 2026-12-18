@@ -2534,10 +2534,52 @@ else if (provider === "hls" && videoElement) {
       }).catch(() => {});
     });
   } else if (Hls.isSupported()) {
-    const isSignedStreamUrl = (u) => /[?&](?:_cb|hdnts|hdnea|__hdnea__|signature|x-amz-signature|policy|hmac|token|auth|md5)=/i.test(u);
+    //   Monotonic  Playlist  Loader  :  Blocks  Backward  #EXT-X-MEDIA-SEQUENCE  Rollbacks  From  Flip-Flopping  CDN  Edges
+    window._hlsPlaylistCache = new Map();
+    class MonotonicPlaylistLoader extends Hls.DefaultConfig.loader {
+      load(context, config, callbacks) {
+        const isMediaPlaylist =
+          context && (context.type === 'level' || context.type === 'audioTrack' || context.type === 'subtitleTrack');
+
+        if (!isMediaPlaylist) {
+          super.load(context, config, callbacks);
+          return;
+        }
+
+        const cacheKey = context.url || '';
+        const origOnSuccess = callbacks.onSuccess;
+        const wrappedCallbacks = {
+          ...callbacks,
+          onSuccess: (response, stats, ctx, networkDetails) => {
+            const text = typeof response?.data === 'string' ? response.data : '';
+            if (text && !text.includes('#EXT-X-ENDLIST')) {
+              const seqMatch = text.match(/#EXT-X-MEDIA-SEQUENCE:\s*(\d+)/i);
+              if (seqMatch) {
+                const seq = parseInt(seqMatch[1], 10);
+                const prev = window._hlsPlaylistCache.get(cacheKey);
+                if (prev && seq < prev.seq && (prev.seq - seq) < 50000) {
+                  if (window.DEBUG_MODE) {
+                    console.warn(`[ STALE EDGE BLOCKED ] Ignored rollback #${seq} < #${prev.seq} on ${cacheKey.slice(-36)}`);
+                  }
+                  origOnSuccess({ ...response, data: prev.data }, stats, ctx, networkDetails);
+                  return;
+                }
+                if (!prev || seq >= prev.seq) {
+                  window._hlsPlaylistCache.set(cacheKey, { seq, data: text });
+                }
+              }
+            }
+            origOnSuccess(response, stats, ctx, networkDetails);
+          }
+        };
+
+        super.load(context, config, wrappedCallbacks);
+      }
+    }
 
     const hls = new Hls({ 
       debug: false,
+      pLoader: MonotonicPlaylistLoader,          //   Prevents  Negative  Duration  &  ±2000s  Timeline  Jumps
       maxBufferLength: 30,                       //   Max  Seconds  of  Video  To  Keep  in  Memory  Ahead  of  Playback
       maxMaxBufferLength: 60,                    //   Absolute  Maximum  Limit  Even  if  RAM  is  Completely  Free
       maxBufferSize: 50 * 1000 * 1000,           //   Maximum  Buffer  Size  in  Bytes   (  50 MB  )
@@ -2554,10 +2596,6 @@ else if (provider === "hls" && videoElement) {
         if (window._hlsProxyActive && /^https?:\/\//i.test(url) && !url.startsWith(window.location.origin)) {
           url = buildHlsProxyUrl(url, activeProxyReferer, true);
           xhr.open('GET', url, true);
-        } else if (/^https?:\/\//i.test(url) && url.toLowerCase().includes('.m3u8') && !isSignedStreamUrl(url)) {
-          //   Bust  Stale  CDN / Browser  Cache  On  Unsigned  Live  HLS  Polls  (Skips  blob:  &  Signed  URLs)
-          const sep = url.includes('?') ? '&' : '?';
-          xhr.open('GET', `${url}${sep}_cb=${Date.now()}`, true);
         }
 
         const headerKey = params.get("headerKey");
@@ -2595,6 +2633,7 @@ else if (provider === "hls" && videoElement) {
 
     const LIVE_SYNC_MAX_BEHIND_MS = 20000; //   <= 20s  Behind  Leading  Rung  =  Fully  Live
 
+    
     function fmtExactMs(ms) {
       const safe = Math.max(0, Math.round(ms));
       const mins = Math.floor(safe / 60000);
@@ -2603,6 +2642,7 @@ else if (provider === "hls" && videoElement) {
       return `${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s ${String(remMs).padStart(3, '0')}ms`;
     }
 
+    
     function fmtCompactLag(ms) {
       const safe = Math.max(0, Math.round(ms / 1000));
       const m = Math.floor(safe / 60);
@@ -2610,29 +2650,22 @@ else if (provider === "hls" && videoElement) {
       return `-${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    //   Universal  Manifest  Fetcher  (Tries  Cache-Busted  First  For  Unsigned  URLs  ->  Falls  Back  To  Raw  URL)
+    
+    //   Universal  Manifest  Fetcher  (No  _cb=  So  CDN  Edge  Routing  Stays  Consistent)
     async function fetchTextNoCache(u, timeoutMs = 4500) {
-      const attempt = async (target) => {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), timeoutMs);
-        try {
-          const r = await fetch(target, { cache: 'no-store', signal: ctrl.signal });
-          if (!r.ok) return null;
-          return await r.text();
-        } catch {
-          return null;
-        } finally {
-          clearTimeout(t);
-        }
-      };
-
-      if (!isSignedStreamUrl(u)) {
-        const sep = u.includes('?') ? '&' : '?';
-        const res = await attempt(`${u}${sep}_cb=${Date.now()}`);
-        if (res) return res;
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const r = await fetch(u, { cache: 'no-store', signal: ctrl.signal });
+        if (!r.ok) return null;
+        return await r.text();
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(t);
       }
-      return await attempt(u);
     }
+
 
     function parseMasterVariantsFull(masterText, masterUrl) {
       const lines = masterText.split(/\r?\n/);
@@ -2721,10 +2754,17 @@ else if (provider === "hls" && videoElement) {
 
         if (seqMatch && segCount > 0) {
           const newEndSeq = parseInt(seqMatch[1], 10) + segCount - 1;
+          //   Ignore  Stale  Edge  Rollbacks  So  Flip-Flopping  CDNs  Never  Cause  Fake  Demotions / Advances
+          if (v.lastEndSeq !== null && newEndSeq < v.lastEndSeq && (v.lastEndSeq - newEndSeq) < 50000) {
+            if (Date.now() - v.lastAdvanceAt > Math.max(25000, v.avgSegMs * 5)) {
+              v.advancing = false;
+            }
+            return;
+          }
           if (v.lastEndSeq === null || newEndSeq > v.lastEndSeq) {
             v.lastAdvanceAt = Date.now();
             v.advancing = true;
-          } else if (Date.now() - v.lastAdvanceAt > Math.max(18000, v.avgSegMs * 3.5)) {
+          } else if (Date.now() - v.lastAdvanceAt > Math.max(25000, v.avgSegMs * 5)) {
             v.advancing = false;
           }
           v.lastEndSeq = newEndSeq;
@@ -3073,14 +3113,22 @@ else if (provider === "hls" && videoElement) {
           renderExcludedQualityUI();
           updateSelectedExcludedTelemetry();
 
-          //   Auto-Failover  If  Currently  Playing  Live-Pool  Rung  Froze / Fell  Behind  While  Another  Rung  Is  Live
-          if (!activeExcludedVariant && res?.newlyDemoted?.length && (Date.now() - lastLiveFailoverAt) > 25000) {
+          //   Auto-Failover  ONLY  When  Playback  Is  Actually  Stalled  AND  Another  Live  Rung  Is  Genuinely  Advancing
+          if (!activeExcludedVariant && !videoElement.paused && (Date.now() - lastLiveFailoverAt) > 35000) {
+            const bufEnd = videoElement.buffered.length ? videoElement.buffered.end(videoElement.buffered.length - 1) : 0;
+            const aheadSec = Math.max(0, bufEnd - videoElement.currentTime);
+            const isActuallyStalled = videoElement.readyState < 3 || aheadSec < 2;
+
             const activeLv = hls.levels[hls.currentLevel === -1 ? hls.loadLevel : hls.currentLevel];
             const activeState = activeLv ? allVariantStates.find(v => v.height === activeLv.height) : null;
-            if (activeState && !activeState.inPlyrMenu && allVariantStates.some(v => v.inPlyrMenu)) {
+            const hasFreshAdvancingRung = allVariantStates.some(
+              v => v.inPlyrMenu && v.advancing && (!activeState || v.url !== activeState.url) && (Date.now() - v.lastAdvanceAt) < 25000
+            );
+
+            if (isActuallyStalled && activeState && !activeState.inPlyrMenu && hasFreshAdvancingRung) {
               lastLiveFailoverAt = Date.now();
-              console.warn(`[  LIVE  FAILOVER  ]   Active   ${activeState.resLabel}   Became   ${activeState.status}  ;   Reloading  Live - Synced  Pool`);
-              showToast(`⚡   Switched  From  Stalled   ${activeState.resLabel}   To  Live  Pool`);
+              console.warn(`[  LIVE  FAILOVER  ]   Playback  stalled  on   ${activeState.resLabel}   (${activeState.status})  ;   Switching  To  Advancing  Live  Pool`);
+              showToast(`⚡   Switched  From  Stalled   ${activeState.resLabel}   To  live  Pool`);
               currentPlyrHeight = 0;
               loadIntoHls(createLivePoolBlobUrl(), true);
               syncPlyrQualityMenuDom(true);
