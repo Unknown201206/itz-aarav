@@ -2650,6 +2650,19 @@ else if (provider === "hls" && videoElement) {
 
   //   Arm  Proactive  Expiry  Watchdog  On  Initial  Hls  Load
   scheduleHlsTokenRefresh(rawVideoUrl);
+
+  //   Universal  Native  Video  Error  Listener  :  Auto  Re  Fetches  Fresh  Url  If  Link  Changes  Early
+  if (videoElement && !videoElement._nativeHlsRecoveryBound) {
+    videoElement._nativeHlsRecoveryBound = true;
+    videoElement.addEventListener('error', () => {
+      if (!window._triedNativeHlsFallback || !sourceApi) return;
+      const errCode = videoElement.error ? videoElement.error.code : 0;
+      if (window.DEBUG_MODE) {
+        console.warn(`[  NATIVE  RECOVERY  ]  Video  Error  Code  :  ${errCode}  ->  Checking  Source  Api  For  Updated  Url`);
+      }
+      refreshHlsTokenSilently(`Native  Error  ${errCode}`);
+    });
+  }
   
   //   Safe  Global  Fallback  To  Hide  The  Loader  if  The  Network  Fails  Early
   function forceHideLoader() {
@@ -4921,13 +4934,24 @@ window.startSessionTracking = function() {
     
     checkLiveDrift(cur, dur, isYtLive, ytDrift);
 
-    //   🚀  SHAKA  LIVE  DVR  SLIDER  SYNC
+    //   Shaka  Live  Dvr  And  Native  Hls  Live  Slider  Sync
     const isShakaLive = Boolean(window.shakaPlayer && window.shakaPlayer.isLive());
     if (isShakaLive && !window._isUserScrubbing && Date.now() >= window._seekLockUntil) {
         const range = window.shakaPlayer.seekRange();
         const seekInput = document.querySelector('.plyr__progress input[data-plyr="seek"]');
         if (seekInput && range && (range.end - range.start) > 1) {
             const pct = Math.max(0, Math.min(100, ((cur - range.start) / (range.end - range.start)) * 100));
+            requestAnimationFrame(() => {
+                if (window._isUserScrubbing || Date.now() < window._seekLockUntil) return;
+                seekInput.value = pct;
+                seekInput.style.setProperty('--value', `${pct}%`);
+            });
+        }
+    } else if (window._triedNativeHlsFallback && isYtLive && !window._isUserScrubbing && Date.now() >= window._seekLockUntil) {
+        //   Keep  Native  Hls  Live  Slider  Pinned  Right  So  It  Never  Looks  Behind  At  Live  Edge
+        const seekInput = document.querySelector('.plyr__progress input[data-plyr="seek"]');
+        if (seekInput) {
+            const pct = ytDrift <= 15 ? 100 : Math.max(0, Math.min(100, watchedPct));
             requestAnimationFrame(() => {
                 if (window._isUserScrubbing || Date.now() < window._seekLockUntil) return;
                 seekInput.value = pct;
