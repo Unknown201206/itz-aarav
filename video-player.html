@@ -2407,6 +2407,11 @@ else if (provider === "hls" && videoElement) {
         if (window._hlsProxyActive && /^https?:\/\//i.test(url) && !url.startsWith(window.location.origin)) {
           url = buildHlsProxyUrl(url, activeProxyReferer, true);
           xhr.open('GET', url, true);
+        } else if (url.toLowerCase().includes('.m3u8')) {
+          //   Bust  Stale  Browser / CDN  Manifest  Cache  On  Live  HLS  Polls
+          const sep = url.includes('?') ? '&' : '?';
+          xhr.open('GET', `${url}${sep}_cb=${Date.now()}`, true);
+          xhr.setRequestHeader('Cache-Control', 'no-cache');
         }
 
         const headerKey = params.get("headerKey");
