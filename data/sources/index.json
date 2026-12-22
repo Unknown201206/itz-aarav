@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21T14:43:46Z",
+  "updated_at": "2026-12-22T00:17:28Z",
   "repo": "Unknown201206/itz-aarav",
   "branch": "main",
   "live_sources": [
@@ -63,7 +63,7 @@
       "mode": "sync",
       "file": "iptv-nexus-best.json",
       "count": 10561,
-      "alive_count": 441,
+      "alive_count": 421,
       "status": "ok",
       "error": ""
     },
@@ -87,7 +87,7 @@
       "mode": "sync",
       "file": "iptv-nexus-india.json",
       "count": 782,
-      "alive_count": 553,
+      "alive_count": 547,
       "status": "ok",
       "error": ""
     },
@@ -98,8 +98,8 @@
       "category": "India",
       "mode": "sync",
       "file": "nexonic-india.json",
-      "count": 543,
-      "alive_count": 509,
+      "count": 538,
+      "alive_count": 506,
       "status": "ok",
       "error": ""
     },
@@ -123,7 +123,7 @@
       "mode": "sync",
       "file": "iptv-org-india.json",
       "count": 823,
-      "alive_count": 535,
+      "alive_count": 531,
       "status": "ok",
       "error": ""
     },
@@ -135,7 +135,7 @@
       "mode": "sync",
       "file": "doubo-sports.json",
       "count": 286,
-      "alive_count": 125,
+      "alive_count": 197,
       "status": "ok",
       "error": ""
     },
@@ -159,7 +159,7 @@
       "mode": "sync",
       "file": "iptv-org-news.json",
       "count": 1090,
-      "alive_count": 287,
+      "alive_count": 303,
       "status": "ok",
       "error": ""
     },
@@ -183,7 +183,7 @@
       "mode": "sync",
       "file": "iptv-org-entertainment.json",
       "count": 933,
-      "alive_count": 290,
+      "alive_count": 292,
       "status": "ok",
       "error": ""
     },
@@ -195,7 +195,7 @@
       "mode": "sync",
       "file": "free-tv.json",
       "count": 2175,
-      "alive_count": 381,
+      "alive_count": 379,
       "status": "ok",
       "error": ""
     },
@@ -206,8 +206,8 @@
       "category": "Global",
       "mode": "sync",
       "file": "nexonic-verified.json",
-      "count": 4600,
-      "alive_count": 384,
+      "count": 4574,
+      "alive_count": 380,
       "status": "ok",
       "error": ""
     }
