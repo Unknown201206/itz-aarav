@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-23T13:27:34Z",
+  "updated_at": "2026-12-23T22:44:33Z",
   "repo": "Unknown201206/itz-aarav",
   "branch": "main",
   "live_sources": [
@@ -62,8 +62,8 @@
       "category": "Global",
       "mode": "sync",
       "file": "iptv-nexus-best.json",
-      "count": 10560,
-      "alive_count": 440,
+      "count": 10492,
+      "alive_count": 448,
       "status": "ok",
       "error": ""
     },
@@ -74,8 +74,8 @@
       "category": "Sports",
       "mode": "sync",
       "file": "iptv-nexus-sports.json",
-      "count": 481,
-      "alive_count": 287,
+      "count": 477,
+      "alive_count": 343,
       "status": "ok",
       "error": ""
     },
@@ -87,7 +87,7 @@
       "mode": "sync",
       "file": "iptv-nexus-india.json",
       "count": 782,
-      "alive_count": 548,
+      "alive_count": 541,
       "status": "ok",
       "error": ""
     },
@@ -98,8 +98,8 @@
       "category": "India",
       "mode": "sync",
       "file": "nexonic-india.json",
-      "count": 549,
-      "alive_count": 519,
+      "count": 554,
+      "alive_count": 515,
       "status": "ok",
       "error": ""
     },
@@ -111,7 +111,7 @@
       "mode": "sync",
       "file": "iptv-org-sports.json",
       "count": 546,
-      "alive_count": 374,
+      "alive_count": 370,
       "status": "ok",
       "error": ""
     },
@@ -123,7 +123,7 @@
       "mode": "sync",
       "file": "iptv-org-india.json",
       "count": 825,
-      "alive_count": 535,
+      "alive_count": 531,
       "status": "ok",
       "error": ""
     },
@@ -134,8 +134,8 @@
       "category": "Sports",
       "mode": "sync",
       "file": "doubo-sports.json",
-      "count": 287,
-      "alive_count": 123,
+      "count": 285,
+      "alive_count": 200,
       "status": "ok",
       "error": ""
     },
@@ -147,7 +147,7 @@
       "mode": "sync",
       "file": "doubo-india.json",
       "count": 471,
-      "alive_count": 417,
+      "alive_count": 418,
       "status": "ok",
       "error": ""
     },
@@ -159,7 +159,7 @@
       "mode": "sync",
       "file": "iptv-org-news.json",
       "count": 1085,
-      "alive_count": 302,
+      "alive_count": 298,
       "status": "ok",
       "error": ""
     },
@@ -171,7 +171,7 @@
       "mode": "sync",
       "file": "iptv-org-movies.json",
       "count": 767,
-      "alive_count": 288,
+      "alive_count": 292,
       "status": "ok",
       "error": ""
     },
@@ -183,7 +183,7 @@
       "mode": "sync",
       "file": "iptv-org-entertainment.json",
       "count": 926,
-      "alive_count": 311,
+      "alive_count": 305,
       "status": "ok",
       "error": ""
     },
@@ -195,7 +195,7 @@
       "mode": "sync",
       "file": "free-tv.json",
       "count": 2175,
-      "alive_count": 382,
+      "alive_count": 380,
       "status": "ok",
       "error": ""
     },
@@ -206,8 +206,8 @@
       "category": "Global",
       "mode": "sync",
       "file": "nexonic-verified.json",
-      "count": 4630,
-      "alive_count": 364,
+      "count": 4706,
+      "alive_count": 382,
       "status": "ok",
       "error": ""
     }
