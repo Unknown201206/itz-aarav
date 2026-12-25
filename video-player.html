@@ -147,14 +147,27 @@
       pointer-events: none !important;
     }
 
-    /*   Temporary  Unlocked  State  Exposing  Youtube  Native  Settings  Gear  &  Quality  Menu   */
-    .plyr.yt-quality-unlocked .plyr__video-wrapper iframe {
-      pointer-events: auto !important;
-    }
+    /*   Temporary  Unlocked  State  Exposing  All  Four  Corners  of  Youtube  Native  Controls  &  Gear  Icon   */
+    .plyr.yt-quality-unlocked .plyr__video-embed,
     .plyr.yt-quality-unlocked .plyr__video-embed__container {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
       padding-bottom: 0 !important;
       transform: none !important;
+      pointer-events: auto !important;
+    }
+    .plyr.yt-quality-unlocked .plyr__video-wrapper iframe {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
       height: 100% !important;
+      pointer-events: auto !important;
+    }
+    .plyr.yt-quality-unlocked .plyr__poster {
+      display: none !important;
+      pointer-events: none !important;
     }
     .plyr.yt-quality-unlocked .plyr__controls,
     .plyr.yt-quality-unlocked .plyr__control--overlaid {
@@ -172,8 +185,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-weight: 800;
-      font-size: 0.72rem;
+      font-weight: 700;
+      font-size: 0.65rem;
       letter-spacing: 0.04em;
       color: #ffffff;
       background: rgba(30, 30, 30, 0.55);
@@ -186,27 +199,33 @@
       background: #14b9ff;
     }
 
-    /*   Floating  Top  Countdown  Pill  Inside  Plyr  So  it  Works  in  Normal  &  Fullscreen   */
+    /*   Compact  Top  Left  Countdown  Pill  Keeping  Top  Right  &  Bottom  Right  Youtube  Gear  Clear   */
     #ytUnlockBanner {
       position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
+      top: 8px;
+      left: 8px;
+      transform: none;
       z-index: 10500;
       display: none;
       align-items: center;
-      gap: 10px;
-      padding: 6px 12px;
+      gap: 8px;
+      padding: 4px 10px;
       border-radius: 999px;
       background: rgba(15, 23, 42, 0.92);
       color: #ffffff;
       border: 1px solid rgba(167, 139, 250, 0.45);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-      font-size: 0.72rem;
+      font-size: 0.66rem;
       font-weight: 700;
       white-space: nowrap;
       user-select: none;
     }
+    
+    /*   Preserve  Double  Spaces  Inside  Banner  Label  Without  Wrapping  Or  Flex  Whitespace  Gaps   */
+    #ytUnlockLabel {
+      white-space: pre;
+    }
+
     #ytUnlockBanner.show {
       display: inline-flex;
     }
@@ -299,9 +318,12 @@
       text-align: center;
       z-index: 99999;
       opacity: 0;
+      /*   Preserve  Double  Spaces  Inside  Floating  Toasts  While  Wrapping  Cleanly  On  Small  Screens   */
+      white-space: pre-wrap;
       transition: opacity 0.25s ease, transform 0.25s ease;
       pointer-events: none;
     }
+
     .toast.show {
       opacity: 1;
       transform: translate(-50%, 0);
@@ -1655,7 +1677,8 @@
     <span style="color:white; font-weight:bold; font-size:14px;">System Debug Logs</span>
     <button onclick="navigator.clipboard.writeText(document.getElementById('mobile-console').innerText).then(()=>alert('Logs Copied!'))" style="background:#14b9ff; color:white; border:none; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:bold;">Copy Logs</button>
   </div>
-  <div id="mobile-console" style="background:#000; padding:10px; font-family:monospace; font-size:11px; height:250px; overflow-y:auto; border:1px solid #333; border-radius: 0 0 8px 8px; word-wrap:break-word;">
+  <!--   Preserve  Double  Spaces  in  Debug  Console  Log  Lines  While  Wrapping  Long  Urls   -->
+  <div id="mobile-console" style="background:#000; padding:10px; font-family:monospace; font-size:11px; height:250px; overflow-y:auto; border:1px solid #333; border-radius: 0 0 8px 8px; word-wrap:break-word; white-space:pre-wrap;">
     <div style="color:#aaa;">---   WAITING  FOR  LOGS   ---</div>
   </div>
 </div>
@@ -4026,7 +4049,50 @@ else if (provider === "hls" && videoElement) {
   const loader = document.getElementById('playerLoader');
   if (loader) loader.classList.remove('show');
 } else {
-  //   Immediate  Load  For  Youtube  &  HTML5
+  //   Patch  Youtube  Iframe  Src  Before  Plyr  Builds  it  So  Native  Controls  &  Gear  Icon  Exist  Under  Crop  Shield
+  if (provider === "youtube" && !window._ytControlsPatchInstalled) {
+    window._ytControlsPatchInstalled = true;
+
+    const rewriteYoutubeEmbedSrc = (rawVal) => {
+      if (typeof rawVal !== "string") return rawVal;
+      if (!/youtube(?:-nocookie)?\.com\/embed\//i.test(rawVal)) return rawVal;
+      try {
+        const parsed = new URL(rawVal, window.location.origin);
+        parsed.searchParams.set("controls", "1");
+        parsed.searchParams.set("fs", "0");
+        parsed.searchParams.set("playsinline", "1");
+        if (window.DEBUG_MODE) {
+          console.log(`[  YT  PATCH  ]   Enabled  Native  Youtube  Controls  Inside  Embed  Iframe`);
+        }
+        return parsed.toString();
+      } catch (err) {
+        console.warn(`[  YT  PATCH  WARN  ]   Failed  To  Rewrite  Embed  Url   :   ${err?.message || err}`);
+        return rawVal;
+      }
+    };
+
+    //   Intercept  Direct  Iframe  Src  Property  Assignment  Used  By  Youtube  Widget  Api
+    const iframeSrcDesc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "src");
+    if (iframeSrcDesc && iframeSrcDesc.set && iframeSrcDesc.get) {
+      Object.defineProperty(HTMLIFrameElement.prototype, "src", {
+        configurable: true,
+        enumerable: iframeSrcDesc.enumerable,
+        get() { return iframeSrcDesc.get.call(this); },
+        set(val) { iframeSrcDesc.set.call(this, rewriteYoutubeEmbedSrc(val)); }
+      });
+    }
+
+    //   Intercept  Iframe  Set  Attribute  Fallback  Used  By  Browser  Embed  Builders
+    const origIframeSetAttr = HTMLIFrameElement.prototype.setAttribute;
+    HTMLIFrameElement.prototype.setAttribute = function (attrName, attrVal) {
+      if (typeof attrName === "string" && attrName.toLowerCase() === "src") {
+        attrVal = rewriteYoutubeEmbedSrc(attrVal);
+      }
+      return origIframeSetAttr.call(this, attrName, attrVal);
+    };
+  }
+
+  //   Immediate  Load  For  Youtube  And  Html5  Players
   const plyrInstance = new Plyr('#player', plyrConfig);
   initAllPlayerEvents(plyrInstance);
   
@@ -5330,7 +5396,7 @@ function injectYoutubeQualityToggle(plyrInstance) {
     }
     if (document.getElementById('ytQualityBtn')) return;
 
-    //   Change  This  Number  If  You  Want  A  Shorter  Or  Longer  Unlock  Window
+    //   Change  This  Number  if  You  Want  A  Shorter  Or  Longer  Unlock  Window
     const YT_UNLOCK_SECONDS = 15;
     let countdownTimer = null;
     let secondsLeft = 0;
@@ -5340,7 +5406,7 @@ function injectYoutubeQualityToggle(plyrInstance) {
     if (!banner) {
       banner = document.createElement('div');
       banner.id = 'ytUnlockBanner';
-      banner.innerHTML = `<span id="ytUnlockLabel">⚙️  Tap  YT  Gear  •  ${YT_UNLOCK_SECONDS}s</span><button type="button" id="ytLockNowBtn">Lock</button>`;
+      banner.innerHTML = `<span id="ytUnlockLabel">⚙️   Tap  YT  Gear   •   ${YT_UNLOCK_SECONDS} s  </span><button type="button" id="ytLockNowBtn">Lock</button>`;
       plyrRoot.appendChild(banner);
     }
 
@@ -5370,13 +5436,17 @@ function injectYoutubeQualityToggle(plyrInstance) {
       secondsLeft = YT_UNLOCK_SECONDS;
       plyrRoot.classList.add('yt-quality-unlocked');
       playerWrap.classList.add('yt-quality-unlocked');
-      if (labelEl) labelEl.textContent = `⚙️  Tap  YT  Gear  •  ${secondsLeft}s`;
+      if (labelEl) labelEl.textContent = `⚙️   Tap  YT  Gear   •   ${secondsLeft} s`;
       banner.classList.add('show');
 
       if (window.DEBUG_MODE) {
-        console.log(`[  YT  QUALITY  ]   Unlocked  Youtube  Native  Controls  For  ${YT_UNLOCK_SECONDS}s`);
+        const ytIframe = plyrRoot.querySelector('iframe');
+        const hasNativeControls = Boolean(ytIframe && /[?&]controls=1(?:&|$)/.test(ytIframe.src || ''));
+        const rect = ytIframe ? ytIframe.getBoundingClientRect() : null;
+        const sizeLabel = rect ? `${Math.round(rect.width)}x${Math.round(rect.height)}` : 'Unknown';
+        console.log(`[  YT  QUALITY  ]   Unlocked  For   ${YT_UNLOCK_SECONDS}s   |   Controls  Enabled   :   ${hasNativeControls}  |  Iframe  Size  :  ${sizeLabel}`);
       }
-      showToast('Tap  YouTube   ⚙️   Gear  To  Pick  Quality');
+      showToast('Tap  Video  Once  Then  Tap   ⚙️   Gear');
 
       countdownTimer = setInterval(() => {
         secondsLeft--;
