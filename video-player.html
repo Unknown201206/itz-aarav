@@ -279,13 +279,27 @@
       position: relative;
     }
 
-    /*   🎊  Apply  Lift  To  The  Visible  White  Card   (  So  Video + Background  Move  Together  )   */
-    /*   Fixed  Transition  Syntax  Error  For  Smooth  Card  Lift   */
+    /*   Remove  Pointer  Cursor  From  Outer  Player  Card  So  Mobile  Browsers  Stop  Treating  The  Full  Frame  As  A  Clickable  Button   */
+    /*   Fixed  Transition  Syntax  Error  &  Disabled  Fullscreen  Transform  Offset  For  Clean  Compositing   */
     #playerCard {
       transform: translateY(-3px);
       box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5);
       transition: transform 0.6s ease, box-shadow 0.9s ease;
-      cursor: pointer;
+      cursor: default;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+    #playerCard:has(.plyr--fullscreen-active),
+    #playerCard:fullscreen,
+    #playerCard:-webkit-full-screen {
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    #playerWrapper:focus,
+    .plyr:focus,
+    .plyr video:focus,
+    .plyr iframe:focus {
+      outline: none !important;
     }
 
     /*  🔹 Lift on hover  */
@@ -459,13 +473,18 @@
     .plyr.loading #customSeekControls { visibility: hidden !important; pointer-events: none !important; }
     
     /*   <---   Gesture  Zones  :  Reserve  Space  For  Plyr  Controls  &  Sit  Below  Them   --->   */
+    /*   Ensure  Touch  Gesture  Zones  Stay  Invisible  With  No  Tap  Highlight  Selection  Or  Focus  Flash   */
     .gesture-zone {
       position: absolute;
       top: 0;
-      bottom: 56px;              /*   Reserve  Default  Space  For  Controls   (  Will  Be  Corrected  By  JS  )   */
+      bottom: 56px;              /*   Reserve  Default  Space  For  Controls  Corrected  By  Js   */
       width: 35%;
-      z-index: 2;                /*   Must  Be  Lower  Than  Control's  z-index  So  Clicks  Reach  The  Controls   */
+      z-index: 2;                /*   Keep  Below  Player  Controls  So  Taps  Reach  Buttons   */
       pointer-events: auto;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      outline: none;
     }
     
     /*   Left / Right  Placement  Unchanged   */
@@ -828,7 +847,11 @@
       --bg-diagonal: linear-gradient(225deg, #271033 0%, #151232 34%, #091326 68%, #061b26 100%);
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
+    /*   Remove  Android  Chrome  Blue  Tap  Highlight  Flash  Globally  Across  All  Controls  &  Players   */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
