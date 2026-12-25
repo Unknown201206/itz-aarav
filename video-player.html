@@ -616,26 +616,32 @@
     #inlineVolumeSlider {  
       display: none;  
       flex-direction: column;  
-      align-items: center;      /*   Centers Horizontally      */  
+      align-items: center;        /*   Centers Horizontally      */  
       justify-content: center;  
-      padding: 10px 0;          /*   Balanced Padding          */  
-      width: 70px;              /*   Volume Slider Menu Width  */  
+      padding: 10px 0;            /*   Balanced Padding          */  
+      width: 70px;                /*   Volume Slider Menu Width  */  
     }  
 
     
-    /*   Fixed  Control  Button  Padding  Unit  And  Tight  Row  Layout   */
+    /*   Keep  Control  Bar  Buttons  Compact  Without  Crushing  Plyr  Menu  Or  Submenu  Padding   */
     .plyr__controls button {
       transform: scale(0.7);
       margin: 0 !important;
-      padding: 2px !important;
     }
 
-    /*   Custom  Picture  in  Picture  Control  Button  Alignment   */
+    /*   Match  Play  Mute  Gear  Pip  &  Fullscreen  Blue  Highlight  Squares  Exactly  To  Skip  Buttons   */
+    .plyr__controls > .plyr__control:not(#ytQualityBtn),
+    .plyr__controls .plyr__menu > .plyr__control,
     #customPipBtn {
+      width: 31px;
+      height: 31px;
+      padding: 0 !important;
+      border-radius: 4px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: #ffffff;
+      flex-shrink: 0;
     }
 
     /*   Pure  Gpu  Continuous  Water  Wave  Flow  Running  Smoothly  Even  When  Paused  And  On  Low  Ram   */
@@ -1857,9 +1863,11 @@ const title = params.get("title");
 const video = params.get("video");
 const videoID = params.get("videoID");
 let provider = params.get("provider");
-const noSkip = params.has("noskip");         //   ✅  Force  To  Not  Skip  The  Video
-const skipSeconds = parseFloat(params.get("skip"));          //   ✅  Flexible  Skip  Timing  For  " skipSeconds "  Using  Videos
-const skipSecondsFinal = Number.isFinite(skipSeconds) ? skipSeconds : 13.8;        //   ✅  Default  =  13.8s  Skip
+//   Opt  in  Intro  Skip  Parser  Never  Skips  Any  Video  Unless  Skip  Seconds  is  Explicitly  Passed
+const noSkip = params.has("noskip");          //   ✅  Force  To  Not  Skip  The  Video
+const hasExplicitSkip = params.has("skip");          //   ✅  Flexible  Skip  Timing  For  " skipSeconds "  Using  Videos
+const parsedSkipSeconds = hasExplicitSkip ? parseFloat(params.get("skip")) : 0;        //   ✅  Default  =  0 s  Skip
+const skipSecondsFinal = (!noSkip && Number.isFinite(parsedSkipSeconds) && parsedSkipSeconds > 0) ? parsedSkipSeconds : 0;
 
 //   🪄  UNIVERSAL  PARAMETERS  FOR  COOKIES  ,,   APIs  ,,   HEADERS  &  PROXY
 const customCookie = params.get("cookie") || "";
@@ -2106,6 +2114,10 @@ const plyrConfig = {
   storage: { enabled: false },
   invertTime: false,
   toggleInvert: false,
+  //   Display  Auto  Instead  if  " 0p "  in  Quality  Submenu  For  All  Adaptive  Streams
+  i18n: {
+    qualityLabel: { 0: 'Auto' }
+  },
   speed: {
     selected: 1,
     options: [0.75, 1, 1.15, 1.25, 1.45, 1.6, 1.75, 2]
@@ -2258,29 +2270,48 @@ function initAllPlayerEvents(plyrInstance) {
         }
       });
 
-      //   Safe  Initial  Skip  Logic  That  Preserves  Vod  Intro  Skip  While  Never  Breaking  Live  Streams
-      if (!noSkip && !isDrmOrDash && player.provider !== 'youtube' && player.media) {
+      //   Opt  in  Initial  Skip  Runs  Only  When  Skip  Seconds  is  Externally  Defined  &  Stream  is  Not  Live
+      if (skipSecondsFinal > 0) {
         let initialSkipDone = false;
         const applyInitialSkip = () => {
-          if (initialSkipDone || player.media.readyState < 1) return;
+          if (initialSkipDone) return;
+
+          //   Handle  Explicit  Youtube  Vod  Skip  Safely  Without  Touching  Youtube  Live  Streams
+          if (player.provider === 'youtube' && player.embed) {
+            const isYtLiveNow = Boolean(player.embed.getVideoData?.()?.isLive);
+            const ytDur = Number(player.embed.getDuration?.() || 0);
+            if (isYtLiveNow || (Number.isFinite(ytDur) && ytDur > 0 && ytDur <= skipSecondsFinal + 5)) return;
+            initialSkipDone = true;
+            window._ytPendingSeek = skipSecondsFinal;
+            if (typeof player.embed.seekTo === 'function') player.embed.seekTo(skipSecondsFinal, true);
+            if (window.DEBUG_MODE) console.log(`[  INITIAL  SKIP  ]   Applied  Explicit  Youtube  Skip  To   ${skipSecondsFinal}s`);
+            return;
+          }
+
+          if (!player.media || player.media.readyState < 1) return;
           const dur = player.media.duration;
           const isHlsLiveNow = Boolean(
             window.hls &&
             window.hls.levels?.length &&
             window.hls.levels[window.hls.currentLevel === -1 ? 0 : window.hls.currentLevel]?.details?.live
           );
-          if (!Number.isFinite(dur) || dur <= skipSecondsFinal + 5 || isHlsLiveNow) return;
+          const isShakaLiveNow = Boolean(window.shakaPlayer && window.shakaPlayer.isLive());
+          if (!Number.isFinite(dur) || dur <= skipSecondsFinal + 5 || isHlsLiveNow || isShakaLiveNow) return;
+
           initialSkipDone = true;
           if (player.media.currentTime < skipSecondsFinal) {
             player.media.currentTime = skipSecondsFinal;
-            if (window.DEBUG_MODE) console.log(`[  INITIAL  SKIP  ]   Applied  Intro  Skip  To   ${skipSecondsFinal}s`);
+            if (window.DEBUG_MODE) console.log(`[  INITIAL  SKIP  ]   Applied  Explicit  Skip  To   ${skipSecondsFinal}s`);
           }
         };
-        if (player.media.readyState >= 1) {
+
+        if (player.provider === 'youtube' || (player.media && player.media.readyState >= 1)) {
           applyInitialSkip();
-        } else {
+        } else if (player.media) {
           player.media.addEventListener("loadedmetadata", applyInitialSkip, { once: true });
         }
+      } else if (window.DEBUG_MODE) {
+        console.log('[  INITIAL  SKIP  ]   Disabled  By  Default   (  No  Explicit  Skip  Parameter  )');
       }
       
       //   Mount  Youtube  Native  Quality  Toggle  Button  Replacing  Deprecated  Api  Quality  Hack
