@@ -567,24 +567,26 @@
       overflow: visible !important;  
     }
 
-    /* seekIntervalMenu: positioned relative to .plyr__controls (JS will align it above the button) */
+    /*   seekIntervalMenu  :   Positioned  Relative  To   .plyr__controls   (  JS  Will  Align  it  Above  The  Button  )   */
     #seekIntervalMenu {
-      position: absolute;                /* absolute w.r.t .plyr__controls (which is already position:relative) */
-      left: 0;                           /* JS will set left to align over the interval button */
+      position: absolute;                /*   Absolute  w.r.t   .plyr__controls   (  Which  is  Already   position:relative  )   */
+      left: 0;                           /*   JS  Will  Set  Left  To  Align  Over  The  Interval  Button   */
       transform-origin: top center;
       min-width: 100px;
       max-width: 180px;
       width: auto;
       z-index: 10100;
       padding: 8px 6px;
-      display: none;                     /* hidden by default, JS toggles display and menu-show class */
+      display: none;                     /*   Hidden  By Default  ,,   JS  Toggles  Display  &  Menu - Show  Class   */
     }
 
+    /*   Center  Volume  Popup  Directly  Above  The  24px  Mute  Button  Across  All  Screen  Sizes   */
     #inlineVolumeSlider {
-      bottom: 42.2px !important;    /*  🔥 Same Vertical Distance from button as Plyr Default  */  
-      right: 62px !important;       /*  🔥 move leftwards to align above volume/mute Button    */  
-      display: flex;             /*  ✅ make it flex */  
-    }  
+      bottom: 36px !important;
+      left: -23px !important;
+      right: auto !important;
+      display: flex;
+    }
   
     /*   Button styles to match Plyr look  */  
     #seekIntervalMenu button {
@@ -623,7 +625,6 @@
     }  
 
     
-    /*   Keep  Control  Bar  Buttons  Compact  Without  Crushing  Plyr  Menu  Or  Submenu  Padding   */
     /*   Preserve  Original  Compact  Scale  Strictly  Inside  Settings  Popup  Menus   */
     .plyr__menu__container button {
       transform: scale(0.7);
@@ -635,27 +636,64 @@
       display: none !important;
     }
 
-    /*   Keep  Left  Play  Button  Visible  And  Maximize  Seek  Slider  Space  On  Small  Phones   */
+    /*   Single  Source  Of  Truth  For  Identical  Spacious  Control  Bar  Gaps  Across  Every  Button   */
     .plyr--video .plyr__controls {
       justify-content: flex-start !important;
-      padding: 8px 6px !important;
-      gap: 2px !important;
+      align-items: center !important;
+      padding: 8px 8px !important;
+      gap: 4px !important;
+      flex-wrap: nowrap !important;
     }
+
+    /*   Strip  Uneven  Default  Plyr  Item  Margins  So  Every  Button  Gap  is  Mathematically  Identical   */
+    .plyr__controls .plyr__controls__item,
+    .plyr__controls .plyr__menu {
+      margin: 0 !important;
+      flex-shrink: 0;
+    }
+
+    /*   Collapse  Oversized  Plyr  Volume  Wrapper  So  Time  Never  Overlaps  The  Speaker  Icon   */
+    .plyr__controls .plyr__volume {
+      width: auto !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      position: relative !important;
+      flex: 0 0 auto !important;
+    }
+
+    /*   Match  Gap  Inside  Custom  Seek  Pair  Exactly  To  Outer  Control  Bar  Gap   */
+    #customSeekControls {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 4px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      flex-shrink: 0;
+    }
+
+    /*   Keep  Seek  Slider  Roomy  And  Prevent  Duration  Overlap  On  Compact  Mobile  Screens   */
     .plyr__controls .plyr__progress__container {
       flex: 1 1 56px !important;
-      min-width: 56px !important;
-      margin: 0 5px !important;
+      min-width: 52px !important;
+      margin: 0 3px !important;
     }
     .plyr__controls .plyr__time {
       flex-shrink: 0;
       font-size: 11px !important;
-      padding: 0 3px !important;
+      padding: 0 4px 0 2px !important;
       margin: 0 !important;
+      white-space: nowrap;
     }
 
-    /*   Identical  Crisp  24px  Square  Buttons  With  Zero  Wasted  Scale  Dead  Space   */
+    /*   Identical  24px  Square  Buttons  Across  Play  Mute  Skip  Gear  Pip  &  Fullscreen   */
     .plyr__controls > .plyr__control:not(#ytQualityBtn),
-    .plyr__controls .plyr__menu > .plyr__control,
+    .plyr__controls .plyr__volume > [data-plyr="mute"],
+    .plyr__controls .plyr__menu > [data-plyr="settings"],
     #customSeekControls button,
     #customPipBtn {
       transform: none !important;
@@ -664,7 +702,7 @@
       min-width: 24px !important;
       min-height: 24px !important;
       padding: 0 !important;
-      margin: 0 1px !important;
+      margin: 0 !important;
       border-radius: 4px !important;
       display: inline-flex;
       align-items: center;
@@ -679,27 +717,27 @@
       height: 24px !important;
       min-width: 28px !important;
       padding: 0 5px !important;
-      margin: 0 1px !important;
+      margin: 0 !important;
       font-size: 0.62rem !important;
       flex-shrink: 0;
     }
 
-    /*   Uniform  Centered  Svg  Icon  Sizing  Across  Play  Mute  Skip  Gear  Pip  &  Fullscreen   */
+    /*   Identical  14px  Centered  Svg  Icons  Inside  Every  Control  Bar  Button   */
     .plyr__controls > .plyr__control:not(#ytQualityBtn) svg,
-    .plyr__controls .plyr__menu > .plyr__control svg,
+    .plyr__controls .plyr__volume > [data-plyr="mute"] svg,
+    .plyr__controls .plyr__menu > [data-plyr="settings"] svg,
     #customSeekControls button svg,
     #customPipBtn svg {
       width: 14px !important;
       height: 14px !important;
     }
 
-    /*   Allow  Custom  Skip  Interval  Submenu  Inside  Plyr  Settings  To  Auto  Size  Cleanly   */
-    .plyr__menu__container.custom-skip-open > div {
-      width: auto !important;
-      height: auto !important;
-      min-width: 165px;
+    /*   Ensure  Native  Plyr  Smooth  Width  &  Height  Morph  Transition  Works  On  All  Submenus   */
+    .plyr__menu__container > div {
+      overflow: hidden !important;
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), height 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
     }
-    
+
 
     /*   Pure  Gpu  Continuous  Water  Wave  Flow  Running  Smoothly  Even  When  Paused  And  On  Low  Ram   */
     .gpu-wave-level {
@@ -738,11 +776,10 @@
     }
 
 
-    /*  Reduce overall spacing between controls  */  
-    .plyr__controls {  
-      gap: 0 !important;        /*  default is larger; make it tighter  */  
-      flex-wrap: nowrap !important; /*  force single row  */  
-    }  
+    /*   Force  Single  Row  Control  Bar  Without  Overriding  Uniform  4px  Button  Gaps   */
+    .plyr__controls {
+      flex-wrap: nowrap !important;
+    }
 
     /*   Remove the thin white default background track  */  
     #inlineVolumeSlider input[type=range] {  
@@ -813,11 +850,11 @@
       transform: translateX(50%);  
     }  
 
-    /* Arrow should align above MUTE/VOLUME button */  
-    #inlineVolumeSlider::after {  
-      left: auto;  
-      right: 42px;    /* adjust this to fine-tune above mute button */  
-      transform: none;  
+    /*   Center  Volume  Popup  Arrow  Directly  Above  The  Mute  Button   */
+    #inlineVolumeSlider::after {
+      left: 30.5px !important;
+      right: auto !important;
+      transform: none;
     }
 
     /* ---   Plyr-style slide - Up animation for menus --- */
@@ -4560,7 +4597,8 @@ function armStuckSeekWatchdog(targetSec, wasPlaying) {
   _stuckSeekTimer = setTimeout(runRecoveryCheck, 5500);
 }
 
-//   Commit  One  Clean  Seek  Request  After  Rapid  Multi  Taps  Or  Drag  Gestures  Finish
+
+//   Commit  One  Clean  Seek  Request  &  Defer  Pre  Metadata  Seeks  To  Prevent  Mp4  Socket  Deadlocks
 function commitAbsoluteSeek(targetSec) {
   if (!window.player) return;
   const wasPlaying = !window.player.paused;
@@ -4584,12 +4622,38 @@ function commitAbsoluteSeek(targetSec) {
     return;
   }
 
-  if (window.player.media) {
-    window.player.media.currentTime = clamped;
-    armStuckSeekWatchdog(clamped, wasPlaying);
-    if (window.DEBUG_MODE) console.log(`[  SEEK  ENGINE  ]   Committed  Single  Seek   ->   ${formatTime(clamped)}`);
+  const media = window.player.media;
+  if (!media) return;
+
+  //   Defer  Seek  Until  Loaded  Metadata  Fires  So  Browser  Mp4  Demuxer  Never  Deadlocks  at  Ready  State  Zero
+  if (media.readyState < 1) {
+    window._queuedEarlySeekTarget = clamped;
+    if (window.DEBUG_MODE) {
+      console.log(`[  SEEK  ENGINE  ]   Queued  Early  Seek  To   ${formatTime(clamped)}   Until  Metadata  Loads`);
+    }
+    if (!media._earlySeekListenerBound) {
+      media._earlySeekListenerBound = true;
+      media.addEventListener('loadedmetadata', () => {
+        media._earlySeekListenerBound = false;
+        const queued = window._queuedEarlySeekTarget;
+        window._queuedEarlySeekTarget = null;
+        if (!Number.isFinite(queued)) return;
+        const safeTarget = Math.max(0, Math.min(getSafeDuration(), queued));
+        media.currentTime = safeTarget;
+        armStuckSeekWatchdog(safeTarget, !media.paused);
+        if (window.DEBUG_MODE) {
+          console.log(`[  SEEK  ENGINE  ]   Applied  Queued  Seek  After  Metadata   ->   ${formatTime(safeTarget)}`);
+        }
+      }, { once: true });
+    }
+    return;
   }
+
+  media.currentTime = clamped;
+  armStuckSeekWatchdog(clamped, wasPlaying);
+  if (window.DEBUG_MODE) console.log(`[  SEEK  ENGINE  ]   Committed  Single  Seek   ->   ${formatTime(clamped)}`);
 }
+
 
 //   Debounced  Multi  Tap  Seek  Accumulator  Preventing  Overlapping  Mp4  Range  Requests
 function seekBy(seconds) {
@@ -5206,9 +5270,9 @@ function injectCustomSeekControls() {
     container.appendChild(btnBack);
     container.appendChild(btnForward);
 
-    //   Place  Skip  Pair  Right  After  Mute  Button  For  Clean  Single  Row  Balance
-    const muteBtn = controls.querySelector('[data-plyr="mute"]');
-    muteBtn?.insertAdjacentElement('afterend', container);
+    //   Place  Skip  Pair  After  Volume  Wrapper  As  Direct  Control  Bar  Sibling  For  Identical  Spacing
+    const volumeWrap = controls.querySelector('.plyr__volume') || controls.querySelector('[data-plyr="mute"]');
+    volumeWrap?.insertAdjacentElement('afterend', container);
 
     //   Inject  Skip  Interval  Row  And  Submenu  Panel  Directly  Inside  Plyr  Settings  Gear  Menu
     const plyrRoot = document.querySelector('.plyr');
@@ -5223,7 +5287,7 @@ function injectCustomSeekControls() {
     }
     if (document.getElementById('plyrSkipHomeBtn')) return;
 
-    //   Home  Row  Item  Showing  Current  Skip  Interval  Beside  Speed  And  Quality
+    //   Home  Row  Item  Showing  Current  Skip  Interval  Beside  Speed  &  Quality
     const skipHomeBtn = document.createElement('button');
     skipHomeBtn.type = 'button';
     skipHomeBtn.id = 'plyrSkipHomeBtn';
@@ -5241,7 +5305,7 @@ function injectCustomSeekControls() {
     const backBtn = document.createElement('button');
     backBtn.type = 'button';
     backBtn.className = 'plyr__control plyr__control--back';
-    backBtn.innerHTML = `<span aria-hidden="true">Skip</span><span class="plyr__sr-only">Go back to previous menu</span>`;
+    backBtn.innerHTML = `<span aria-hidden="true">Skip</span><span class="plyr__sr-only">Go  Back  To  Previous  Menu</span>`;
 
     const listEl = document.createElement('div');
     listEl.setAttribute('role', 'menu');
@@ -5249,11 +5313,54 @@ function injectCustomSeekControls() {
 
     const homeValEl = skipHomeBtn.querySelector('#plyrSkipHomeVal');
 
-    //   Helper  To  Return  Cleanly  From  Skip  Submenu  Back  To  Settings  Home
-    function resetSkipPanelToHome() {
+    //   Smoothly  Animate  Plyr  Menu  Container  To  Target  Panel  Natural  Compact  Width  &  Height
+    function animateMenuToPanel(targetPanel, panelLabel) {
+      try {
+        const startRect = menuBox.getBoundingClientRect();
+        const startW = Math.ceil(startRect.width);
+        const startH = Math.ceil(startRect.height);
+
+        //   Temporarily  Disable  Transition  To  Measure  Exact  Compact  Content  Bounds  Of  Target  Panel
+        menuBox.style.transition = 'none';
+        Array.from(menuBox.children).forEach((panel) => {
+          panel.hidden = (panel !== targetPanel);
+        });
+        menuBox.style.width = 'auto';
+        menuBox.style.height = 'auto';
+
+        const endRect = targetPanel.getBoundingClientRect();
+        const endW = Math.ceil(endRect.width);
+        const endH = Math.ceil(endRect.height);
+
+        //   Lock  Back  To  Starting  Pixel  Size  And  Force  Reflow  Before  Running  Smooth  Morph
+        menuBox.style.width = `${startW}px`;
+        menuBox.style.height = `${startH}px`;
+        void menuBox.offsetHeight;
+
+        menuBox.style.transition = '';
+        requestAnimationFrame(() => {
+          menuBox.style.width = `${endW}px`;
+          menuBox.style.height = `${endH}px`;
+        });
+
+        if (window.DEBUG_MODE) {
+          console.log(`[  SKIP  MENU  ]   Animated  To   ${panelLabel}   |   Size   :   ${startW}x${startH}   ->   ${endW}x${endH}`);
+        }
+      } catch (animErr) {
+        console.error(`[  SKIP  MENU  ERROR  ]   Animation  Failed   :   ${animErr?.message || animErr}`);
+        Array.from(menuBox.children).forEach((panel) => { panel.hidden = (panel !== targetPanel); });
+        menuBox.style.transition = '';
+        menuBox.style.width = '';
+        menuBox.style.height = '';
+      }
+    }
+
+    //   Instant  Clean  Reset  Used  Only  When  Settings  Popup  Closes  Completely
+    function resetSkipPanelSilently() {
       skipPanel.hidden = true;
       homePanel.hidden = false;
-      menuContainer.classList.remove('custom-skip-open');
+      menuBox.style.width = '';
+      menuBox.style.height = '';
     }
 
     seekIntervals.forEach((interval) => {
@@ -5276,10 +5383,10 @@ function injectCustomSeekControls() {
         vibrate();
         showToast(`Skip  Interval  :  ${interval}s`);
         if (window.DEBUG_MODE) console.log(`[  SKIP  MENU  ]   Updated  Skip  Interval  To   ${interval}s`);
-        resetSkipPanelToHome();
         if (plyrRoot.classList.contains('plyr--menu-open')) {
           plyrRoot.querySelector('[data-plyr="settings"]')?.click();
         }
+        setTimeout(resetSkipPanelSilently, 220);
       });
 
       listEl.appendChild(optBtn);
@@ -5289,33 +5396,31 @@ function injectCustomSeekControls() {
     skipPanel.appendChild(listEl);
     menuBox.appendChild(skipPanel);
 
-    //   Open  Skip  Submenu  When  User  Taps  Skip  Row  in  Settings  Home
+    //   Animate  From  Settings  Home  Into  Compact  Skip  Submenu  Identically  To  Speed
     skipHomeBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      Array.from(menuBox.children).forEach((panel) => { panel.hidden = true; });
-      skipPanel.hidden = false;
-      menuContainer.classList.add('custom-skip-open');
+      animateMenuToPanel(skipPanel, 'Skip  Submenu');
     });
 
-    //   Return  To  Settings  Home  When  User  Taps  Back  Arrow  in  Skip  Submenu
+    //   Animate  Smoothly  Back  From  Skip  Submenu  Into  Settings  Home
     backBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      resetSkipPanelToHome();
+      animateMenuToPanel(homePanel, 'Settings  Home');
     });
 
-    //   Reset  Skip  Submenu  Automatically  When  Settings  Closes  Or  Another  Option  Opens
+    //   Reset  Skip  Submenu  Automatically  Whenever  Settings  Menu  Closes
     new MutationObserver(() => {
-      if (!plyrRoot.classList.contains('plyr--menu-open') && !skipPanel.hidden) {
-        resetSkipPanelToHome();
+      if (!plyrRoot.classList.contains('plyr--menu-open') && (!skipPanel.hidden || menuBox.style.width)) {
+        resetSkipPanelSilently();
       }
     }).observe(plyrRoot, { attributes: true, attributeFilter: ['class'] });
 
+    //   Ensure  Skip  Panel  Stays  Hidden  if  User  Clicks  Speed  Quality  Or  Captions
     homeMenu.addEventListener('click', (e) => {
       if (!skipHomeBtn.contains(e.target) && !skipPanel.hidden) {
         skipPanel.hidden = true;
-        menuContainer.classList.remove('custom-skip-open');
       }
     });
 
