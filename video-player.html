@@ -468,9 +468,37 @@
       50% { opacity: 0.72; transform: translate3d(0, -3px, 0); }
     }
 
-    /*   When  Loader  is  Active  ,,   Hide  Plyr  Controls  Visually   (  You  Already  Have  Something  Similar  )   */
-    .plyr.loading .plyr__controls { visibility: hidden !important; pointer-events: none !important; }
-    .plyr.loading #customSeekControls { visibility: hidden !important; pointer-events: none !important; }
+    
+    /*   Hide  Control  Bar  Settings  Submenus  &  Volume  Popup  Completely  While  Loader  is  Active   */
+    .plyr.loading .plyr__controls,
+    .plyr.loading .plyr__menu__container,
+    .plyr.loading #customSeekControls,
+    .plyr.loading #inlineVolumeSlider {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    /*   High  Contrast  Greyish  Buffered  Download  Bar  Visible  On  Both  Light  &  Dark  Video  Frames   */
+    .plyr--video .plyr__progress__buffer {
+      color: rgba(226, 232, 240, 0.62) !important;
+      background: rgba(15, 23, 42, 0.48) !important;
+      border-radius: 999px !important;
+      transition: value 0.2s linear;
+    }
+    .plyr--video .plyr__progress__buffer::-webkit-progress-bar {
+      background: rgba(15, 23, 42, 0.48) !important;
+      border-radius: 999px !important;
+    }
+    .plyr--video .plyr__progress__buffer::-webkit-progress-value {
+      background: rgba(226, 232, 240, 0.65) !important;
+      border-radius: 999px !important;
+    }
+    .plyr--video .plyr__progress__buffer::-moz-progress-bar {
+      background: rgba(226, 232, 240, 0.65) !important;
+      border-radius: 999px !important;
+    }
+
     
     /*   <---   Gesture  Zones  :  Reserve  Space  For  Plyr  Controls  &  Sit  Below  Them   --->   */
     /*   Ensure  Touch  Gesture  Zones  Stay  Invisible  With  No  Tap  Highlight  Selection  Or  Focus  Flash   */
@@ -2234,29 +2262,38 @@ function initAllPlayerEvents(plyrInstance) {
   let waitingDebounceTimer = null;
   let hasPlayedOnce = false;
 
+  
+  //   Show  Opaque  Spinner  &  Immediately  Close  &  Hide  Any  Open  Settings  Or  Volume  Menus
   function showCustomLoader() {
     if (!myLoader || window._isUserScrubbing) return;
-    //   Don't  Lock  The  Screen  in  a  Loader  if  The  Video  is  Already  At / Past  The  End
+    //   Avoid  Locking  Screen  in  Loader  When  Video  is  Already  at  Or  Past  The  End
     if (player.ended || (isFinite(player.duration) && player.duration > 0 && player.currentTime >= player.duration - 0.5)) {
       hideCustomLoader();
       return;
     }
-    
-    //   Keep  Spinner  Background  Fully  Opaque  Black  During  Lag  Or  Buffering
+
+    const plyrRoot = document.querySelector('.plyr');
+    if (plyrRoot) plyrRoot.classList.add('loading');
+    if (typeof closeAllMenus === 'function') closeAllMenus('loader');
+
     myLoader.classList.remove('soft-buffer');
     myLoader.classList.add('show');
 
-    //   Safety  Net  :  if  a  Seek  On  a  Paused / Ended  Video  Never  Emits  Seeked / Playing  ,,   Auto - Clear  After  2.5s
+    //   Safety  Timeout  Clears  Spinner  if  Paused  Or  Ended  Seek  Never  Emits  Seeked
     clearTimeout(loaderFailSafeTimer);
     loaderFailSafeTimer = setTimeout(() => {
       hideCustomLoader();
     }, 2500);
   }
+  
 
+  //   Hide  Spinner  &  Restore  Plyr  Control  Bar  Visibility  Cleanly
   function hideCustomLoader() {
     clearTimeout(waitingDebounceTimer);
     clearTimeout(loaderFailSafeTimer);
     if (myLoader) myLoader.classList.remove('show');
+    const plyrRoot = document.querySelector('.plyr');
+    if (plyrRoot) plyrRoot.classList.remove('loading');
   }
 
   player.on('loadstart', showCustomLoader);
@@ -4241,7 +4278,7 @@ else if (provider === "hls" && videoElement) {
     };
   }
 
-  //   Immediate  Load  For  Youtube  And  Html5  Players
+  //   Immediate  Load  For  Youtube  &  Html5  Players
   const plyrInstance = new Plyr('#player', plyrConfig);
   initAllPlayerEvents(plyrInstance);
   
@@ -4251,7 +4288,7 @@ else if (provider === "hls" && videoElement) {
           videoElement.play().catch(() => {
               videoElement.muted = true;
               videoElement.play().then(() => {
-                  showToast("Tap  Anywhere  To  Unmute   🪄  .....");
+                  showToast("Tap  Anywhere  To  Unmute   🕊️  .....");
                   const unmuteHandler = () => { videoElement.muted = false; };
                   document.addEventListener('touchstart', unmuteHandler, { once: true });
                   document.addEventListener('click', unmuteHandler, { once: true });
@@ -4281,25 +4318,88 @@ else if (provider === "hls" && videoElement) {
           }
       };
 
-      //   THE  302  REDIRECT  BYPASS   :   Pre - Resolve  Archive.org  URLs  Using  a  Fast  Head  Request
-      if (rawVideoUrl.includes('archive.org')) {
-          fetch(rawVideoUrl, { method: 'HEAD' })
-            .then(response => {
-                //   response.url  Contains  The  Final  Direct  iaXXXXX.us.archive.org  Node  !!
-                videoElement.src = response.url;
-                setupVideoLoad();
-            })
-            .catch(err => {
-                //   Fallback  Just  in  Case  Network  Blocks  The  Fetch
-                videoElement.src = rawVideoUrl;
-                setupVideoLoad();
-            });
-      } else {
-          videoElement.src = rawVideoUrl;
-          setupVideoLoad();
+      //   Resolve  Fresh  Direct  Storage  Node  For  Archive.org  Bypassing  Stale  Browser  Redirect  Cache
+      async function resolveFreshHtml5Source(baseUrl) {
+        if (!baseUrl || !baseUrl.includes('archive.org')) return baseUrl;
+        try {
+          const response = await fetch(baseUrl, { method: 'HEAD', cache: 'no-store' });
+          if (response && response.url && /^https?:\/\//i.test(response.url)) {
+            if (window.DEBUG_MODE) {
+              console.log(`[  ARCHIVE  RESOLVE  ]   Resolved  Fresh  Node   :   ${response.url.substring(0, 85)}`);
+            }
+            return response.url;
+          }
+        } catch (err) {
+          if (window.DEBUG_MODE) console.warn(`[  ARCHIVE  RESOLVE  WARN  ]   Head  Bypass  Failed   :   ${err?.message || err}`);
+        }
+        return baseUrl;
       }
 
-      //   Universal  Html5  Auto  Refresh  :  Re  Fetches  Expiring  Mp4  Or  Webm  Links  When  Source  Api  Is  Provided
+      resolveFreshHtml5Source(rawVideoUrl).then((resolvedUrl) => {
+        videoElement.src = resolvedUrl;
+        setupVideoLoad();
+      });
+
+      //   Idle  Resume  Socket  Refresh  Prevents  Slow  Stalls  After  Long  Background  Sleep  Without  Page  Refresh
+      if (!videoElement._idleSocketGuardBound) {
+        videoElement._idleSocketGuardBound = true;
+        let hiddenAtMs = 0;
+        let needsFreshSocketCheck = false;
+        let idleCheckTimer = null;
+        const IDLE_STALE_THRESHOLD_MS = 8 * 60 * 1000;
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            hiddenAtMs = Date.now();
+          } else if (hiddenAtMs > 0) {
+            const awayMs = Date.now() - hiddenAtMs;
+            hiddenAtMs = 0;
+            if (awayMs >= IDLE_STALE_THRESHOLD_MS) {
+              needsFreshSocketCheck = true;
+              if (window.DEBUG_MODE) {
+                console.log(`[  IDLE  RESUME  ]   Returned  After   ${Math.round(awayMs / 60000)}  Min   |   Socket  Health  Check  Armed`);
+              }
+            }
+          }
+        });
+
+        videoElement.addEventListener('play', () => {
+          if (!needsFreshSocketCheck) return;
+          needsFreshSocketCheck = false;
+          clearTimeout(idleCheckTimer);
+
+          const startTimeAtResume = Number(videoElement.currentTime || 0);
+          idleCheckTimer = setTimeout(async () => {
+            if (videoElement.paused || videoElement.ended) return;
+            const movedSec = Math.abs(Number(videoElement.currentTime || 0) - startTimeAtResume);
+            const isStalledAfterSleep = movedSec < 0.25 && videoElement.readyState < 3;
+            if (!isStalledAfterSleep) return;
+
+            console.warn(`[  IDLE  RESUME  ]   Stale  Socket  Detected  After  Sleep   ->   Reconnecting  Fresh  Stream  at   ${formatTime(startTimeAtResume)}`);
+            showToast('Reconnecting  Full  Speed  Stream   🕊️  .......');
+            try {
+              const freshUrl = await resolveFreshHtml5Source(rawVideoUrl);
+              videoElement.pause();
+              videoElement.removeAttribute('src');
+              videoElement.load();
+              videoElement.src = freshUrl;
+              videoElement.addEventListener('loadedmetadata', () => {
+                try {
+                  if (startTimeAtResume > 0) videoElement.currentTime = startTimeAtResume;
+                  videoElement.play().catch(() => {});
+                  if (window.DEBUG_MODE) {
+                    console.log(`[  IDLE  RESUME  ]   Fresh  Socket  Resumed  at   ${formatTime(startTimeAtResume)}`);
+                  }
+                } catch {}
+              }, { once: true });
+            } catch (e) {
+              console.error(`[  IDLE  RESUME  ERROR  ]   Reconnect  Failed   :   ${e?.message || e}`);
+            }
+          }, 3500);
+        });
+      }
+
+      //   Universal  Html5  Auto  Refresh  :  Re  Fetches  Expiring  Mp4  Or  Webm  Links  When  Source  Api  is  Provided
       if (sourceApi && !videoElement._html5RefreshBound) {
         videoElement._html5RefreshBound = true;
         let html5RefreshBusy = false;
@@ -5149,28 +5249,36 @@ function closeCustomMenusWhenSettingsOpens() {
 
 //   <---   Close  Other  Menus  When  New  One  Opens   --->
 //   <===   REPLACE  THE  EXISTING  closeAllMenus  WITH  THIS   ===>
+//   Close  All  Custom  &  Plyr  Settings  Menus  Cleanly  Without  Leaving  Active  Highlights  Behind
 function closeAllMenus(exceptId) {
-  //   Hide  Our  Custom  Menus   (  Except  The  One  We  Want  To  Keep  Open  )
   const menus = ['seekIntervalMenu', 'inlineVolumeSlider'];
-  menus.forEach(id => {
+  menus.forEach((id) => {
     if (id !== exceptId) {
       const el = document.getElementById(id);
-      if (el) el.style.display = 'none';
+      if (el) {
+        el.classList.remove('menu-show');
+        el.style.display = 'none';
+      }
     }
   });
 
-  //   If  We  Should  Close  Plyr's  Settings / Menu  UI  ,,   Do  it  Thoroughly
+  //   Clear  Mute  Button  Active  Highlight  When  Inline  Volume  Slider  is  Closed
+  if (exceptId !== 'inlineVolumeSlider') {
+    const muteBtn = document.querySelector('.plyr__controls [data-plyr="mute"]');
+    if (muteBtn) muteBtn.style.background = '';
+  }
+
+  //   Close  Plyr  Settings  Menu  &  Submenus  Properly  When  Requested
   const plyrRoot = document.querySelector('.plyr');
-    if (exceptId !== 'plyr-settings' && plyrRoot) {
-      //   If  Plyr's  Settings  Menu  is  Open  ,,   Simulate  a  Toggle  Click  To  Close  it  Properly
-      if (plyrRoot.classList.contains('plyr--menu-open')) {
-        const settingsBtn = plyrRoot.querySelector('[data-plyr="settings"]');
-        if (settingsBtn) settingsBtn.click();
-      }
+  if (exceptId !== 'plyr-settings' && plyrRoot) {
+    if (plyrRoot.classList.contains('plyr--menu-open')) {
+      const settingsBtn = plyrRoot.querySelector('[data-plyr="settings"]');
+      if (settingsBtn) settingsBtn.click();
     }
   }
-  
+}
 
+  
   function instantHideMenu(menu) {
     if (!menu) return;
     //   Disable  Transition  To  Prevent  Closing  Animation
@@ -6125,9 +6233,53 @@ window.startSessionTracking = function() {
         durEl.textContent = isShakaLive ? formatTime(Math.floor(shakaWindowLen)) : formatTime(Math.floor(dur));
     }
 
-    // Keep the Current Session card's Total Duration synced to the same smooth live window
+    //   Keep  Current  Session  Total  Duration  Synced  To  Smooth  Shaka  Live  Window
     if (isShakaLive && shakaWindowLen > 0) {
         document.getElementById("sessionTotalDuration").textContent = formatSessionTime(Math.floor(shakaWindowLen * 1000));
+    }
+
+    //   Sync  Greyish  Downloaded  Buffer  Indicator  On  Playback  Slider  For  All  Vod  &  Live  Streams
+    const bufferEl = document.querySelector('.plyr__progress__buffer');
+    if (bufferEl) {
+        let bufPct = -1;
+
+        if (player.provider === 'youtube' && typeof player.embed?.getVideoLoadedFraction === 'function') {
+            const loadedFrac = Number(player.embed.getVideoLoadedFraction());
+            if (Number.isFinite(loadedFrac) && loadedFrac >= 0) {
+                bufPct = Math.max(0, Math.min(100, loadedFrac * 100));
+            }
+        } else if (player.media && player.media.buffered && player.media.buffered.length > 0) {
+            const vid = player.media;
+            //   Pick  Buffered  Range  Containing  Current  Playhead  Or  Fall  Back  To  Latest  Downloaded  Edge
+            let activeBufEnd = vid.buffered.end(vid.buffered.length - 1);
+            for (let i = 0; i < vid.buffered.length; i++) {
+                if (vid.buffered.start(i) <= cur + 0.5 && vid.buffered.end(i) >= cur - 0.5) {
+                    activeBufEnd = vid.buffered.end(i);
+                    break;
+                }
+            }
+
+            if (isShakaLive && shakaRange && shakaWindowLen > 1) {
+                bufPct = Math.max(0, Math.min(100, ((activeBufEnd - shakaRange.start) / shakaWindowLen) * 100));
+            } else if (isYtLive) {
+                const seekStart = vid.seekable.length ? vid.seekable.start(0) : 0;
+                const liveEnd = (window.hls && window.hls.liveSyncPosition) || (vid.seekable.length ? vid.seekable.end(vid.seekable.length - 1) : dur);
+                const liveSpan = liveEnd - seekStart;
+                if (Number.isFinite(liveSpan) && liveSpan > 1) {
+                    bufPct = Math.max(0, Math.min(100, ((activeBufEnd - seekStart) / liveSpan) * 100));
+                }
+            } else if (Number.isFinite(dur) && dur > 0) {
+                bufPct = Math.max(0, Math.min(100, (activeBufEnd / dur) * 100));
+            }
+        }
+
+        if (bufPct >= 0) {
+            const prevPct = Number(bufferEl._lastBufPct || -1);
+            if (Math.abs(bufPct - prevPct) >= 0.2) {
+                bufferEl._lastBufPct = bufPct;
+                bufferEl.value = bufPct;
+            }
+        }
     }
   }
 
