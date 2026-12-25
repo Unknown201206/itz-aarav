@@ -22,9 +22,93 @@
       }
     })();
   </script>
+
   
-  <script src="https://cdn.tailwindcss.com"></script>  
-  <script>tailwind.config = { darkMode: 'class' }</script>  
+  <!--   Static  Core  Utility  Css  Replacing  Heavy  Runtime  Tailwind  Jit  Compiler   -->
+  <style id="static-tailwind-core">
+    /*   Minimal  Preflight  Reset  Matching  Original  Tailwind  Layout   */
+    h1, h2 { margin: 0; font-size: inherit; font-weight: inherit; }
+    img { display: block; max-width: 100%; height: auto; }
+    button { background-color: transparent; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+
+    /*   Core  Layout  Spacing  Sizing  &  Typography  Utilities   */
+    .min-h-screen { min-height: 100vh; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .flex-col { flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .relative { position: relative; }
+    .w-full { width: 100%; }
+    .h-full { height: 100%; }
+    .w-20 { width: 5rem; }
+    .h-7 { height: 1.75rem; }
+    .w-36 { width: 9rem; }
+    .max-h-20 { max-height: 5rem; }
+    .max-w-4xl { max-width: 56rem; }
+    .aspect-video { aspect-ratio: 16 / 9; }
+    .object-contain { object-fit: contain; }
+    .overflow-visible { overflow: visible; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pb-1 { padding-bottom: 0.25rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mt-5 { margin-top: 1.25rem; }
+    .-mt-1 { margin-top: -0.25rem; }
+    .-mt-3 { margin-top: -0.75rem; }
+    .-ml-1 { margin-left: -0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-6 { margin-bottom: 1.5rem; }
+    .mb-7 { margin-bottom: 1.75rem; }
+    .mb-9 { margin-bottom: 2.25rem; }
+    .mb-10 { margin-bottom: 2.5rem; }
+    .mb-\[25px\] { margin-bottom: 25px; }
+    .-mb-6 { margin-bottom: -1.5rem; }
+    .gap-2 { gap: 0.5rem; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-full { border-radius: 9999px; }
+    .border-0 { border-width: 0; }
+    .text-center { text-align: center; }
+    .text-left { text-align: left; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .leading-none { line-height: 1; }
+    .text-black { color: #000000; }
+    .text-transparent { color: transparent; }
+    .bg-white { background-color: #ffffff; }
+    .dark .dark\:bg-gray-800 { background-color: #1f2937; }
+    .bg-green-600 { background-color: #16a34a !important; box-shadow: 0 0 10px rgba(22, 163, 74, 0.55) !important; }
+    .bg-red-600 { background-color: #dc2626 !important; box-shadow: 0 0 10px rgba(220, 38, 38, 0.55) !important; }
+    .bg-yellow-900 { background-color: #ca8a04 !important; box-shadow: 0 0 10px rgba(202, 138, 4, 0.55) !important; }
+    .bg-clip-text { -webkit-background-clip: text; background-clip: text; }
+    .bg-gradient-to-r { background-image: linear-gradient(to right, #9333ea, #1d4ed8); }
+    .rotate-\[-25deg\] { transform: rotate(-25deg) scaleX(0.9); }
+    .transition { transition-property: color, background-color, border-color, opacity, box-shadow, transform; }
+    .duration-300 { transition-duration: 300ms; }
+    .ease-in-out { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+
+    /*   Responsive  Breakpoints  For  Tablet  &  Desktop  Screens   */
+    @media (min-width: 640px) {
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+      .sm\:w-40 { width: 10rem; }
+    }
+    @media (min-width: 768px) {
+      .md\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .md\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+      .md\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+      .md\:w-44 { width: 11rem; }
+    }
+  </style>
+  
   
   <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />  
   
@@ -102,11 +186,12 @@
       position: relative;
     }
 
-    /*   🎊 Apply lift to the visible white card (so video + background move together)   */
+    /*   🎊  Apply  Lift  To  The  Visible  White  Card   (  So  Video + Background  Move  Together  )   */
+    /*   Fixed  Transition  Syntax  Error  For  Smooth  Card  Lift   */
     #playerCard {
       transform: translateY(-3px);
       box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5);
-      transition: transform 0.6s ease, box-shadow: 0.9s ease;
+      transition: transform 0.6s ease, box-shadow 0.9s ease;
       cursor: pointer;
     }
 
@@ -215,12 +300,25 @@
       }
     }
 
-    /* --- SVG dot/arc styling (scoped) --- */
+    /*   Gpu  Composited  Svg  Dot  &  Arc  Styling  Preserving  Exact  Original  Design   */
     #playerLoader .dot {
-      /* ensure dots use the loader gradient defined inside the SVG */
       fill: url(#arc-gradient-player);
       opacity: 1;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: dotPulseGpu 1.2s ease-in-out infinite;
+      will-change: transform, opacity;
     }
+
+    /*   Exact  Original  Staggered  Pulse  Delays  Across  All  Eight  Outer  Dots   */
+    #playerLoader .dot:nth-child(1) { animation-delay: 0.00s; }
+    #playerLoader .dot:nth-child(2) { animation-delay: 0.15s; }
+    #playerLoader .dot:nth-child(3) { animation-delay: 0.30s; }
+    #playerLoader .dot:nth-child(4) { animation-delay: 0.45s; }
+    #playerLoader .dot:nth-child(5) { animation-delay: 0.60s; }
+    #playerLoader .dot:nth-child(6) { animation-delay: 0.75s; }
+    #playerLoader .dot:nth-child(7) { animation-delay: 0.90s; }
+    #playerLoader .dot:nth-child(8) { animation-delay: 1.05s; }
 
     #playerLoader .arc-line {
       stroke: url(#arc-gradient-player);
@@ -229,18 +327,35 @@
       fill: none;
     }
 
-    /*   Rotation  Animations   (  Scoped  )   */
-    #playerLoader .outer-dots { animation: rotate-acw 3.5s linear infinite; transform-origin: 60px 60px; }
-    #playerLoader .arc2 { animation: rotate-cw 2.7s linear infinite; transform-origin: 60px 60px; }
-    #playerLoader .arc3 { animation: rotate-acw 2.5s linear infinite; transform-origin: 60px 60px; }
-    #playerLoader .arc4 { animation: rotate-cw 2.3s linear infinite; transform-origin: 60px 60px; }
+    /*   Smooth  Gpu  Rotation  Animations  For  Spinner  Rings   */
+    #playerLoader .outer-dots { animation: rotate-acw 3.5s linear infinite; transform-origin: 60px 60px; will-change: transform; }
+    #playerLoader .arc2 { animation: rotate-cw 2.7s linear infinite; transform-origin: 60px 60px; will-change: transform; }
+    #playerLoader .arc3 { animation: rotate-acw 2.5s linear infinite; transform-origin: 60px 60px; will-change: transform; }
+    #playerLoader .arc4 { animation: rotate-cw 2.3s linear infinite; transform-origin: 60px 60px; will-change: transform; }
+
+    /*   Pause  All  Spinner  Animations  When  Hidden  So  Zero  Cpu  Or  Gpu  is  Used  During  Playback   */
+    #playerLoader:not(.show) .outer-dots,
+    #playerLoader:not(.show) .arc2,
+    #playerLoader:not(.show) .arc3,
+    #playerLoader:not(.show) .arc4,
+    #playerLoader:not(.show) .dot,
+    #playerLoader:not(.show) .loader-text {
+      animation-play-state: paused !important;
+    }
 
     @keyframes rotate-cw { 100% { transform: rotate(360deg); } }
     @keyframes rotate-acw { 100% { transform: rotate(-360deg); } }
 
+    /*   Gpu  Scale  And  Opacity  Pulse  Replacing  Heavy  Cpu  Smil  Animate  Tags   */
+    @keyframes dotPulseGpu {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(0.52); }
+    }
+
+    /*   Gpu  Only  Text  Pulse  Replacing  Expensive  Cpu  Filter  Brightness  Repaints   */
     @keyframes pulseText {
-      0%,100% { filter: brightness(100%); transform: translateY(0); }
-      50% { filter: brightness(80%); transform: translateY(-3px); }
+      0%, 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+      50% { opacity: 0.72; transform: translate3d(0, -3px, 0); }
     }
 
     /*   When  Loader  is  Active  ,,   Hide  Plyr  Controls  Visually   (  You  Already  Have  Something  Similar  )   */
@@ -392,13 +507,58 @@
       width: 70px;              /*   Volume Slider Menu Width  */  
     }  
 
-    /*  --- Controls sizing (smaller buttons & less gap) --- */  
-    /*   Make buttons smaller   */  
-    .plyr__controls button {  
-      transform: scale(0.7);  
-      margin: 0 !important;   /*  reduce horizontal gap  */  
-      padding: 2 !important;      /*  shrink padding inside buttons  */  
-    }  
+    
+    /*   Fixed  Control  Button  Padding  Unit  And  Tight  Row  Layout   */
+    .plyr__controls button {
+      transform: scale(0.7);
+      margin: 0 !important;
+      padding: 2px !important;
+    }
+
+    /*   Custom  Picture  in  Picture  Control  Button  Alignment   */
+    #customPipBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+    }
+
+    /*   Pure  Gpu  Continuous  Water  Wave  Flow  Running  Smoothly  Even  When  Paused  And  On  Low  Ram   */
+    .gpu-wave-level {
+      transition: transform 0.45s ease-out;
+      will-change: transform;
+    }
+    .gpu-wave-1 {
+      animation: gpuWaveSlide1 3.1s linear infinite;
+      will-change: transform;
+    }
+    .gpu-wave-2 {
+      animation: gpuWaveSlide2 2.35s linear infinite;
+      will-change: transform;
+    }
+    @keyframes gpuWaveSlide1 {
+      0% { transform: translate3d(-30px, 0, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+    @keyframes gpuWaveSlide2 {
+      0% { transform: translate3d(-40px, 0, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    /*   Disable  Heavy  Gpu  Backdrop  Blur  in  Low  Ram  Or  Floating  Window  Mode  Without  Stopping  Waves  Or  Spinner   */
+    html.lite-mode .neon-download,
+    html.lite-mode .session-card,
+    html.lite-mode .info-card,
+    html.lite-mode .native-q-btn,
+    html.lite-mode .excl-q-btn,
+    html.lite-mode #excludedQualityStatus {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    html.lite-mode #playerCard {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+    }
+
 
     /*  Reduce overall spacing between controls  */  
     .plyr__controls {  
@@ -1270,40 +1430,18 @@
           </linearGradient>
         </defs>
 
+        <!--   Exact  Same  Eight  Dots  Powered  By  Gpu  Css  Keyframes  Instead  Of  Cpu  Smil  Nodes   -->
         <g class="outer-dots">
-          <circle class="dot" r="4" cx="91" cy="60">
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" begin="0.0s"/>
-            <animate attributeName="r" values="2;4;2" dur="1.2s" repeatCount="indefinite" begin="0.0s"/>
-          </circle>
-          <circle class="dot" r="3.5" cx="87.97" cy="76.17">
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" begin="0.15s"/>
-            <animate attributeName="r" values="2;4;2" dur="1.2s" repeatCount="indefinite" begin="0.15s"/>
-          </circle>
-          <circle class="dot" r="3" cx="77.94" cy="87.97">
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" begin="0.3s"/>
-            <animate attributeName="r" values="2;4;2" dur="1.2s" repeatCount="indefinite" begin="0.3s"/>
-          </circle>
-          <circle class="dot" r="2.7" cx="60" cy="91">
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" begin="0.45s"/>
-            <animate attributeName="r" values="2;4;2" dur="1.2s" repeatCount="indefinite" begin="0.45s"/>
-          </circle>
-          <circle class="dot" r="3" cx="42.06" cy="87.97">
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" begin="0.6s"/>
-            <animate attributeName="r" values="2;4;2" dur="1.2s" repeatCount="indefinite" begin="0.6s"/>
-          </circle>
-          <circle class="dot" r="3.5" cx="32.03" cy="76.17">
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" begin="0.75s"/>
-            <animate attributeName="r" values="2;4;2" dur="1.2s" repeatCount="indefinite" begin="0.75s"/>
-          </circle>
-          <circle class="dot" r="4" cx="29" cy="60">
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" begin="0.9s"/>
-            <animate attributeName="r" values="2;4;2" dur="1.2s" repeatCount="indefinite" begin="0.9s"/>
-          </circle>
-          <circle class="dot" r="3.5" cx="32.03" cy="43.83">
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" begin="1.05s"/>
-            <animate attributeName="r" values="2;4;2" dur="1.2s" repeatCount="indefinite" begin="1.05s"/>
-          </circle>
+          <circle class="dot" r="4" cx="91" cy="60" />
+          <circle class="dot" r="3.5" cx="87.97" cy="76.17" />
+          <circle class="dot" r="3" cx="77.94" cy="87.97" />
+          <circle class="dot" r="2.7" cx="60" cy="91" />
+          <circle class="dot" r="3" cx="42.06" cy="87.97" />
+          <circle class="dot" r="3.5" cx="32.03" cy="76.17" />
+          <circle class="dot" r="4" cx="29" cy="60" />
+          <circle class="dot" r="3.5" cx="32.03" cy="43.83" />
         </g>
+
 
         <!--   Arcs   (  Kept  Compact  )   -->
         <g class="arc2">
@@ -1449,47 +1587,151 @@
 </div>
 
 <script>
-  //   Zero - Overhead  When  Off  ;   Add  " &debug=1 "  To  Any  Player  URL  Whenever  You  Want  Logs  Visible
+  //   Zero  Lag  O1  Debug  Logger  With  Capped  Dom  Lines  And  Global  Unhandled  Promise  Catcher
   window.DEBUG_MODE = new URLSearchParams(window.location.search).has('debug');
+
+  //   Detect  Low  Ram  Devices  And  Floating  Window  Mode  For  Ultra  Lightweight  Playback
+  window.IS_LOW_RAM = Boolean(
+    (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
+    (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
+  );
+
+  window.syncLiteMode = function () {
+    const isFloatingOrCompact =
+      window.innerWidth <= 420 ||
+      window.innerHeight <= 380 ||
+      Boolean(document.pictureInPictureElement);
+    const shouldUseLite = window.IS_LOW_RAM || isFloatingOrCompact;
+    document.documentElement.classList.toggle('lite-mode', shouldUseLite);
+    window._isLiteMode = shouldUseLite;
+  };
+  window.syncLiteMode();
+  window.addEventListener('resize', window.syncLiteMode, { passive: true });
+
+  //   Sync  Theme  Toggle  Icon  Immediately  Before  Async  Engine  Boot
+  (function () {
+    const btn = document.getElementById('themeToggle');
+    if (btn && document.documentElement.classList.contains('dark')) {
+      btn.textContent = '☀️';
+    }
+  })();
+
   if (window.DEBUG_MODE) {
     const debugWrapper = document.getElementById('debugBoxWrapper');
     if (debugWrapper) debugWrapper.style.display = 'block';
 
     const logBox = document.getElementById('mobile-console');
+    const MAX_DEBUG_NODES = 180;
+    let pendingScrollFrame = false;
+
+    //   Format  Any  Argument  Safely  Without  Throwing  On  Circular  Objects
+    function safeStringifyArg(arg) {
+      if (typeof arg === 'string') return arg;
+      if (arg instanceof Error) return `${arg.name}  :  ${arg.message}`;
+      if (typeof arg === 'object' && arg !== null) {
+        try { return JSON.stringify(arg); } catch { return String(arg); }
+      }
+      return String(arg);
+    }
+
+    //   Append  Single  Text  Node  In  Constant  Time  So  Debug  Mode  Never  Lags  Low  Ram  Phones
     function printLog(msg, color) {
-      if (logBox) {
-        logBox.innerHTML += `<div style="color:${color}; margin-bottom:6px; border-bottom:1px solid #222; padding-bottom:4px;">${msg}</div>`;
-        logBox.scrollTop = logBox.scrollHeight;
+      if (!logBox) return;
+      const now = new Date();
+      const stamp = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const row = document.createElement('div');
+      row.style.cssText = `color:${color};margin-bottom:4px;border-bottom:1px solid #222;padding-bottom:3px;`;
+      row.textContent = `[  ${stamp}  ]  ${msg}`;
+      logBox.appendChild(row);
+
+      while (logBox.childElementCount > MAX_DEBUG_NODES) {
+        logBox.firstElementChild.remove();
+      }
+
+      if (!pendingScrollFrame) {
+        pendingScrollFrame = true;
+        requestAnimationFrame(() => {
+          pendingScrollFrame = false;
+          logBox.scrollTop = logBox.scrollHeight;
+        });
       }
     }
-    const origLog = console.log, origErr = console.error, origWarn = console.warn;
-    console.log = function(...args) { origLog(...args); printLog(args.join(' '), '#aaa'); };
-    console.warn = function(...args) { origWarn(...args); printLog('WARN: ' + args.join(' '), '#ffaa00'); };
-    console.error = function(...args) { origErr(...args); printLog('ERROR: ' + args.join(' '), '#ff5555'); };
 
-    window.onerror = function(msg, url, line) {
+    const origLog = console.log, origErr = console.error, origWarn = console.warn;
+    console.log = function (...args) { origLog(...args); printLog(args.map(safeStringifyArg).join('  '), '#aaa'); };
+    console.warn = function (...args) { origWarn(...args); printLog('WARN  :  ' + args.map(safeStringifyArg).join('  '), '#ffaa00'); };
+    console.error = function (...args) { origErr(...args); printLog('ERROR  :  ' + args.map(safeStringifyArg).join('  '), '#ff5555'); };
+
+    window.onerror = function (msg, url, line) {
       let errStr = msg;
       if (typeof msg === 'object' && msg !== null) {
         if (msg.type === 'error' && msg.detail && msg.detail.plyr) {
           const mErr = msg.detail.plyr.media?.error;
-          errStr = `Plyr Media Crash | Code: ${mErr ? mErr.code : 'Unknown'}`;
+          errStr = `Plyr  Media  Crash   |   Code   :   ${mErr ? mErr.code : 'Unknown'}`;
         } else if (msg.type) {
-          errStr = `Native Event(${msg.type}) ${msg.target?.error ? '| Code: ' + msg.target.error.code : ''}`;
+          errStr = `Native  Event   (  ${msg.type}  )   ${msg.target?.error ? '|   Code   :   ' + msg.target.error.code : ''}`;
         } else {
-          try { errStr = JSON.stringify(msg); } catch(e) {}
+          try { errStr = JSON.stringify(msg); } catch {}
         }
       }
-      printLog(`FATAL: ${errStr} (Line: ${line || '?'})`, '#ff5555');
+      printLog(`FATAL   :   ${errStr}   (   Line   :   ${line || '?'}   )`, '#ff5555');
     };
+
+    window.addEventListener('unhandledrejection', (ev) => {
+      const reason = ev?.reason ? safeStringifyArg(ev.reason) : 'Unknown  Promise  Rejection';
+      printLog(`UNHANDLED  PROMISE   :   ${reason}`, '#ff5555');
+    });
+
+    console.log(`[  SYSTEM  BOOT  ]   Low  Ram   :   ${window.IS_LOW_RAM}   |   Lite  Mode   :   ${window._isLiteMode}   |   Viewport   :   ${window.innerWidth}x${window.innerHeight}`);
   }
+
+  //   On  Demand  Script  Loader  So  Mp4  And  Youtube  Never  Load  Heavy  Hls  Or  Shaka  Libraries
+  window._loadScriptOnce = function (src, label) {
+    return new Promise((resolve) => {
+      if (document.querySelector(`script[src="${src}"]`)) { resolve(true); return; }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => {
+        if (window.DEBUG_MODE) console.log(`[  ENGINE  LOADER  ]  Loaded  ${label}  Successfully`);
+        resolve(true);
+      };
+      s.onerror = () => {
+        console.error(`[  ENGINE  LOADER  ]  Failed  To  Load  ${label}  From  ${src}`);
+        resolve(false);
+      };
+      document.head.appendChild(s);
+    });
+  };
+
+  window._loadRequiredMediaEngine = async function () {
+    const q = new URLSearchParams(window.location.search);
+    const p = (q.get('provider') || '').toLowerCase();
+    const rawV = (q.get('video') || '').toLowerCase();
+    const hasKeys = Boolean(q.getAll('key').length || q.getAll('keys').length || q.get('drm'));
+    const hasLicense = Boolean(q.get('licenseUrl') || q.get('license'));
+    const hasApi = Boolean(q.get('api'));
+
+    const needsShaka = p !== 'iframe' && (p === 'drm' || p === 'dash' || rawV.includes('.mpd') || hasKeys || hasLicense || hasApi);
+    const needsHls = !needsShaka && p !== 'iframe' && (p === 'hls' || rawV.includes('.m3u8') || rawV.includes('format=m3u8'));
+
+    if (needsShaka) {
+      await window._loadScriptOnce('https://cdn.jsdelivr.net/npm/shaka-player@4.16.2/dist/shaka-player.compiled.js', 'Shaka  Player');
+    } else if (needsHls) {
+      await window._loadScriptOnce('https://cdn.jsdelivr.net/npm/hls.js@1', 'Hls  Js');
+    } else if (window.DEBUG_MODE) {
+      console.log(`[  ENGINE  LOADER  ]  Skipped  Hls  And  Shaka  For  Lightweight  ${p || 'Html5'}  Mode`);
+    }
+  };
 </script>
 
-
+<!--   Load  Only  Plyr  Upfront  While  Hls  And  Shaka  Load  Strictly  On  Demand   -->
 <script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
-<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.16.2/dist/shaka-player.compiled.js"></script>
 
 <script>
+//   Async  Bootstrap  Wrapper  So  Only  The  Required  Playback  Engine  Loads  Into  Ram
+(async function bootUltraLightPlayer() {
+await window._loadRequiredMediaEngine();
 const params = new URLSearchParams(window.location.search);
 const title = params.get("title");
 const video = params.get("video");
@@ -1563,11 +1805,13 @@ rawKeyParams.forEach(addClearKeys);
 let hasDrmKeys = Object.keys(clearKeysMap).length > 0;
 
 
+//   Safe  Time  Formatter  Guarded  Against  Nan  Negative  And  Infinity  Values
 function formatTime(seconds) {
-  seconds = Math.max(0, Math.floor(seconds));
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+  const safeSecs = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(safeSecs / 3600);
+  const m = Math.floor((safeSecs % 3600) / 60);
+  const s = safeSecs % 60;
   return [
     h > 0 ? h.toString().padStart(2, '0') : null,
     m.toString().padStart(2, '0'),
@@ -1871,10 +2115,13 @@ function initAllPlayerEvents(plyrInstance) {
     try {
       //   👇🏻  GUARANTEED  UI  INJECTION  :  Runs  Exactly  When  Plyr  Has  Finished  Building  !!
       //   This  Permanently  Fixes  The  UI  Flashing  Bug  On  Brand  New  Links  By  Waiting  For  The  Network  .
+      //   Initialize  All  Custom  Controls  Gestures  Pip  And  Background  Audio  Handlers
       initGestures(provider);
       setupMenuOverlayBlock();
       injectCustomSeekControls();
       injectInlineVolumeSlider();
+      initPictureInPicture(player);
+      initBackgroundAudioAndMediaSession(player);
       disableGesturesWhileMenusOpen();
       setupUniversalSeekBar();
       syncGestureZoneBottomToControls();
@@ -1883,7 +2130,7 @@ function initAllPlayerEvents(plyrInstance) {
       const plyrRootEl = document.querySelector('.plyr');
       if (plyrRootEl) plyrRootEl.classList.add('custom-ui-ready');
 
-      //   Ensure  Every  Fresh  Load  Starts  at  Normal  (  1x  )  Speed
+      //   Ensure  Every  Fresh  Load  Starts  At  Normal  1x  Playback  Speed
       player.speed = 1;
       player.on('playing', () => {
         if (player.media && player.media.playbackRate > 0 && player.media.playbackRate < 0.5) {
@@ -1891,14 +2138,22 @@ function initAllPlayerEvents(plyrInstance) {
         }
       });
 
-      //   Fixed  Skip  Logic   :   Wait  For  moov  Metadata   (  readyState >= 1  )   &  Seek  Once
+      //   Safe  Initial  Skip  Logic  That  Preserves  Vod  Intro  Skip  While  Never  Breaking  Live  Streams
       if (!noSkip && !isDrmOrDash && player.provider !== 'youtube' && player.media) {
         let initialSkipDone = false;
         const applyInitialSkip = () => {
-          if (initialSkipDone || player.media.readyState < 1 || !isFinite(player.media.duration)) return;
+          if (initialSkipDone || player.media.readyState < 1) return;
+          const dur = player.media.duration;
+          const isHlsLiveNow = Boolean(
+            window.hls &&
+            window.hls.levels?.length &&
+            window.hls.levels[window.hls.currentLevel === -1 ? 0 : window.hls.currentLevel]?.details?.live
+          );
+          if (!Number.isFinite(dur) || dur <= skipSecondsFinal + 5 || isHlsLiveNow) return;
           initialSkipDone = true;
           if (player.media.currentTime < skipSecondsFinal) {
             player.media.currentTime = skipSecondsFinal;
+            if (window.DEBUG_MODE) console.log(`[  INITIAL  SKIP  ]   Applied  Intro  Skip  To   ${skipSecondsFinal}s`);
           }
         };
         if (player.media.readyState >= 1) {
@@ -2342,11 +2597,12 @@ if (isDrmOrDash && videoElement) {
               timeout: 8000
             }
           },
+          //   Adaptive  Shaka  Buffer  Caps  Preventing  Ram  Spikes  On  1gb  Devices
           streaming: {
             lowLatencyMode: false,
-            bufferingGoal: 25,
-            rebufferingGoal: 2,
-            bufferBehind: 30,
+            bufferingGoal: window.IS_LOW_RAM ? 12 : 25,
+            rebufferingGoal: window.IS_LOW_RAM ? 1.5 : 2,
+            bufferBehind: window.IS_LOW_RAM ? 10 : 25,
             safeSeekOffset: 5,
             gapDetectionThreshold: 0.5,
             retryParameters: {
@@ -2855,48 +3111,77 @@ else if (provider === "hls" && videoElement) {
       }
     }
 
-    const hls = new Hls({ 
+    //   Proxy  Safe  Playlist  Loader  Rewriting  Urls  Before  Xhr  Opens  So  Response  Type  Is  Never  Corrupted
+    class ProxySafePlaylistLoader extends SmartLivePlaylistLoader {
+      load(context, config, callbacks) {
+        if (
+          window._hlsProxyActive &&
+          context?.url &&
+          /^https?:\/\//i.test(context.url) &&
+          !context.url.startsWith(window.location.origin)
+        ) {
+          context.url = buildHlsProxyUrl(context.url, activeProxyReferer, true);
+        }
+        super.load(context, config, callbacks);
+      }
+    }
+
+    //   Proxy  Safe  Fragment  Loader  Preserving  Binary  Arraybuffer  Response  Type  On  All  Segments
+    class ProxySafeFragmentLoader extends Hls.DefaultConfig.loader {
+      load(context, config, callbacks) {
+        if (
+          window._hlsProxyActive &&
+          context?.url &&
+          /^https?:\/\//i.test(context.url) &&
+          !context.url.startsWith(window.location.origin)
+        ) {
+          context.url = buildHlsProxyUrl(context.url, activeProxyReferer, true);
+        }
+        super.load(context, config, callbacks);
+      }
+    }
+
+    //   Adaptive  Low  Ram  Hls  Configuration  With  Strict  Back  Buffer  Eviction  To  Prevent  Lag
+    const hls = new Hls({
       debug: false,
-      pLoader: SmartLivePlaylistLoader,          //   Auto  Syncs  Cached  Live  Playlists  And  Blocks  Rollbacks
-      maxBufferLength: 30,                       //   Max  Seconds  of  Video  To  Keep  in  Memory  Ahead  of  Playback
-      maxMaxBufferLength: 60,                    //   Absolute  Maximum  Limit  Even  if  RAM  is  Completely  Free
-      maxBufferSize: 50 * 1000 * 1000,           //   Maximum  Buffer  Size  in  Bytes   (  50 MB  )
-      liveSyncDurationCount: 4,                  //   4-Segment  Buffer  Cushion  For  Smooth  Live  Playback
+      pLoader: ProxySafePlaylistLoader,
+      fLoader: ProxySafeFragmentLoader,
+      maxBufferLength: window.IS_LOW_RAM ? 12 : 25,
+      maxMaxBufferLength: window.IS_LOW_RAM ? 20 : 45,
+      backBufferLength: window.IS_LOW_RAM ? 8 : 20,
+      maxBufferSize: window.IS_LOW_RAM ? 14 * 1000 * 1000 : 40 * 1000 * 1000,
+      liveSyncDurationCount: window.IS_LOW_RAM ? 3 : 4,
       liveMaxLatencyDurationCount: 10,
-      maxBufferHole: 1,
+      maxBufferHole: 0.8,
       nudgeOffset: 0.2,
       nudgeMaxRetry: 5,
       fragLoadingMaxRetry: 4,
       manifestLoadingMaxRetry: 4,
       levelLoadingMaxRetry: 4,
-      xhrSetup: function (xhr, url) { 
-        //   When  Proxy  Mode  is  Active  ,,   Route  Any  External  Sub - Manifests  &  Segments  Through  /api/proxy  Too
-        if (window._hlsProxyActive && /^https?:\/\//i.test(url) && !url.startsWith(window.location.origin)) {
-          url = buildHlsProxyUrl(url, activeProxyReferer, true);
-          xhr.open('GET', url, true);
-        }
-
+      xhrSetup: function (xhr, url) {
+        //   Attach  Optional  Custom  Auth  Headers  Without  Reopening  Xhr
         const headerKey = params.get("headerKey");
         const headerVal = params.get("headerVal");
-        
+
         if (headerKey && headerVal) {
           xhr.setRequestHeader(headerKey, decodeURIComponent(headerVal));
         } else if (url.includes('stream-proxy') || url.includes('heroku') || url.includes('/live')) {
-          xhr.setRequestHeader('auth-key', 'romeo123'); 
+          xhr.setRequestHeader('auth-key', 'romeo123');
         }
-        
-        //   Track  Network  Responses  Only  When  " &debug=1 "  is  Active
+
+        //   Track  Network  Status  Cleanly  When  Debug  Mode  is  Enabled
         if (window.DEBUG_MODE) {
           xhr.addEventListener('loadend', () => {
             if (xhr.status >= 400 || xhr.status === 0) {
-              console.error(`[  NETWORK  FAIL  ]   Status  :  ${xhr.status}   |   URL  :  ${url.substring(0, 90)}`);
+              console.error(`[  HLS  NETWORK  FAIL  ]   Status   :   ${xhr.status}   |   Url   :   ${url.substring(0, 90)}`);
             } else if (url.includes('.m3u8')) {
-              console.log(`[  MANIFEST  SUCCESS  ]   Status  :  ${xhr.status}   |   URL  :  ${url.substring(0, 90)}`);
+              console.log(`[  HLS  MANIFEST  OK  ]   Status   :   ${xhr.status}   |   Url   :   ${url.substring(0, 90)}`);
             }
           });
         }
       }
     });
+
     
     const originalMasterUrl = sourceUrl;
     let activeMasterBlobUrl = null;
@@ -3911,61 +4196,412 @@ else if (provider === "hls" && videoElement) {
     });
 
 
-//   Gesture Logic NOT Affected
+//   Unified  Safe  Time  &  Duration  Getters  Supporting  Mp4  Hls  Shaka  And  Youtube
+function getSafeCurrentTime() {
+  if (!window.player) return 0;
+  if (window.player.provider === 'youtube' && window.player.embed?.getCurrentTime) {
+    return Number(window.player.embed.getCurrentTime()) || 0;
+  }
+  return Number(window.player.media?.currentTime) || 0;
+}
+
+function getSafeDuration() {
+  if (!window.player) return Infinity;
+  if (window.player.provider === 'youtube' && window.player.embed?.getDuration) {
+    const d = Number(window.player.embed.getDuration());
+    return Number.isFinite(d) && d > 0 ? d : Infinity;
+  }
+  const d = Number(window.player.media?.duration);
+  return Number.isFinite(d) && d > 0 ? d : Infinity;
+}
+
+//   Stuck  Seek  Watchdog  State  For  Killing  Runaway  Mp4  Range  Sockets  And  Infinite  Spinners
+let _seekAccumDelta = 0;
+let _seekAnchorTime = null;
+let _seekCommitTimer = null;
+let _stuckSeekTimer = null;
+let _stuckRecoveryAttempt = 0;
+
+function clearStuckSeekWatchdog() {
+  if (_stuckSeekTimer) {
+    clearTimeout(_stuckSeekTimer);
+    _stuckSeekTimer = null;
+  }
+  _stuckRecoveryAttempt = 0;
+}
+
+//   Monitor  Committed  Seek  And  Auto  Recover  if  Decoder  Deadlocks  Or  Burns  Data  On  Spinner
+function armStuckSeekWatchdog(targetSec, wasPlaying) {
+  clearStuckSeekWatchdog();
+  const media = window.player?.media;
+  if (!media || window.player?.provider === 'youtube') return;
+
+  const onHealthyAdvance = () => {
+    clearStuckSeekWatchdog();
+    media.removeEventListener('seeked', onHealthyAdvance);
+    media.removeEventListener('playing', onHealthyAdvance);
+  };
+  media.addEventListener('seeked', onHealthyAdvance, { once: true });
+  media.addEventListener('playing', onHealthyAdvance, { once: true });
+
+  const runRecoveryCheck = () => {
+    if (!media || media.paused && !wasPlaying) { clearStuckSeekWatchdog(); return; }
+    const stillStuck = media.seeking || media.readyState < 3;
+    if (!stillStuck) { clearStuckSeekWatchdog(); return; }
+
+    _stuckRecoveryAttempt++;
+
+    //   Stage  One  Recovery  For  Hls  Js   :   Abort  Stalled  Fragment  Requests  &  Restart  at  Target
+    if (window.hls && !window._triedNativeHlsFallback) {
+      if (window.DEBUG_MODE) console.warn(`[  SEEK  RECOVERY  ]   Hls  Stuck  At  ${formatTime(targetSec)}   ->   Aborting  Old  Requests  &  Reloading  Edge`);
+      try {
+        window.hls.stopLoad();
+        media.currentTime = targetSec + 0.15;
+        window.hls.startLoad(targetSec + 0.15);
+        if (wasPlaying) media.play().catch(() => {});
+      } catch (e) {
+        console.error(`[  SEEK  RECOVERY  ERROR  ]   Hls  Restart  Failed   :   ${e?.message || e}`);
+      }
+      if (_stuckRecoveryAttempt < 2) _stuckSeekTimer = setTimeout(runRecoveryCheck, 5500);
+      return;
+    }
+
+    //   Stage  One  Recovery  For  Mp4  Or  Native  Hls  :  Micro  Nudge  To  Next  Keyframe
+    if (_stuckRecoveryAttempt === 1) {
+      const nudgePos = Math.min(getSafeDuration(), targetSec + 0.25);
+      if (window.DEBUG_MODE) console.warn(`[  SEEK  RECOVERY  ]   Stage  1  Stuck  Seek  Detected   ->   Nudging  Keyframe  To   ${formatTime(nudgePos)}`);
+      showToast('Recovering  Stream  Seek   🕊️  .......');
+      try {
+        media.currentTime = nudgePos;
+        if (wasPlaying) media.play().catch(() => {});
+      } catch {}
+      _stuckSeekTimer = setTimeout(runRecoveryCheck, 5000);
+      return;
+    }
+
+    //   Stage  Two  Recovery  For  Deadlocked  Mp4  Range  Sockets  Burning  Data  :  Hard  Socket  Reset  At  Exact  Target
+    if (_stuckRecoveryAttempt === 2 && !window.shakaPlayer) {
+      const activeSrc = media.currentSrc || media.src || rawVideoUrl;
+      if (activeSrc && /^https?:\/\//i.test(activeSrc)) {
+        console.warn(`[  SEEK  RECOVERY  ]  Stage  2  Mp4  Socket  Deadlock  Detected   ->   Resetting  Connection  at   ${formatTime(targetSec)}`);
+        showToast('Reconnecting  Stream  Cleanly   🕊️  .......');
+        try {
+          media.pause();
+          media.removeAttribute('src');
+          media.load();
+          media.src = activeSrc;
+          media.addEventListener('loadedmetadata', () => {
+            try {
+              media.currentTime = Math.min(getSafeDuration(), targetSec);
+              if (wasPlaying) media.play().catch(() => {});
+              if (window.DEBUG_MODE) console.log(`[  SEEK  RECOVERY  ]   Clean  Mp4  Reconnect  Resumed  at   ${formatTime(targetSec)}`);
+            } catch {}
+          }, { once: true });
+        } catch (e) {
+          console.error(`[  SEEK  RECOVERY  ERROR  ]   Mp4  Socket  Reset  Failed   :   ${e?.message || e}`);
+        }
+      }
+    }
+    clearStuckSeekWatchdog();
+  };
+
+  _stuckSeekTimer = setTimeout(runRecoveryCheck, 5500);
+}
+
+//   Commit  One  Clean  Seek  Request  After  Rapid  Multi  Taps  Or  Drag  Gestures  Finish
+function commitAbsoluteSeek(targetSec) {
+  if (!window.player) return;
+  const wasPlaying = !window.player.paused;
+
+  if (window.shakaPlayer && window.shakaPlayer.isLive()) {
+    const range = window.shakaPlayer.seekRange();
+    if (range && range.end > range.start) {
+      const clampedLive = Math.max(range.start + 1, Math.min(range.end - 1, targetSec));
+      window.player.media.currentTime = clampedLive;
+      if (window.DEBUG_MODE) console.log(`[  SEEK  ENGINE  ]   Shaka  Live  Seek   ->   ${formatTime(clampedLive)}`);
+      return;
+    }
+  }
+
+  const dur = getSafeDuration();
+  const clamped = Math.max(0, Math.min(dur, targetSec));
+
+  if (window.player.provider === 'youtube' && window.player.embed?.seekTo) {
+    window.player.embed.seekTo(clamped, true);
+    if (window.DEBUG_MODE) console.log(`[  SEEK  ENGINE  ]   Youtube  Seek   ->   ${formatTime(clamped)}`);
+    return;
+  }
+
+  if (window.player.media) {
+    window.player.media.currentTime = clamped;
+    armStuckSeekWatchdog(clamped, wasPlaying);
+    if (window.DEBUG_MODE) console.log(`[  SEEK  ENGINE  ]   Committed  Single  Seek   ->   ${formatTime(clamped)}`);
+  }
+}
+
+//   Debounced  Multi  Tap  Seek  Accumulator  Preventing  Overlapping  Mp4  Range  Requests
+function seekBy(seconds) {
+  if (!window.player || !Number.isFinite(seconds)) return;
+  if (_seekAnchorTime === null) _seekAnchorTime = getSafeCurrentTime();
+  _seekAccumDelta += seconds;
+
+  const previewTarget = Math.max(0, Math.min(getSafeDuration(), _seekAnchorTime + _seekAccumDelta));
+  const roundedDelta = Math.round(_seekAccumDelta);
+  const signPrefix = roundedDelta >= 0 ? `⏩  +${roundedDelta}s` : `⏪  ${roundedDelta}s`;
+
+  //   Microtask  Ensures  Accumulated  Toast  Wins  Over  Single  Tap  Button  Toasts
+  queueMicrotask(() => showToast(`${signPrefix}  ( ${formatTime(previewTarget)} )`));
+
+  clearTimeout(_seekCommitTimer);
+  _seekCommitTimer = setTimeout(() => {
+    const finalTarget = Math.max(0, Math.min(getSafeDuration(), _seekAnchorTime + _seekAccumDelta));
+    _seekAnchorTime = null;
+    _seekAccumDelta = 0;
+    commitAbsoluteSeek(finalTarget);
+  }, 350);
+}
+
+//   Fixed  Touch  Gesture  Controller  With  Preview  Only  Dragging  &  Single  Commit  On  Release
 function initGestures(type) {
   setupGestureZone('gestureLeft', -10);
   setupGestureZone('gestureRight', 10);
+
   function setupGestureZone(zoneId, seekAmountDefault) {
     const zone = document.getElementById(zoneId);
+    if (!zone || zone._gesturesBound) return;
+    zone._gesturesBound = true;
+
     let lastTap = 0, isHolding = false, holdTimeout = null, startX = 0;
-    let gestureStartTime = 0;
-    zone.addEventListener('touchstart', function(e) {
+    let gestureStartTime = 0, pendingDragTarget = null;
+
+    zone.addEventListener('touchstart', function (e) {
+      if (!e.touches || !e.touches.length) return;
       startX = e.touches[0].clientX;
-      gestureStartTime = player.media.currentTime;
+      gestureStartTime = getSafeCurrentTime();
+      pendingDragTarget = null;
       isHolding = false;
-      holdTimeout = setTimeout(() => isHolding = true, 1500);
-    }, { passive: false });
-    zone.addEventListener('touchmove', function(e) {
-      if (isHolding) {
-        let dx = e.touches[0].clientX - startX;
-        let seekAmount = dx / 10;
-        seekBy(seekAmount);
-        let targetTime = gestureStartTime + seekAmount;
-        let formattedTime = formatTime(targetTime);
-        showToast(seekAmount > 0 ? `>> ${formattedTime}` : `<< ${formattedTime}`);
+      holdTimeout = setTimeout(() => {
+        isHolding = true;
         vibrate();
-        e.preventDefault();
-      }
+        showToast(`↔️   Drag  To  Seek   ( ${formatTime(gestureStartTime)} )`);
+      }, 650);
+    }, { passive: true });
+
+    zone.addEventListener('touchmove', function (e) {
+      if (!isHolding || !e.touches || !e.touches.length) return;
+      const dx = e.touches[0].clientX - startX;
+      const deltaSec = Math.round(dx / 4);
+      pendingDragTarget = Math.max(0, Math.min(getSafeDuration(), gestureStartTime + deltaSec));
+      const signText = deltaSec >= 0 ? `⏩ +${deltaSec}s` : `⏪ ${deltaSec}s`;
+      showToast(`${signText}  →  ${formatTime(pendingDragTarget)}`);
+      e.preventDefault();
     }, { passive: false });
-    zone.addEventListener('touchend', function(e) {
+
+    zone.addEventListener('touchend', function () {
       clearTimeout(holdTimeout);
-      const now = Date.now();
-      if (!isHolding && now - lastTap < 300) {
-        seekBy(seekAmountDefault);
-        showToast(seekAmountDefault < 0 ? '⏪ -10s' : '⏩ +10s');
+      if (isHolding && pendingDragTarget !== null) {
+        commitAbsoluteSeek(pendingDragTarget);
         vibrate();
+      } else if (!isHolding) {
+        const now = Date.now();
+        if (now - lastTap < 300) {
+          seekBy(seekAmountDefault);
+          vibrate();
+        }
+        lastTap = now;
       }
-      lastTap = now;
       isHolding = false;
+      pendingDragTarget = null;
     });
-    zone.addEventListener('dblclick', e => {
+
+    zone.addEventListener('dblclick', (e) => {
       e.preventDefault();
       e.stopPropagation();
     });
   }
 }
 
+//   Manual  &  Automatic  Picture  in  Picture  Controller  For  Desktop  &  Mobile  Browsers
+function initPictureInPicture(plyrInstance) {
+  const video = plyrInstance?.media;
+  const controls = document.querySelector('.plyr__controls');
+  if (!video || video.tagName !== 'VIDEO' || !controls) return;
+  if (document.getElementById('customPipBtn')) return;
 
-function seekBy(seconds) {
-  const c = player.media?.currentTime || 0;
-  if (window.shakaPlayer && window.shakaPlayer.isLive()) {
-    const range = window.shakaPlayer.seekRange();
-    if (range && range.end > range.start) {
-      player.media.currentTime = Math.max(range.start + 1, Math.min(range.end - 1, c + seconds));
-      return;
+  const supportsStandardPiP = Boolean(document.pictureInPictureEnabled && typeof video.requestPictureInPicture === 'function');
+  const supportsWebkitPiP = typeof video.webkitSetPresentationMode === 'function';
+
+  if (!supportsStandardPiP && !supportsWebkitPiP) {
+    if (window.DEBUG_MODE) console.warn('[  PIP  ENGINE  ]   Picture  in  Picture  Not  Supported  On  This  Browser');
+    return;
+  }
+
+  video.disablePictureInPicture = false;
+
+  async function togglePiP() {
+    try {
+      if (supportsStandardPiP) {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else {
+          await video.requestPictureInPicture();
+        }
+      } else if (supportsWebkitPiP) {
+        const nextMode = video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture';
+        video.webkitSetPresentationMode(nextMode);
+      }
+    } catch (err) {
+      console.warn(`[  PIP  ENGINE  WARN  ]   Toggle  Failed   :   ${err?.message || err}`);
+      showToast('Play  Video  First  For  PiP');
     }
   }
-  player.media.currentTime = Math.max(0, Math.min(player.media.duration || Infinity, c + seconds));
+
+  //   Inject  Manual  Pip  Button  Right  Before  Fullscreen  Control
+  const pipBtn = document.createElement('button');
+  pipBtn.id = 'customPipBtn';
+  pipBtn.type = 'button';
+  pipBtn.className = 'plyr__control';
+  pipBtn.title = 'Picture-in-Picture';
+  pipBtn.setAttribute('aria-label', 'Picture-in-Picture');
+  pipBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>`;
+  pipBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    vibrate();
+    togglePiP();
+  });
+
+  const fsBtn = controls.querySelector('[data-plyr="fullscreen"]');
+  if (fsBtn) fsBtn.insertAdjacentElement('beforebegin', pipBtn);
+  else controls.appendChild(pipBtn);
+
+  //   Track  Pip  Enter  And  Leave  States  For  Smooth  Lite  Mode  And  Session  Accuracy
+  video.addEventListener('enterpictureinpicture', () => {
+    window._inPiP = true;
+    window.syncLiteMode();
+    if (window.DEBUG_MODE) console.log('[  PIP  ENGINE  ]   Entered  Picture in  Picture  Mode');
+    showToast('Picture  in  Picture  Active');
+  });
+  video.addEventListener('leavepictureinpicture', () => {
+    window._inPiP = false;
+    window.syncLiteMode();
+    if (window.DEBUG_MODE) console.log('[  PIP  ENGINE  ]   Exited  Picture  in  Picture  Mode');
+  });
+
+  if (window.DEBUG_MODE) console.log('[  PIP  ENGINE  ]   Manual  &  Auto  Pip  Initialized  Cleanly');
+}
+
+//   Auto  Background  Audio  &  Automatic  Pip  Via  Media  Session  Api  And  Visibility  Guard
+function initBackgroundAudioAndMediaSession(plyrInstance) {
+  const video = plyrInstance?.media;
+  if (!video || video.tagName !== 'VIDEO' || video._bgAudioBound) return;
+  video._bgAudioBound = true;
+
+  let userIntendsPlaying = false;
+  let lastVisibilityHiddenAt = 0;
+
+  //   Track  Intentional  User  Playback  State  So  Browser  Auto  Pauses  On  Tab  Switch  Can  Resume
+  video.addEventListener('play', () => {
+    userIntendsPlaying = true;
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.playbackState = 'playing'; } catch {}
+    }
+  });
+
+  video.addEventListener('pause', () => {
+    const hiddenRecently = document.hidden || (Date.now() - lastVisibilityHiddenAt) < 1200;
+    if (hiddenRecently && userIntendsPlaying && !video.ended) {
+      if (window.DEBUG_MODE) console.log('[  BG  AUDIO  ]   Browser  Paused  On  Tab  Hide   ->   Resuming  Background  Audio');
+      setTimeout(() => {
+        if (userIntendsPlaying && video.paused && !video.ended) {
+          video.play().catch((err) => {
+            if (window.DEBUG_MODE) console.warn(`[  BG  AUDIO  WARN  ]   Background  Resume  Blocked   :   ${err?.message || err}`);
+          });
+        }
+      }, 120);
+      return;
+    }
+    userIntendsPlaying = false;
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.playbackState = 'paused'; } catch {}
+    }
+  });
+
+  video.addEventListener('ended', () => { userIntendsPlaying = false; });
+
+  //   Attempt  Auto  Pip  Or  Keep  Background  Audio  Alive  When  Switching  Tabs  Or  Locking  Screen
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      lastVisibilityHiddenAt = Date.now();
+      if (userIntendsPlaying && !video.paused && !video.ended) {
+        if (window.DEBUG_MODE) console.log('[  BG  AUDIO  ]   Tab  Hidden  While  Playing   ->   Keeping  Audio  Session  Active');
+      }
+    }
+  });
+
+  //   Register  Full  Lock  Screen  Controls  &  Browser  Native  Automatic  Pip  Action  Handler
+  if ('mediaSession' in navigator) {
+    try {
+      const displayTitle = document.getElementById('videoTitle')?.textContent?.trim() || 'Video  Stream';
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: displayTitle,
+        artist: 'itz  Aarav',
+        album: 'Study  Player'
+      });
+
+      navigator.mediaSession.setActionHandler('play', () => {
+        userIntendsPlaying = true;
+        video.play().catch(() => {});
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        userIntendsPlaying = false;
+        video.pause();
+      });
+      navigator.mediaSession.setActionHandler('seekbackward', () => seekBy(-10));
+      navigator.mediaSession.setActionHandler('seekforward', () => seekBy(10));
+      navigator.mediaSession.setActionHandler('seekto', (details) => {
+        if (details && Number.isFinite(details.seekTime)) {
+          commitAbsoluteSeek(details.seekTime);
+        }
+      });
+
+      //   Sync  Media  Session  Timeline  So  Auto  Pip  Window  Displays  Accurate  Scrub  Bar
+      const syncMediaSessionPosition = () => {
+        if (typeof navigator.mediaSession.setPositionState !== 'function') return;
+        const dur = video.duration;
+        if (!Number.isFinite(dur) || dur <= 0) return;
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: dur,
+            playbackRate: video.playbackRate || 1,
+            position: Math.max(0, Math.min(dur, video.currentTime || 0))
+          });
+        } catch {}
+      };
+      video.addEventListener('loadedmetadata', syncMediaSessionPosition);
+      video.addEventListener('seeked', syncMediaSessionPosition);
+      video.addEventListener('ratechange', syncMediaSessionPosition);
+
+      //   Official  Chrome  &  Edge  Automatic  Picture  in  Picture  For  Both  Normal  &  Fullscreen  Modes
+      navigator.mediaSession.setActionHandler('enterpictureinpicture', async (details) => {
+        if (video.paused || document.pictureInPictureElement || typeof video.requestPictureInPicture !== 'function') return;
+        try {
+          if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+            await document.exitFullscreen().catch(() => {});
+          }
+          await video.requestPictureInPicture();
+          if (window.DEBUG_MODE) {
+            console.log(`[  AUTO  PIP  ]   Entered  Auto  Pip  Cleanly   |   Reason   :   ${details?.reason || 'Tab  Switch'}`);
+          }
+        } catch (err) {
+          if (window.DEBUG_MODE) console.warn(`[  AUTO  PIP  WARN  ]   Browser  Blocked  Auto  Pip   :   ${err?.message || err}`);
+        }
+      });
+
+      if (window.DEBUG_MODE) console.log('[  BG  AUDIO  ]   Media  Session  &  Auto  Pip  Handlers  Registered');
+    } catch (err) {
+      if (window.DEBUG_MODE) console.warn(`[  BG  AUDIO  WARN  ]   Media  Session  Init  Error   :   ${err?.message || err}`);
+    }
+  }
 }
 
 window._isUserScrubbing = false;
@@ -4542,14 +5178,15 @@ function injectInlineVolumeSlider() {
   volContainer.appendChild(volumeSlider);
   muteBtn.insertAdjacentElement('afterend', volContainer);
 
-  //   Show  Slider  When  Mute / Volume  Button  is  Clicked  ,,   Set  Volume  To  100 %
+  //   Intercept  Mute  Button  Cleanly  Without  Fighting  Plyr  Or  Blasting  Volume  To  100  Percent
   muteBtn.addEventListener('click', (e) => {
     e.preventDefault();
+    e.stopImmediatePropagation();
 
     const isOpen = volContainer.style.display === 'flex' && volContainer.classList.contains('menu-show');
 
     if (isOpen) {
-      //   ✅  If  Open  ,,   Hide  Instantly  &  Clear  Timer
+      //   Hide  Slider  Instantly  And  Clear  Pending  Auto  Hide  Timer
       instantHideMenu(volContainer);
       muteBtn.style.background = '';
       if (volumeAutoHideTimeout) {
@@ -4557,14 +5194,15 @@ function injectInlineVolumeSlider() {
         volumeAutoHideTimeout = null;
       }
     } else {
-      //   ✅  Show  Volume  Slider
+      //   Preserve  User  Volume  Unless  Currently  Muted  Or  Zero
       closeAllMenus('inlineVolumeSlider');
+      const safeVol = (player.muted || player.volume <= 0.01) ? 1 : player.volume;
       player.muted = false;
-      player.volume = 1;
-      volumeSlider.value = 1;
+      player.volume = safeVol;
+      volumeSlider.value = safeVol;
       volContainer.style.display = 'flex';
       setTimeout(() => volContainer.classList.add('menu-show'), 10);
-      muteBtn.style.background = '#14b9ff';       //   😍  <==  Apply Your Desired Background Color Here
+      muteBtn.style.background = '#14b9ff';       //   😍  <==   Apply  Your  Desired  Background  Color  Here
 
       //   ✅  Clear Any Existing Timer Before Setting New One
       if (volumeAutoHideTimeout) clearTimeout(volumeAutoHideTimeout);
@@ -4645,18 +5283,25 @@ function setSessionDotState(state) {
   else sessionStatusDot.classList.add("bg-red-600");         //   Paused / Ended
 }
 
-//   Start  Counting  Watch  Time
+
+//   Accurate  Session  Watch  Timer  That  Stops  On  Pause  And  Never  Jumps  After  Tab  Sleep
 function startSessionTimer() {
   if (sessionTimer) return;
   lastTick = Date.now();
   sessionTimer = setInterval(() => {
-    if (window._isThemeTransitioning || document.hidden) return;
     const now = Date.now();
-    //   Guard  Against  Negative  Diffs
-    const delta = Math.max(0, now - lastTick);
+    //   Keep  Last  Tick  Synced  When  Paused  Ended  Or  Buffering  So  No  Time  Jump  Occurs
+    if (!window.player || window.player.paused || window.player.ended || isBufferingOrSeeking) {
+      lastTick = now;
+      return;
+    }
+    //   Cap  Single  Tick  Delta  To  Prevent  Tab  Sleep  Spikes  While  Allowing  Background  Audio  And  Pip
+    const delta = Math.max(0, Math.min(1500, now - lastTick));
     watchedMilliseconds += delta;
     lastTick = now;
-    sessionCurrentTime.textContent = formatSessionTime(watchedMilliseconds);
+    if (!window._isThemeTransitioning && (!document.hidden || window._inPiP)) {
+      sessionCurrentTime.textContent = formatSessionTime(watchedMilliseconds);
+    }
   }, 100);
 }
 
@@ -4820,10 +5465,24 @@ window.startSessionTracking = function() {
   }
 
 
-  //   Helper  :  Separate  Spans  For  Percent  Number  &  Label  Text
+  //   Zero  Thrash  Percent  Updater  Mutating  Text  Nodes  Only  When  Values  Actually  Change
   function setPercentText(el, num, label) {
-    el.innerHTML = `<span class="pct-num">${num} %</span>   <span class="pct-label">${label}</span>`;
+    const nextNum = `${num} %`;
+    if (el._lastNum === nextNum && el._lastLabel === label) return;
+    el._lastNum = nextNum;
+    el._lastLabel = label;
+
+    let numSpan = el.querySelector('.pct-num');
+    let labelSpan = el.querySelector('.pct-label');
+    if (!numSpan || !labelSpan) {
+      el.innerHTML = `<span class="pct-num"></span>   <span class="pct-label"></span>`;
+      numSpan = el.querySelector('.pct-num');
+      labelSpan = el.querySelector('.pct-label');
+    }
+    numSpan.textContent = nextNum;
+    labelSpan.textContent = label;
   }
+
 
   //   Initial  UI   (  Before  Playback  Starts  or  At  0:00  )
   function setInitialUI() {
@@ -5335,66 +5994,53 @@ function createWaveCircle(
   outerRing.setAttribute("stroke-width", 2);
   svg.appendChild(outerRing);
 
-  //   ======   Water  Group   (  Clipped  )   ======
-  const g = document.createElementNS(svgNS, "g");
-  g.setAttribute("clip-path", `url(#${clip.id})`);
-
-  const wave1 = document.createElementNS(svgNS, "path");
-  wave1.setAttribute("fill", `url(#${grad.id})`);
-  wave1.setAttribute("fill-opacity", "0.6");
-
-  const wave2 = document.createElementNS(svgNS, "path");
-  wave2.setAttribute("fill", `url(#${grad.id})`);
-  wave2.setAttribute("fill-opacity", "0.5");
-
-  g.appendChild(wave1);
-  g.appendChild(wave2);
-  svg.appendChild(g);
-  container.appendChild(svg);
-
-  //   ======   Animation  State   ======
-  let targetProgress = 0;       //   Set  By  .update(progress)
-  let smoothProgress = 0;       //   Lerped  Value  For  Smooth  Rise
-  let phase1 = 0, phase2 = 0;
-
-  //   Wave  Generator  Function
-  function buildWave(width, amp, freq, phase, levelY) {
-    const step = 1;             //   Smaller  =  Smoother  ,,   Bigger  =  Faster Performance
-    let d = `M0 ${SIZE} `;
-    for (let x = 0; x <= width; x += step) {
-      const y = Math.sin((x / width) * freq * Math.PI * 2 + phase) * amp + levelY;
-      d += `L${x},${y} `;
+  //   Precompute  Seamless  Periodic  Sine  Wave  Path  Once  At  Boot  For  Zero  Cpu  Gpu  Animation
+  function buildSeamlessWavePath(totalWidth, wavelength, amp, yOffset) {
+    const step = 2;
+    let d = `M0 ${SIZE + 20} `;
+    for (let x = 0; x <= totalWidth; x += step) {
+      const y = Math.sin((x / wavelength) * Math.PI * 2) * amp + yOffset;
+      d += `L${x},${y.toFixed(2)} `;
     }
-    d += `L${width} ${SIZE} Z`;
+    d += `L${totalWidth} ${SIZE + 20} Z`;
     return d;
   }
 
-  //   ======   Animation  Loop   (  Capped  At  ~25fps  To  Keep  Video  Playback  Butter - Smooth  )   ======
-  let lastWaveTick = 0;
-  function animate(now) {
-    if (!window._isThemeTransitioning && !document.hidden && (now - lastWaveTick) >= 40) {
-      lastWaveTick = now;
-      //   Smoothly  Interpolate  Water  Level
-      smoothProgress += (targetProgress - smoothProgress) * 0.08;
-      const levelY = SIZE - smoothProgress * SIZE;
+  //   Clipped  Water  Container  With  Gpu  Level  Group  And  Two  Independent  Flowing  Wave  Layers
+  const g = document.createElementNS(svgNS, "g");
+  g.setAttribute("clip-path", `url(#${clip.id})`);
 
-      //   Advance  Wave  Phases
-      phase1 -= 0.08;
-      phase2 -= 0.11;
+  const levelGroup = document.createElementNS(svgNS, "g");
+  levelGroup.setAttribute("class", "gpu-wave-level");
+  levelGroup.style.transform = `translate3d(0, ${SIZE}px, 0)`;
 
-      //   Update  Wave  Paths
-      wave1.setAttribute("d", buildWave(SIZE, 3, 2, phase1, levelY));
-      wave2.setAttribute("d", buildWave(SIZE, 2, 1.5, phase2, levelY + 2));
-    }
+  const wave1 = document.createElementNS(svgNS, "path");
+  wave1.setAttribute("class", "gpu-wave-1");
+  wave1.setAttribute("fill", `url(#${grad.id})`);
+  wave1.setAttribute("fill-opacity", "0.6");
+  wave1.setAttribute("d", buildSeamlessWavePath(120, 30, 3, 0));
 
-    requestAnimationFrame(animate);
-  }
-  requestAnimationFrame(animate);
+  const wave2 = document.createElementNS(svgNS, "path");
+  wave2.setAttribute("class", "gpu-wave-2");
+  wave2.setAttribute("fill", `url(#${grad.id})`);
+  wave2.setAttribute("fill-opacity", "0.5");
+  wave2.setAttribute("d", buildSeamlessWavePath(120, 40, 2, 2));
 
-  //   ======   Public  API   ======
+  levelGroup.appendChild(wave1);
+  levelGroup.appendChild(wave2);
+  g.appendChild(levelGroup);
+  svg.appendChild(g);
+  container.appendChild(svg);
+
+  //   Public  Api  Updates  Vertical  Water  Height  Only  When  Progress  Changes  While  Gpu  Keeps  Flowing
+  let lastProgress = -1;
   return {
     update(progress) {
-      targetProgress = Math.max(0, Math.min(1, Number(progress) || 0));
+      const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
+      if (Math.abs(clamped - lastProgress) < 0.002) return;
+      lastProgress = clamped;
+      const levelY = (SIZE - clamped * SIZE).toFixed(2);
+      levelGroup.style.transform = `translate3d(0, ${levelY}px, 0)`;
     }
   };
 }
@@ -5588,12 +6234,16 @@ window.remainingWave = createWaveCircle("remainingWave", "#6faeff", "#1d5ee9", "
     const found = parseManifestVariants(text, rawVideoUrl);
     if (found.length) {
       renderButtons(found);
-      if (window.DEBUG_MODE) console.log(`[  QUALITY  BAR  ]   Added   ${found.length}   Quality  Buttons  Below  Player  .`);
+      if (window.DEBUG_MODE) console.log(`[  QUALITY  BAR  ]   Added   ${found.length}   Quality  Buttons  Below  Player`);
     }
   };
 })();
 
-  
+//   Expose  Theme  Toggle  Globally  For  Inline  Header  Button  Onclick  Handler
+window.toggleDarkMode = toggleDarkMode;
+
+//   End  Of  Ultra  Lightweight  On  Demand  Async  Player  Bootstrap
+})();
 </script>
 </body>
 </html>
