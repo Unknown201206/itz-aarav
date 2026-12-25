@@ -142,9 +142,83 @@
       user-select: none;  */
 
 
-    /*   👇🏻  YOUTUBE UI FIX  :  Places an Invisible Shield Over The YouTube iframe To Prevent Taps From Triggering Native Suggestions   */
+    /*   Default  Invisible  Shield  Blocking  Accidental  Taps  On  Youtube  Iframe   */
     .plyr__video-wrapper iframe {
       pointer-events: none !important;
+    }
+
+    /*   Temporary  Unlocked  State  Exposing  Youtube  Native  Settings  Gear  &  Quality  Menu   */
+    .plyr.yt-quality-unlocked .plyr__video-wrapper iframe {
+      pointer-events: auto !important;
+    }
+    .plyr.yt-quality-unlocked .plyr__video-embed__container {
+      padding-bottom: 0 !important;
+      transform: none !important;
+      height: 100% !important;
+    }
+    .plyr.yt-quality-unlocked .plyr__controls,
+    .plyr.yt-quality-unlocked .plyr__control--overlaid {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    #playerWrapper.yt-quality-unlocked #gestureLeft,
+    #playerWrapper.yt-quality-unlocked #gestureRight {
+      pointer-events: none !important;
+    }
+
+    /*   Compact  HD  Toggle  Button  Inside  Plyr  Control  Bar  For  Youtube  Only   */
+    #ytQualityBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      background: rgba(30, 30, 30, 0.55);
+      border-radius: 4px;
+      padding: 0 7px !important;
+      height: 31px;
+      min-width: 34px;
+    }
+    #ytQualityBtn:hover {
+      background: #14b9ff;
+    }
+
+    /*   Floating  Top  Countdown  Pill  Inside  Plyr  So  it  Works  in  Normal  &  Fullscreen   */
+    #ytUnlockBanner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10500;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+      user-select: none;
+    }
+    #ytUnlockBanner.show {
+      display: inline-flex;
+    }
+    #ytUnlockBanner button {
+      background: linear-gradient(90deg, #6d28d9, #2563eb);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
     }
 
 
@@ -1991,8 +2065,8 @@ const plyrConfig = {
     options: [0.75, 1, 1.15, 1.25, 1.45, 1.6, 1.75, 2]
   },
 
-  //   👇🏻  YOUTUBE  UI  FIX  :  Forcing  Plyr  To  Enforce  The  Zero - Controls  Policy
-  youtube: { modestbranding: 1, rel: 0, noCookie: true, controls: 0, iv_load_policy: 3, showinfo: 0 }
+  //   Enable  Youtube  Native  Controls  Under  Plyr  Crop  Shield  &  Hide  Duplicate  Fullscreen  Button
+  youtube: { modestbranding: 1, rel: 0, noCookie: true, controls: 1, fs: 0, iv_load_policy: 3, showinfo: 0 }
 };
 
 //   We  Wrap  All  Event  Listeners  in  a  Function  So  They  Wait  For  Dynamic  Qualities  To  Load
@@ -2163,9 +2237,9 @@ function initAllPlayerEvents(plyrInstance) {
         }
       }
       
-      //   Original  YouTube  Quality  Hack
-      if (player.provider === 'youtube' && player.embed?.setPlaybackQuality) {
-        player.embed.setPlaybackQuality('hd1440');
+      //   Mount  Youtube  Native  Quality  Toggle  Button  Replacing  Deprecated  Api  Quality  Hack
+      if (player.provider === 'youtube') {
+        injectYoutubeQualityToggle(player);
       }
     } catch (err) {
       console.warn("Player  Ready  Init  Error", err);
@@ -5226,7 +5300,7 @@ function injectInlineVolumeSlider() {
     volumeSlider.value = player.volume;
   });
 
-  //   Hide Slider On Outside Click
+  //   Hide  Slider  On  Outside  Click
   document.addEventListener('click', function(ev){
     if (!volContainer.contains(ev.target) &&
         ev.target !== muteBtn
@@ -5240,6 +5314,122 @@ function injectInlineVolumeSlider() {
     }
   });
 }
+
+
+//   Youtube  Native  Quality  Toggle  Controller  With  Auto  Re - Lock  Shield  &  Debug  Logs
+function injectYoutubeQualityToggle(plyrInstance) {
+  try {
+    if (!plyrInstance || plyrInstance.provider !== 'youtube') return;
+
+    const plyrRoot = document.querySelector('.plyr');
+    const controls = document.querySelector('.plyr__controls');
+    const playerWrap = document.getElementById('playerWrapper');
+    if (!plyrRoot || !controls || !playerWrap) {
+      if (window.DEBUG_MODE) console.warn('[  YT  QUALITY  WARN  ]   Required  Player  Containers  Not  Found');
+      return;
+    }
+    if (document.getElementById('ytQualityBtn')) return;
+
+    //   Change  This  Number  If  You  Want  A  Shorter  Or  Longer  Unlock  Window
+    const YT_UNLOCK_SECONDS = 15;
+    let countdownTimer = null;
+    let secondsLeft = 0;
+
+    //   Create  Floating  Top  Banner  Inside  Plyr  Root  So  It  Stays  Visible  In  Fullscreen
+    let banner = document.getElementById('ytUnlockBanner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'ytUnlockBanner';
+      banner.innerHTML = `<span id="ytUnlockLabel">⚙️  Tap  YT  Gear  •  ${YT_UNLOCK_SECONDS}s</span><button type="button" id="ytLockNowBtn">Lock</button>`;
+      plyrRoot.appendChild(banner);
+    }
+
+    const labelEl = banner.querySelector('#ytUnlockLabel');
+    const lockNowBtn = banner.querySelector('#ytLockNowBtn');
+
+    //   Restore  Invisible  Shield  Crop  &  Custom  Plyr  Controls  Immediately
+    function lockYoutubeShield(reason = 'Timer  Ended') {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      secondsLeft = 0;
+      plyrRoot.classList.remove('yt-quality-unlocked');
+      playerWrap.classList.remove('yt-quality-unlocked');
+      banner.classList.remove('show');
+      if (window.DEBUG_MODE) {
+        console.log(`[  YT  QUALITY  ]   Re - Locked  Youtube  Shield   |   Reason   :   ${reason}`);
+      }
+    }
+
+    //   Temporarily  Expose  Youtube  Native  Bar  So  User  Can  Tap  Gear  &  Pick  Any  Resolution
+    function unlockYoutubeForQuality() {
+      if (typeof closeAllMenus === 'function') closeAllMenus('yt-quality');
+      if (countdownTimer) clearInterval(countdownTimer);
+
+      secondsLeft = YT_UNLOCK_SECONDS;
+      plyrRoot.classList.add('yt-quality-unlocked');
+      playerWrap.classList.add('yt-quality-unlocked');
+      if (labelEl) labelEl.textContent = `⚙️  Tap  YT  Gear  •  ${secondsLeft}s`;
+      banner.classList.add('show');
+
+      if (window.DEBUG_MODE) {
+        console.log(`[  YT  QUALITY  ]   Unlocked  Youtube  Native  Controls  For  ${YT_UNLOCK_SECONDS}s`);
+      }
+      showToast('Tap  YouTube   ⚙️   Gear  To  Pick  Quality');
+
+      countdownTimer = setInterval(() => {
+        secondsLeft--;
+        if (secondsLeft <= 0) {
+          lockYoutubeShield('Auto  Timeout');
+          showToast('Player  Shield  Locked');
+          return;
+        }
+        if (labelEl) labelEl.textContent = `⚙️  Tap  YT  Gear  •  ${secondsLeft}s`;
+      }, 1000);
+    }
+
+    //   Bind  Manual  Early  Lock  Button  Inside  Floating  Pill
+    if (lockNowBtn) {
+      lockNowBtn.onclick = (e) => {
+        e.stopPropagation();
+        vibrate();
+        lockYoutubeShield('Manual  Lock  Tap');
+        showToast('Player  Shield  Locked');
+      };
+    }
+
+    //   Inject  HD  Quality  Button  Right  Before  Plyr  Settings  Control
+    const ytBtn = document.createElement('button');
+    ytBtn.id = 'ytQualityBtn';
+    ytBtn.type = 'button';
+    ytBtn.className = 'plyr__control';
+    ytBtn.textContent = 'HD';
+    ytBtn.title = 'YouTube Quality';
+    ytBtn.setAttribute('aria-label', 'YouTube Quality');
+    ytBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      vibrate();
+      unlockYoutubeForQuality();
+    });
+
+    const settingsBtn = controls.querySelector('[data-plyr="settings"]');
+    if (settingsBtn) settingsBtn.insertAdjacentElement('beforebegin', ytBtn);
+    else controls.appendChild(ytBtn);
+
+    //   Auto  Re - Lock  Shield  if  User  Switches  Away  From  Tab
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && plyrRoot.classList.contains('yt-quality-unlocked')) {
+        lockYoutubeShield('Tab  Hidden');
+      }
+    });
+
+    if (window.DEBUG_MODE) console.log('[  YT  QUALITY  ]   Mounted  Youtube  HD  Toggle  Button  Cleanly');
+  } catch (err) {
+    console.error(`[  YT  QUALITY  ERROR  ]   Init  Failed   :   ${err?.message || err}`);
+  }
+}
+
 
 //   ======  Current Session Card Logic  ( Improved )  ======
 const sessionStatusDot = document.getElementById("sessionStatusDot");
