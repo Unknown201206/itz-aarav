@@ -42,29 +42,99 @@ def fetch_text(url, timeout=25):
         return resp.read().decode("utf-8", errors="replace")
 
 
-def probe_stream(url, timeout=3.5):
-    """Fast HEAD -> small GET check. Returns 'alive' or 'dead'."""
-    for method in ("HEAD", "GET"):
+def probe_stream(url, timeout=4.0):
+    """Verify real manifest/media bytes without blind HTTP 200 or false geo-block dead marks."""
+    import zlib
+
+    for use_range in (True, False):
         try:
             req_headers = dict(HEADERS)
-            if method == "GET":
-                req_headers["Range"] = "bytes=0-1024"
-            req = urllib.request.Request(url, headers=req_headers, method=method)
+            req_headers["Accept-Encoding"] = "identity"
+            if use_range:
+                req_headers["Range"] = "bytes=0-8191"
+
+            req = urllib.request.Request(url, headers=req_headers, method="GET")
             with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
                 code = getattr(resp, "status", 200)
-                if 200 <= code < 400:
+                if code < 200 or code >= 400:
+                    if use_range and code in (400, 405, 416, 501):
+                        continue
+                    if code in (401, 403, 429, 451):
+                        return "unknown"
+                    return "dead"
+
+                raw = resp.read(8192)
+                if not raw:
+                    return "dead"
+
+                cenc = (resp.headers.get("Content-Encoding") or "").lower()
+                if "gzip" in cenc or raw[:2] == b"\x1f\x8b":
+                    try:
+                        raw = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(raw)
+                    except Exception:
+                        pass
+
+                ctype = (resp.headers.get("Content-Type") or "").lower()
+                final_url = (resp.geturl() or url).lower().split("?", 1)[0]
+                text_sample = raw.decode("utf-8", errors="ignore").lstrip("\ufeff \t\r\n")
+                low_sample = text_sample.lower()
+
+                if (
+                    low_sample.startswith("<!doctype html")
+                    or low_sample.startswith("<html")
+                    or ("text/html" in ctype and not low_sample.startswith("#extm3u"))
+                ):
+                    return "dead"
+
+                if "<error>" in low_sample and "<code" in low_sample:
+                    return "dead"
+
+                is_hls = (
+                    final_url.endswith((".m3u8", ".m3u"))
+                    or "mpegurl" in ctype
+                    or low_sample.startswith("#extm3u")
+                )
+                if is_hls:
+                    if "#extm3u" not in low_sample:
+                        return "dead"
+                    lines = text_sample.splitlines()[1:]
+                    has_entry = any(
+                        ln.strip() and (
+                            not ln.strip().startswith("#")
+                            or ln.strip().upper().startswith(("#EXT-X-STREAM-INF", "#EXTINF"))
+                        )
+                        for ln in lines
+                    )
+                    return "alive" if (has_entry or len(raw) >= 4096) else "dead"
+
+                if final_url.endswith(".mpd") or "dash+xml" in ctype:
+                    return "alive" if "<mpd" in low_sample else "dead"
+
+                is_media = (
+                    "video/" in ctype
+                    or "audio/" in ctype
+                    or "octet-stream" in ctype
+                    or "mp2t" in ctype
+                    or final_url.endswith((".ts", ".m4s", ".mp4", ".webm", ".aac", ".mp3"))
+                )
+                if is_media:
                     return "alive"
-                if method == "HEAD" and code in (400, 403, 405, 501):
-                    continue
-                return "dead"
+
+                return "unknown"
+
         except urllib.error.HTTPError as he:
-            if method == "HEAD" and he.code in (400, 403, 405, 501):
+            if use_range and he.code in (400, 405, 416, 501):
                 continue
+            if he.code in (401, 403, 429, 451):
+                return "unknown"
+            return "dead"
+        except TimeoutError:
             return "dead"
         except Exception:
-            if method == "HEAD":
+            if use_range:
                 continue
             return "dead"
+
     return "dead"
 
 
