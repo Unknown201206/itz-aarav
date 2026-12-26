@@ -278,7 +278,7 @@
       transform: translateZ(0);
     }
 
-    /*   Promote  Youtube  Iframe  To  its  Own  Isolated  Gpu  Layer  So  Page  Overlays  Never  Slow  Video  Frames   */
+    /*   Keep  Youtube  Iframe  Clean  Without  Locking  An  Oversized  240  Percent  Gpu  Backing  Texture   */
     #playerWrapper iframe {
       width: 100%;
       height: 100%;
@@ -286,8 +286,6 @@
       background: black;
       display: block;
       touch-action: manipulation;
-      transform: translateZ(0);
-      will-change: transform;
     }
 
     /*   ✅  Force  Plyr  Wrapper  Itself  To  Always  Stay  16:9   */
@@ -297,12 +295,12 @@
       position: relative;
     }
 
-    /*   Remove  Pointer  Cursor  From  Outer  Player  Card  So  Mobile  Browsers  Stop  Treating  The  Full  Frame  as  a  Clickable  Button   */
-    /*   Fixed  Transition  Syntax  Error  &  Disabled  Fullscreen  Transform  Offset  For  Clean  Compositing   */
+    /*   Keep  Player  Wrapper  Above  Card  Shadow  Layer  &  Clear  Focus  Outlines  Cleanly   */
+    #playerWrapper {
+      z-index: 1;
+    }
     #playerCard {
-      transform: translateY(-3px);
-      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5);
-      transition: transform 0.6s ease, box-shadow 0.9s ease;
+      position: relative;
       cursor: default;
       -webkit-tap-highlight-color: transparent;
       outline: none;
@@ -313,17 +311,16 @@
       transform: none !important;
       box-shadow: none !important;
     }
+    #playerCard:has(.plyr--fullscreen-active)::before,
+    #playerCard:fullscreen::before,
+    #playerCard:-webkit-full-screen::before {
+      display: none !important;
+    }
     #playerWrapper:focus,
     .plyr:focus,
     .plyr video:focus,
     .plyr iframe:focus {
       outline: none !important;
-    }
-
-    /*  🔹 Lift on hover  */
-    #playerCard:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
     }
 
     /*  🔹 Lift more on click (active)  */
@@ -1224,15 +1221,32 @@
       background: #000000 !important;
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.28);
       transform: none;
-      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.5s ease;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    /*   Pre  Rendered  Hover  Shadow  Layer  Animating  Only  Opacity  So  Lift  Never  Repaints  Box  Shadow   */
+    #playerCard::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.40);
+      transition: opacity 0.45s ease;
     }
 
     html.dark #playerCard {
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
     }
+    html.dark #playerCard::before {
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.88);
+    }
+    /*   Keep  Smooth  Gpu  Lift  Animation  Active  While  Zero  Box  Shadow  Repaint  Runs  During  Hover   */
     #playerCard:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.36);
+      transform: translate3d(0, -5px, 0);
+    }
+    #playerCard:hover::before {
+      opacity: 1;
     }
     #playerWrapper,
     #playerWrapper > div,
@@ -1330,6 +1344,9 @@
       color: #0f172a;                        /*   Light  Mode  Timer  Color   (  Change  Freely  )   */
       letter-spacing: 0.4px;
       font-variant-numeric: tabular-nums;
+      min-width: 84px;
+      text-align: center;
+      contain: layout paint style;
     }
     html.dark .session-time {
       color: var(--text-primary);            /*   Dark  Mode  Timer  Color   (  As  it  Was  )   */
@@ -1415,13 +1432,16 @@
       border: 1px solid var(--glass-border);
       transform: none;
       cursor: pointer;
+      contain: layout paint style;
     }
+    /*   Gpu  Transform  Fill  Bar  Eliminating  Continuous  200ms  Width  Layout  Reflows  During  Playback   */
     .progress-fill {
       height: 100%;
-      width: 0%;
+      width: 100% !important;
       border-radius: 999px;
       background: linear-gradient(90deg, #7c3aed, #2563eb);
-      transition: width 180ms linear;
+      transform: translate3d(-100%, 0, 0);
+      transition: transform 220ms linear;
     }
     .progress-fill.remaining {
       background: linear-gradient(90deg, #9333ea, #ec4899);
@@ -1470,9 +1490,9 @@
       justify-content: center;
       box-shadow: var(--neo-shadow-sm);
       border: 2px solid var(--glass-border);
-      contain: strict;
+      contain: layout style;
     }
-    /*   Pure  Css  Circular  Mask  Eliminating  Per  Frame  Svg  Clip  Path  Rasterization  On  Mobile   */
+    /*   Strict  Circular  Mask  With  Compositor  Only  Html  Wave  Layers   (  Zero  Main  Thread  Svg  Repaint  )   */
     .wave-inner {
       width: 100%;
       height: 100%;
@@ -1480,8 +1500,23 @@
       overflow: hidden;
       background: var(--wave-bg);
       position: relative;
+      contain: strict;
+      transform: translateZ(0);
     }
-    .wave-circle svg { width: 100%; height: 100%; display: block; }
+    .wave-level-box {
+      position: absolute;
+      inset: 0;
+      transition: transform 0.45s ease-out;
+    }
+    .wave-layer {
+      position: absolute;
+      top: -4px;
+      left: 0;
+      width: 120px;
+      height: 74px;
+      background-repeat: no-repeat;
+      background-size: 120px 74px;
+    }
 
     #liveIndicator {
       background: var(--live-pill-bg) !important;
@@ -6324,6 +6359,7 @@ let timeStuckSince = null;
 const TIME_STUCK_THRESHOLD_MS = 900;       //   If Time Hasn't Moved  >  Threshold  =>  Treat as Buffering
 const WATCHDOG_INTERVAL_MS = 500;          //   Check Every 500ms
 
+
 //   Format Time Helper → HH:MM:SS:MS
 function formatSessionTime(ms) {
   const totalSeconds = Math.floor(ms / 1000);
@@ -6339,6 +6375,7 @@ function formatSessionTime(ms) {
   ].join(":") + ":" + milliseconds.toString().padStart(2, "0");
 }
 
+
 function setSessionDotState(state) {
   //   Clear  Possible  Classes  ,,   Then  Add  Exactly  One
   sessionStatusDot.classList.remove("bg-green-600", "bg-red-600", "bg-yellow-900");
@@ -6348,7 +6385,7 @@ function setSessionDotState(state) {
 }
 
 
-//   Accurate  Session  Watch  Timer  That  Stops  On  Pause  And  Never  Jumps  After  Tab  Sleep
+//   Accurate  Session  Watch  Timer  Skipping  Hidden  Fullscreen  Dom  Writes  While  Keeping  Ms  Smooth
 function startSessionTimer() {
   if (sessionTimer) return;
   lastTick = Date.now();
@@ -6359,14 +6396,18 @@ function startSessionTimer() {
       lastTick = now;
       return;
     }
-    //   Cap  Single  Tick  Delta  To  Prevent  Tab  Sleep  Spikes  While  Allowing  Background  Audio  And  Pip
+    //   Cap  Single  Tick  Delta  To  Prevent  Tab  Sleep  Spikes  While  Allowing  Background  Audio  &  Pip
     const delta = Math.max(0, Math.min(1500, now - lastTick));
     watchedMilliseconds += delta;
     lastTick = now;
-    if (!window._isThemeTransitioning && (!document.hidden || window._inPiP)) {
-      sessionCurrentTime.textContent = formatSessionTime(watchedMilliseconds);
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!isFs && !window._isThemeTransitioning && (!document.hidden || window._inPiP)) {
+      const nextClockText = formatSessionTime(watchedMilliseconds);
+      if (sessionCurrentTime.textContent !== nextClockText) {
+        sessionCurrentTime.textContent = nextClockText;
+      }
     }
-  }, 100);
+  }, 125);
 }
 
 
@@ -6548,10 +6589,19 @@ window.startSessionTracking = function() {
   }
 
 
-  //   Initial  UI   (  Before  Playback  Starts  or  At  0:00  )
+  //   Zero  Layout  Gpu  Progress  Bar  Updater  Replacing  Continuous  Width  Reflows
+  function setBarFill(el, pct) {
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    const rounded = Math.round(clamped * 10) / 10;
+    if (el._lastFillPct === rounded) return;
+    el._lastFillPct = rounded;
+    el.style.transform = `translate3d(${(rounded - 100).toFixed(1)}%, 0, 0)`;
+  }
+
+  //   Initial  UI   (  Before  Playback  Starts  Or  At  0:00  )
   function setInitialUI() {
-    leftFill.style.width = '0%';
-    rightFill.style.width = '100%';
+    setBarFill(leftFill, 0);
+    setBarFill(rightFill, 100);
     setPercentText(leftPercentEl, '0', 'Watched');
     setPercentText(rightPercentEl, '100', 'Remaining');
   }
@@ -6559,12 +6609,20 @@ window.startSessionTracking = function() {
 
   //   👇🏻  THROTTLED  LOGGER  :  Prevents  The  Debug Box  From  Crashing  Your  Browser  While  Constantly  Updating
   let lastDebugLogTime = 0;
+  let lastYtProgressAt = 0;
 
   //   ====================================================================================================
   //               🧠   THE  ULTIMATE  MATH  FIX   :   DECOUPLED  BACKGROUND  CALCULATIONS
   //   ====================================================================================================
   
-  function updateProgressFromPlayer() {
+  function updateProgressFromPlayer(ev) {
+    //   Throttle  Youtube  Timeupdate  To  2Hz  So  Normal  Mode  Skips  Redundant  5Hz  Cross  Origin  Polls
+    if (player.provider === 'youtube' && ev && ev.type === 'timeupdate' && !window._isUserScrubbing) {
+      const tNow = Date.now();
+      if (tNow - lastYtProgressAt < 480) return;
+      lastYtProgressAt = tNow;
+    }
+
     let dur = Number(player.duration || 0);
     let cur = Number(player.currentTime || 0);
     
@@ -6666,13 +6724,12 @@ window.startSessionTracking = function() {
             setSessionDotState("playing");
         }
         
-        //   Show  " Live  Stream "   Instead  of  a  Drifting / Resetting  Live  Window  Timestamp
-        if (isYtLive) {
-            document.getElementById("sessionTotalDuration").textContent = "Live Stream";
-        } else if (dur === Infinity) {
-            document.getElementById("sessionTotalDuration").textContent = "Live Stream";
-        } else {
-            document.getElementById("sessionTotalDuration").textContent = formatSessionTime(Math.floor(dur * 1000));
+        //   Only  Write  Session  Total  Duration  When  Value  Actually  Changes  To  Prevent  Dom  Thrashing
+        const nextTotalDur = (isYtLive || dur === Infinity)
+            ? "Live Stream"
+            : formatSessionTime(Math.floor(dur * 1000));
+        if (sessionTotalDuration && sessionTotalDuration.textContent !== nextTotalDur) {
+            sessionTotalDuration.textContent = nextTotalDur;
         }
     }
 
@@ -6687,43 +6744,47 @@ window.startSessionTracking = function() {
     let watchedPct = frac * 100;
     let remPct = 100 - watchedPct;
 
-    if (isYtLive) {
-        //   For  Any  Live  Stream  ,,   Show  100 / 0  Unless  Scrubbed  Back  Significantly   (  > 15s  )
-        if (ytDrift > 15) {
-            leftFill.style.width = `${watchedPct.toFixed(2)}%`;
-            rightFill.style.width = `${remPct.toFixed(2)}%`;
-            setPercentText(leftPercentEl, formatPercent(watchedPct), 'Watched');
-            setPercentText(rightPercentEl, formatPercent(remPct), 'Remaining');
+    //   Skip  Off  Screen  Timeline  Card  Updates  While  In  Fullscreen  And  Sync  Immediately  On  Exit
+    const isFullscreenNow = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!isFullscreenNow) {
+        if (isYtLive) {
+            //   For  Any  Live  Stream  ,,   Show  100 / 0  Unless  Scrubbed  Back  Significantly   (  > 15s  )
+            if (ytDrift > 15) {
+                setBarFill(leftFill, watchedPct);
+                setBarFill(rightFill, remPct);
+                setPercentText(leftPercentEl, formatPercent(watchedPct), 'Watched');
+                setPercentText(rightPercentEl, formatPercent(remPct), 'Remaining');
+            } else {
+                setBarFill(leftFill, 100);
+                setBarFill(rightFill, 0);
+                setPercentText(leftPercentEl, '100', 'Watched');
+                setPercentText(rightPercentEl, '0', 'Remaining');
+            }
         } else {
-            leftFill.style.width = '100%';
-            rightFill.style.width = '0%';
-            setPercentText(leftPercentEl, '100', 'Watched');
-            setPercentText(rightPercentEl, '0', 'Remaining');
+            //   Normal  VOD  Percentage  Logic
+            if (cur === 0) {
+                setBarFill(leftFill, 0);
+                setBarFill(rightFill, 100);
+                setPercentText(leftPercentEl, '0', 'Watched');
+                setPercentText(rightPercentEl, '100', 'Remaining');
+            } else if (Math.abs(cur - dur) < 0.01 || watchedPct >= 100) {
+                setBarFill(leftFill, 100);
+                setBarFill(rightFill, 0);
+                setPercentText(leftPercentEl, '100', 'Watched');
+                setPercentText(rightPercentEl, '0', 'Remaining');
+            } else {
+                setBarFill(leftFill, watchedPct);
+                setBarFill(rightFill, remPct);
+                setPercentText(leftPercentEl, formatPercent(watchedPct), 'Watched');
+                setPercentText(rightPercentEl, formatPercent(remPct), 'Remaining');
+            }
         }
-    } else {
-        //   Normal  VOD  Percentage  Logic
-        if (cur === 0) {
-            leftFill.style.width = '0%';
-            rightFill.style.width = '100%';
-            setPercentText(leftPercentEl, '0', 'Watched');
-            setPercentText(rightPercentEl, '100', 'Remaining');
-        } else if (Math.abs(cur - dur) < 0.01 || watchedPct >= 100) {
-            leftFill.style.width = '100%';
-            rightFill.style.width = '0%';
-            setPercentText(leftPercentEl, '100', 'Watched');
-            setPercentText(rightPercentEl, '0', 'Remaining');
-        } else {
-            leftFill.style.width = `${watchedPct.toFixed(3)}%`;  
-            rightFill.style.width = `${remPct.toFixed(3)}%`;
-            setPercentText(leftPercentEl, formatPercent(watchedPct), 'Watched');
-            setPercentText(rightPercentEl, formatPercent(remPct), 'Remaining');
-        }
-    }
 
-    if (window.watchedWave) window.watchedWave.update(isYtLive && (ytDrift <= 15) ? 1 : frac);
-    if (window.remainingWave) window.remainingWave.update(isYtLive && (ytDrift <= 15) ? 0 : 1 - frac);
-    
-    checkLiveDrift(cur, dur, isYtLive, ytDrift);
+        if (window.watchedWave) window.watchedWave.update(isYtLive && (ytDrift <= 15) ? 1 : frac);
+        if (window.remainingWave) window.remainingWave.update(isYtLive && (ytDrift <= 15) ? 0 : 1 - frac);
+
+        checkLiveDrift(cur, dur, isYtLive, ytDrift);
+    }
 
     //   Shaka  Live  Dvr  And  Native  Hls  Live  Slider  Sync
     const isShakaLive = Boolean(window.shakaPlayer && window.shakaPlayer.isLive());
@@ -6780,17 +6841,18 @@ window.startSessionTracking = function() {
         : (window._isTimeInverted ? '-' + formatTime(Math.floor(isYtLive ? ytDrift : Math.max(0, dur - cur))) : formatTime(Math.floor(cur)));
     const nextDurText = isShakaLive ? formatTime(Math.floor(shakaWindowLen)) : formatTime(Math.floor(dur));
 
-    //   Apply  Time  Labels  Synchronously  And  In  Next  Frame  So  Plyr  Cannot  Flash  Raw  15  Hour  Epoch  Duration
+    //   Apply  Time  Labels  Only  When  Changed  So  Chrome  Skips  Redundant  Control  Bar  Repaints
     const applySafeTimeLabels = () => {
         const curEl = document.querySelector('.plyr__time--current');
-        if (curEl && !window._isUserScrubbing && Date.now() >= window._seekLockUntil) {
+        if (curEl && !window._isUserScrubbing && Date.now() >= window._seekLockUntil && curEl.textContent !== nextCurText) {
             curEl.textContent = nextCurText;
         }
         const durEl = document.querySelector('.plyr__time--duration');
-        if (durEl) {
+        if (durEl && durEl.textContent !== nextDurText) {
             durEl.textContent = nextDurText;
         }
     };
+
     applySafeTimeLabels();
     if (isShakaLive) requestAnimationFrame(applySafeTimeLabels);
 
@@ -6869,14 +6931,14 @@ window.startSessionTracking = function() {
         isLive = true;
     }
 
-    //   SMART TOGGLE  :  Hide Completely If It's a Normal  MP4 or YouTube VOD
+    //   SMART TOGGLE  :  Hide  Completely  For  Vod  Without  Redundant  Style  Writes
     if (!isLive) {
-        liveIndicator.style.display = 'none';
+        if (liveIndicator.style.display !== 'none') liveIndicator.style.display = 'none';
         return;
     }
 
-    //   Stream is Live .  Ensure Button is Visible .
-    liveIndicator.style.display = 'flex';
+    //   Stream  Is  Live  .   Ensure  Button  Is  Visible  .
+    if (liveIndicator.style.display !== 'flex') liveIndicator.style.display = 'flex';
 
     //   👇🏻  YOUTUBE DRIFT BYPASS FIX  :  Mathematically Calculate Drift Against Our  High - Water  Mark Tracker
     if (isYtLive) {
@@ -7045,6 +7107,60 @@ window.startSessionTracking = function() {
       }, 4000);
     }
 
+    //   Sync  Timeline  Cards  Immediately  On  Fullscreen  Exit  &  Log  Screen  Mode  Transitions  In  Debug  Mode
+    if (!window._fsPerfBound) {
+      window._fsPerfBound = true;
+      const onFsToggle = () => {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isFs) {
+          updateProgressFromPlayer();
+          if (sessionCurrentTime) sessionCurrentTime.textContent = formatSessionTime(watchedMilliseconds);
+        }
+        if (window.DEBUG_MODE) {
+          const cardEl = document.getElementById('playerCard');
+          const tf = cardEl ? getComputedStyle(cardEl).transform : 'none';
+          console.log(`[  SCREEN  MODE  ]   Mode  :  ${isFs ? 'Fullscreen' : 'Normal'}   |   Card  Transform  :  ${tf}`);
+        }
+      };
+      document.addEventListener('fullscreenchange', onFsToggle);
+      document.addEventListener('webkitfullscreenchange', onFsToggle);
+    }
+
+    //   Debug  Only  Main  Thread  Fps  &  Compositor  Monitor  To  Capture  Any  Parent  Page  Lag  Immediately
+    if (window.DEBUG_MODE && !window._perfMonitorActive) {
+      window._perfMonitorActive = true;
+      let perfFrames = 0;
+      let perfJank = 0;
+      let perfLastTs = performance.now();
+      let perfWindowStart = perfLastTs;
+
+      const perfTick = (ts) => {
+        const dt = ts - perfLastTs;
+        perfLastTs = ts;
+        if (window.player && !window.player.paused && !document.hidden) {
+          perfFrames++;
+          if (dt > 50) perfJank++;
+          if (ts - perfWindowStart >= 6000) {
+            const fps = Math.round((perfFrames * 1000) / (ts - perfWindowStart));
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            const cardEl = document.getElementById('playerCard');
+            const cardTf = cardEl ? getComputedStyle(cardEl).transform : 'none';
+            const cardHover = cardEl ? cardEl.matches(':hover') : false;
+            console.log(`[  PERF  MONITOR  ]   Mode  :  ${isFs ? 'Fullscreen' : 'Normal'}   |   Page  Fps  :  ${fps}   |   Jank  :  ${perfJank}   |   Card  Hover  :  ${cardHover}   |   Card  Tf  :  ${cardTf}`);
+            perfFrames = 0;
+            perfJank = 0;
+            perfWindowStart = ts;
+          }
+        } else {
+          perfFrames = 0;
+          perfJank = 0;
+          perfWindowStart = ts;
+        }
+        requestAnimationFrame(perfTick);
+      };
+      requestAnimationFrame(perfTick);
+    }
+
     //   Clear  Previous  Progress  Interval  So  Youtube  Clean  Rebuild  Never  Stacks  Timers
     if (window._progressPollTimerId) clearInterval(window._progressPollTimerId);
     window._progressPollTimerId = setInterval(() => {
@@ -7063,79 +7179,54 @@ window.startSessionTracking = function() {
 //   -  Water  Wave  Gradient  Color  Remains  Constant
 function createWaveCircle(
   containerId,
-  color1 = "#6faeff",                 //   Top  of  Water  Gradient
-  color2 = "#1d5ee9",                 //   Bottom  of  Water  Gradient
+  color1 = "#6faeff",                 //   Top  Of  Water  Gradient
+  color2 = "#1d5ee9",                 //   Bottom  Of  Water  Gradient
   ringColor = "#1d5ee9"               //   Only  Outer  Ring  Color   (  Customizable  )
 ) {
-  const SIZE = 50;                    //   Inner  Water  SVG  Size
-  const svgNS = "http://www.w3.org/2000/svg";
+  const SIZE = 50;                    //   Inner  Water  Circle  Size
   const container = document.getElementById(containerId);
   if (!container) return { update() {} };
 
-  //   Apply  Configurable  Outer  Ring  Directly  Via  Css  Border  Instead  Of  Svg  Stroke
+  //   Apply  Configurable  Outer  Ring  Directly  Via  Css  Border
   container.style.borderColor = ringColor;
+
+  //   Bake  Each  Seamless  Wave  Once  Into  A  Static  Svg  Data  Uri  So  Html  Div  Runs  100  Percent  On  Gpu  Compositor
+  function buildWaveDataUri(wavelength, amp, yOffset, opacity) {
+    const step = 2;
+    let d = `M0 ${SIZE + 20} `;
+    for (let x = 0; x <= 120; x += step) {
+      const y = Math.sin((x / wavelength) * Math.PI * 2) * amp + yOffset;
+      d += `L${x},${y.toFixed(2)} `;
+    }
+    d += `L120 ${SIZE + 20} Z`;
+    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="74" viewBox="0 -4 120 74"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color1}"/><stop offset="100%" stop-color="${color2}"/></linearGradient></defs><path d="${d}" fill="url(#g)" fill-opacity="${opacity}"/></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svgStr)}")`;
+  }
 
   const innerMask = document.createElement("div");
   innerMask.className = "wave-inner";
 
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("width", SIZE);
-  svg.setAttribute("height", SIZE);
-  svg.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
-
-  const defs = document.createElementNS(svgNS, "defs");
-  const grad = document.createElementNS(svgNS, "linearGradient");
-  grad.id = containerId + "grad";
-  grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0");
-  grad.setAttribute("x2", "0"); grad.setAttribute("y2", "1");
-
-  const stop1 = document.createElementNS(svgNS, "stop");
-  stop1.setAttribute("offset", "0%");
-  stop1.setAttribute("stop-color", color1);
-  const stop2 = document.createElementNS(svgNS, "stop");
-  stop2.setAttribute("offset", "100%");
-  stop2.setAttribute("stop-color", color2);
-
-  grad.appendChild(stop1);
-  grad.appendChild(stop2);
-  defs.appendChild(grad);
-  svg.appendChild(defs);
-
-  //   Precompute  Seamless  Periodic  Sine  Wave  Path  Once  At  Boot  For  Zero  Cpu  Gpu  Animation
-  function buildSeamlessWavePath(totalWidth, wavelength, amp, yOffset) {
-    const step = 2;
-    let d = `M0 ${SIZE + 20} `;
-    for (let x = 0; x <= totalWidth; x += step) {
-      const y = Math.sin((x / wavelength) * Math.PI * 2) * amp + yOffset;
-      d += `L${x},${y.toFixed(2)} `;
-    }
-    d += `L${totalWidth} ${SIZE + 20} Z`;
-    return d;
-  }
-
-  //   Gpu  Level  Group  Masked  By  Css  Border  Radius   (  Zero  Svg  Clip  Path  Overhead  )
-  const levelGroup = document.createElementNS(svgNS, "g");
-  levelGroup.setAttribute("class", "gpu-wave-level");
+  const levelBox = document.createElement("div");
+  levelBox.className = "wave-level-box";
   //   Start  Below  Wave  Crest  Height  So  0  Percent  Shows  Zero  Water  Peeking  At  Bottom
-  levelGroup.style.transform = `translate3d(0, ${SIZE + 4}px, 0)`;
+  levelBox.style.transform = `translate3d(0, ${SIZE + 4}px, 0)`;
 
-  const wave1 = document.createElementNS(svgNS, "path");
-  wave1.setAttribute("class", "gpu-wave-1");
-  wave1.setAttribute("fill", `url(#${grad.id})`);
-  wave1.setAttribute("fill-opacity", "0.6");
-  wave1.setAttribute("d", buildSeamlessWavePath(120, 30, 3, 0));
+  const wave1 = document.createElement("div");
+  wave1.className = "wave-layer gpu-wave-1";
+  wave1.style.backgroundImage = buildWaveDataUri(30, 3, 0, "0.6");
 
-  const wave2 = document.createElementNS(svgNS, "path");
-  wave2.setAttribute("class", "gpu-wave-2");
-  wave2.setAttribute("fill", `url(#${grad.id})`);
-  wave2.setAttribute("fill-opacity", "0.5");
-  wave2.setAttribute("d", buildSeamlessWavePath(120, 40, 2, 2));
+  const wave2 = document.createElement("div");
+  wave2.className = "wave-layer gpu-wave-2";
+  wave2.style.backgroundImage = buildWaveDataUri(40, 2, 2, "0.5");
 
-  levelGroup.appendChild(wave1);
-  levelGroup.appendChild(wave2);
-  svg.appendChild(levelGroup);
-  innerMask.appendChild(svg);
+  levelBox.appendChild(wave1);
+  levelBox.appendChild(wave2);
+  innerMask.appendChild(levelBox);
   container.appendChild(innerMask);
+
+  if (window.DEBUG_MODE) {
+    console.log(`[  WAVE  INIT  ]   Mounted  Gpu  Html  Wave  Layer  For   #${containerId}`);
+  }
 
   //   Public  Api  Updates  Vertical  Water  Height  Only  When  Progress  Changes  While  Gpu  Keeps  Flowing
   let lastProgress = -1;
@@ -7144,13 +7235,12 @@ function createWaveCircle(
       const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
       if (Math.abs(clamped - lastProgress) < 0.002) return;
       lastProgress = clamped;
-      //   Map  0  To  SIZE + 4  (  Fully  Empty  )   And  1  To  -5  (  Fully  Filled  Above  Wave  Troughs  )
+      //   Map  0  To  SIZE + 4   (  Fully  Empty  )   &   1  To  -5   (  Fully  Filled  Above  Wave  Troughs  )
       const levelY = ((SIZE + 4) - clamped * (SIZE + 9)).toFixed(2);
-      levelGroup.style.transform = `translate3d(0, ${levelY}px, 0)`;
+      levelBox.style.transform = `translate3d(0, ${levelY}px, 0)`;
     }
   };
 }
-
   
 //   Init  After  DOM
 window.watchedWave = createWaveCircle("watchedWave", "#6faeff", "#1d5ee9", "#9c0892");           //   ✅  Pinkish  Ring
