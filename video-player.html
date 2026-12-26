@@ -2579,12 +2579,10 @@ function initAllPlayerEvents(plyrInstance) {
 
   player.on('loadstart', showCustomLoader);
   player.on('waiting', () => {
-    //   Skip  Synthetic  Plyr  Waiting  On  Youtube  So  450ms  Timer  Never  Bypasses  Youtube  Debounce
+    //   Skip  Synthetic  Plyr  Waiting  On  Youtube  Since  Youtube  Statechange  Handles  It  Directly
     if (player.provider === 'youtube') return;
     clearTimeout(waitingDebounceTimer);
-    waitingDebounceTimer = setTimeout(() => {
-      if (!player.paused && !player.ended) showCustomLoader();
-    }, 200);
+    if (!player.paused && !player.ended) showCustomLoader();
   });
   player.on('seeking', () => {
     //   Show  Loader  On  Seek  Only  When  Playhead  is  Not  Already  at  The  End
@@ -2669,19 +2667,10 @@ function initAllPlayerEvents(plyrInstance) {
     if (code === 3) {
       ytBufferStartMs = Date.now();
       clearTimeout(ytBufferDebounceTimer);
-      //   Instant  Spinner  On  Initial  Load  ,,   250ms  During  Playback  To  Skip  Tiny  50ms  Blips  Only
-      if (!hasPlayedOnce) {
+      //   Cover  Youtube  Native  Spinner  Instantly  At  0ms  So  Only  Custom  Loader  Is  Ever  Visible
+      if (!player.paused && !player.ended) {
         showCustomLoader();
-        return;
       }
-      const debounceMs = 250;
-      ytBufferDebounceTimer = setTimeout(() => {
-        const liveState = player.embed?.getPlayerState?.();
-        if (liveState === 3 && !player.paused && !player.ended) {
-          if (window.DEBUG_MODE) console.warn(`[  YT  LOADER  ]   Real  Stall  Exceeded   ${debounceMs} ms   ->   Showing  Loader`);
-          showCustomLoader();
-        }
-      }, debounceMs);
     } else if (code === 0 || code === 1 || code === 2 || code === 5 || code === -1) {
       ytBufferStartMs = 0;
       if (code === 1) hasPlayedOnce = true;
@@ -6385,7 +6374,7 @@ function setSessionDotState(state) {
 }
 
 
-//   Accurate  Session  Watch  Timer  Skipping  Hidden  Fullscreen  Dom  Writes  While  Keeping  Ms  Smooth
+//   Accurate  100ms  Session  Watch  Timer  Keeping  Smooth  Centiseconds  While  Skipping  Hidden  Fullscreen  Writes
 function startSessionTimer() {
   if (sessionTimer) return;
   lastTick = Date.now();
@@ -6407,7 +6396,7 @@ function startSessionTimer() {
         sessionCurrentTime.textContent = nextClockText;
       }
     }
-  }, 125);
+  }, 100);
 }
 
 
@@ -6589,13 +6578,13 @@ window.startSessionTracking = function() {
   }
 
 
-  //   Zero  Layout  Gpu  Progress  Bar  Updater  Replacing  Continuous  Width  Reflows
+  //   Zero  Layout  Gpu  Progress  Bar  Updater  With  0.01  Percent  Precision  For  Smooth  Movement
   function setBarFill(el, pct) {
     const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
-    const rounded = Math.round(clamped * 10) / 10;
+    const rounded = Math.round(clamped * 100) / 100;
     if (el._lastFillPct === rounded) return;
     el._lastFillPct = rounded;
-    el.style.transform = `translate3d(${(rounded - 100).toFixed(1)}%, 0, 0)`;
+    el.style.transform = `translate3d(${(rounded - 100).toFixed(2)}%, 0, 0)`;
   }
 
   //   Initial  UI   (  Before  Playback  Starts  Or  At  0:00  )
@@ -6609,20 +6598,12 @@ window.startSessionTracking = function() {
 
   //   👇🏻  THROTTLED  LOGGER  :  Prevents  The  Debug Box  From  Crashing  Your  Browser  While  Constantly  Updating
   let lastDebugLogTime = 0;
-  let lastYtProgressAt = 0;
 
   //   ====================================================================================================
   //               🧠   THE  ULTIMATE  MATH  FIX   :   DECOUPLED  BACKGROUND  CALCULATIONS
   //   ====================================================================================================
   
-  function updateProgressFromPlayer(ev) {
-    //   Throttle  Youtube  Timeupdate  To  2Hz  So  Normal  Mode  Skips  Redundant  5Hz  Cross  Origin  Polls
-    if (player.provider === 'youtube' && ev && ev.type === 'timeupdate' && !window._isUserScrubbing) {
-      const tNow = Date.now();
-      if (tNow - lastYtProgressAt < 480) return;
-      lastYtProgressAt = tNow;
-    }
-
+  function updateProgressFromPlayer() {
     let dur = Number(player.duration || 0);
     let cur = Number(player.currentTime || 0);
     
