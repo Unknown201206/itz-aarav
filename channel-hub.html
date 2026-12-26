@@ -2,24 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta id="theme-color-meta" name="theme-color" content="#f5f7fc" />
   <title>AaRAv OffiCiaL — Live Channel Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
+  <!--  Apply  Saved  Theme  Before  First  Paint  To  Prevent  Flash  -->
   <script>
     (function () {
-      if (localStorage.getItem("theme") === "dark") {
-        document.documentElement.classList.add("dark");
-        const m = document.getElementById("theme-color-meta");
-        if (m) m.content = "#070a12";
-      }
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.classList.add("dark");
+          const m = document.getElementById("theme-color-meta");
+          if (m) m.content = "#070a12";
+        }
+      } catch {}
     })();
   </script>
 
   <style>
+    /*  Light  Theme  Color  And  Shadow  Tokens  */
     :root {
       --bg-base: #eef2ff;
       --bg-grad: linear-gradient(225deg, #fce7f3 0%, #ede9fe 32%, #e0e7ff 66%, #cffafe 100%);
@@ -27,23 +31,26 @@
       --text-secondary: #475569;
       --text-muted: #64748b;
 
-      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-bg: rgba(255, 255, 255, 0.8);
       --glass-border: rgba(255, 255, 255, 0.94);
       --glass-inner: inset 0 1px 1px rgba(255, 255, 255, 1), inset 0 -1px 2px rgba(148, 163, 184, 0.14);
 
       --neo-surface: #f7f9fe;
       --neo-elevated: #ffffff;
-      --neo-out: 8px 8px 20px rgba(99, 102, 241, 0.12), -6px -6px 16px rgba(255, 255, 255, 0.92);
-      --neo-sm: 4px 4px 10px rgba(100, 116, 139, 0.14), -4px -4px 10px rgba(255, 255, 255, 0.95);
-      --neo-in: inset 4px 4px 10px rgba(148, 163, 184, 0.22), inset -4px -4px 10px rgba(255, 255, 255, 0.95);
+      --neo-out: 6px 6px 16px rgba(99, 102, 241, 0.11), -5px -5px 14px rgba(255, 255, 255, 0.92);
+      --neo-sm: 3px 3px 8px rgba(100, 116, 139, 0.13), -3px -3px 8px rgba(255, 255, 255, 0.94);
+      --neo-in: inset 3px 3px 8px rgba(148, 163, 184, 0.2), inset -3px -3px 8px rgba(255, 255, 255, 0.94);
 
       --accent-grad: linear-gradient(110deg, #111827 0%, #6d28d9 52%, #2563eb 100%);
       --badge-bg: rgba(124, 58, 237, 0.11);
       --badge-text: #6d28d9;
       --live-red: #ef4444;
       --live-green: #16a34a;
+      --live-amber: #d97706;
+      --live-blue: #0284c7;
     }
 
+    /*  Dark  Theme  Color  And  Shadow  Tokens  */
     html.dark {
       --bg-base: #070a12;
       --bg-grad: linear-gradient(225deg, #271033 0%, #151232 34%, #091326 68%, #061b26 100%);
@@ -51,20 +58,23 @@
       --text-secondary: #cbd5e1;
       --text-muted: #94a3b8;
 
-      --glass-bg: rgba(13, 17, 29, 0.78);
+      --glass-bg: rgba(13, 17, 29, 0.82);
       --glass-border: rgba(167, 139, 250, 0.16);
       --glass-inner: inset 0 1px 1px rgba(255, 255, 255, 0.08), inset 0 -1px 2px rgba(0, 0, 0, 0.65);
 
       --neo-surface: #0d1220;
       --neo-elevated: #121829;
-      --neo-out: 8px 8px 22px rgba(0, 0, 0, 0.8), -4px -4px 14px rgba(124, 58, 237, 0.1);
-      --neo-sm: 4px 4px 10px rgba(0, 0, 0, 0.72), -3px -3px 8px rgba(255, 255, 255, 0.04);
-      --neo-in: inset 4px 4px 10px rgba(0, 0, 0, 0.82), inset -3px -3px 8px rgba(255, 255, 255, 0.04);
+      --neo-out: 6px 6px 18px rgba(0, 0, 0, 0.78), -3px -3px 12px rgba(124, 58, 237, 0.09);
+      --neo-sm: 3px 3px 8px rgba(0, 0, 0, 0.72), -2px -2px 7px rgba(255, 255, 255, 0.04);
+      --neo-in: inset 3px 3px 8px rgba(0, 0, 0, 0.82), inset -2px -2px 7px rgba(255, 255, 255, 0.04);
 
       --badge-bg: rgba(139, 92, 246, 0.2);
       --badge-text: #c4b5fd;
+      --live-amber: #f59e0b;
+      --live-blue: #38bdf8;
     }
 
+    /*  Base  Reset  For  Consistent  Box  Sizing  */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
@@ -75,8 +85,10 @@
       overflow-x: hidden;
       overscroll-behavior-y: none;
       -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
     }
 
+    /*  Fixed  Gradient  Background  Layer  */
     .bg-mesh {
       position: fixed;
       inset: 0;
@@ -85,77 +97,54 @@
       pointer-events: none;
     }
 
+    /*  Responsive  Main  Container  With  Safe  Area  Insets  */
     .wrap {
       width: 100%;
-      max-width: 1240px;
+      max-width: 1760px;
       margin: 0 auto;
-      padding: 16px 14px 48px;
+      padding:
+        max(8px, env(safe-area-inset-top))
+        max(clamp(7px, 1.8vw, 18px), env(safe-area-inset-right))
+        max(52px, calc(env(safe-area-inset-bottom) + 40px))
+        max(clamp(7px, 1.8vw, 18px), env(safe-area-inset-left));
     }
 
-    /* Top Bar */
+    /*  Compact  Top  Bar  Layout  */
     .topbar {
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .top-actions {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-      width: 100%;
-    }
-
-    .pill-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--glass-border);
-      background: var(--glass-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: var(--neo-sm), var(--glass-inner);
-      color: var(--text-primary);
-      font-family: inherit;
-      font-size: 0.76rem;
-      font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.18s ease, box-shadow 0.2s ease;
-    }
-
-    .top-actions .pill-btn {
-      width: 100%;
+      gap: 8px;
+      margin-bottom: 10px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      min-width: 0;
     }
 
     .brand img {
-      width: 44px;
-      height: 44px;
+      width: clamp(30px, 4.6vw, 38px);
+      height: clamp(30px, 4.6vw, 38px);
       object-fit: contain;
+      flex-shrink: 0;
       transform: rotate(-18deg);
-      filter: drop-shadow(0 4px 10px rgba(124, 58, 237, 0.28));
+      filter: drop-shadow(0 3px 8px rgba(124, 58, 237, 0.26));
     }
 
     .brand-title {
-      font-size: clamp(1.15rem, 2.5vw, 1.55rem);
+      font-size: clamp(0.96rem, 2.2vw, 1.28rem);
       font-weight: 800;
       letter-spacing: -0.02em;
       background: linear-gradient(100deg, #111827 0%, #6d28d9 50%, #2563eb 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      line-height: 1.1;
+      line-height: 1.08;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     html.dark .brand-title {
       background: linear-gradient(100deg, #ffffff 0%, #c084fc 50%, #60a5fa 100%);
@@ -164,179 +153,357 @@
     }
 
     .brand-sub {
-      font-size: 0.68rem;
+      font-size: clamp(0.52rem, 1.1vw, 0.6rem);
       font-weight: 700;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
+    .top-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+    }
 
-    .pill-btn:hover { transform: translateY(-2px); }
+    /*  Compact  Pill  Buttons  */
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--neo-sm), var(--glass-inner);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: clamp(0.58rem, 1.35vw, 0.66rem);
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      touch-action: manipulation;
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .top-actions .pill-btn { width: 100%; }
+
+    @media (hover: hover) {
+      .pill-btn:hover { transform: translateY(-1.5px); }
+    }
     .pill-btn:active { transform: scale(0.97); box-shadow: var(--neo-in); }
 
-    /* Control Deck (Glass + Neo) */
+    /*  Slim  Sticky  Control  Deck  */
     .control-deck {
       position: sticky;
-      top: 10px;
+      top: max(6px, env(safe-area-inset-top));
       z-index: 40;
-      border-radius: 22px;
-      padding: 14px;
-      margin-bottom: 18px;
+      border-radius: 14px;
+      padding: 8px 8px 6px;
+      margin-bottom: 9px;
       background: var(--glass-bg);
-      backdrop-filter: blur(16px) saturate(150%);
-      -webkit-backdrop-filter: blur(16px) saturate(150%);
-      border: 1.5px solid var(--glass-border);
+      backdrop-filter: blur(14px) saturate(145%);
+      -webkit-backdrop-filter: blur(14px) saturate(145%);
+      border: 1.2px solid var(--glass-border);
       box-shadow: var(--neo-out), var(--glass-inner);
     }
 
     .search-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 6px;
+      min-width: 0;
     }
 
     .neo-search {
-      flex: 1;
-      padding: 11px 16px;
-      border-radius: 14px;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 6px 10px;
+      border-radius: 10px;
       border: 1px solid var(--glass-border);
       background: var(--neo-surface);
       box-shadow: var(--neo-in);
       color: var(--text-primary);
       font-family: inherit;
-      font-size: 0.88rem;
+      font-size: clamp(0.68rem, 1.45vw, 0.76rem);
       font-weight: 500;
       outline: none;
     }
     .neo-search::placeholder { color: var(--text-muted); }
     .neo-search:focus { border-color: rgba(124, 58, 237, 0.55); }
 
-    /* Horizontal Scrollable Source Tabs */
+    /*  Horizontal  Scrollable  Source  Tabs  */
     .source-tabs {
       display: flex;
-      gap: 8px;
+      gap: 5px;
       overflow-x: auto;
-      padding: 2px 2px 6px;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+      padding: 1px 1px 4px;
       scrollbar-width: none;
     }
     .source-tabs::-webkit-scrollbar { display: none; }
 
     .src-tab {
       flex: 0 0 auto;
+      scroll-snap-align: start;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 8px 14px;
-      border-radius: 14px;
+      gap: 5px;
+      padding: 4.5px 9px;
+      border-radius: 9px;
       border: 1px solid var(--glass-border);
       background: var(--neo-elevated);
       box-shadow: var(--neo-sm);
       color: var(--text-secondary);
       font-family: inherit;
-      font-size: 0.76rem;
+      font-size: clamp(0.57rem, 1.25vw, 0.65rem);
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.16s ease, background 0.2s ease, color 0.2s ease;
+      white-space: nowrap;
+      touch-action: manipulation;
+      transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
     }
-    .src-tab:hover { transform: translateY(-1.5px); color: var(--text-primary); }
+    @media (hover: hover) {
+      .src-tab:hover { transform: translateY(-1px); color: var(--text-primary); }
+    }
     .src-tab.active {
       background: var(--accent-grad);
       color: #ffffff;
       border-color: rgba(167, 139, 250, 0.5);
-      box-shadow: 0 6px 18px rgba(109, 40, 217, 0.34);
+      box-shadow: 0 4px 12px rgba(109, 40, 217, 0.3);
     }
 
-    .live-dot {
-      width: 7px;
-      height: 7px;
+    .live-dot,
+    .sync-dot {
+      width: 5.5px;
+      height: 5.5px;
       border-radius: 50%;
-      background: var(--live-red);
-      box-shadow: 0 0 8px var(--live-red);
+      flex-shrink: 0;
       display: inline-block;
     }
+    .live-dot {
+      background: var(--live-red);
+      box-shadow: 0 0 6px var(--live-red);
+    }
     .sync-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
       background: var(--live-green);
-      display: inline-block;
     }
 
     .tab-count {
-      font-size: 0.66rem;
-      padding: 2px 6px;
+      font-size: clamp(0.49rem, 1.05vw, 0.55rem);
+      padding: 1px 4.5px;
       border-radius: 999px;
       background: rgba(124, 58, 237, 0.14);
       color: var(--badge-text);
+      font-weight: 700;
+      line-height: 1.3;
     }
     .src-tab.active .tab-count {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.22);
       color: #fff;
     }
 
-    /* Status Strip */
+    /*  Thin  Real  Time  Scan  Progress  Bar  */
+    .scan-progress {
+      width: 100%;
+      height: 2.5px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(148, 163, 184, 0.22);
+      margin-top: 2px;
+    }
+    .scan-progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6d28d9 0%, #38bdf8 55%, #22c55e 100%);
+      transition: width 0.25s ease;
+    }
+    .scan-progress-bar.done {
+      background: #22c55e;
+    }
+
+    /*  Alive  Only  Filter  Button  */
+    .live-filter-btn {
+      flex: 0 0 auto;
+      padding: 6px 9px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: var(--neo-elevated);
+      box-shadow: var(--neo-sm);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: clamp(0.56rem, 1.25vw, 0.64rem);
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .live-filter-btn.active {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: rgba(34, 197, 94, 0.8);
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.32);
+    }
+
+    /*  Compact  Status  Strip  With  Health  Counters  */
     .status-strip {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin: 0 4px 14px;
-      font-size: 0.76rem;
+      gap: 4px 10px;
+      margin: 0 2px 8px;
+      font-size: clamp(0.54rem, 1.18vw, 0.63rem);
       font-weight: 600;
       color: var(--text-muted);
       flex-wrap: wrap;
+      line-height: 1.35;
     }
+    .status-left-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1.5px 5.5px;
+      border-radius: 999px;
+      font-size: clamp(0.49rem, 1.05vw, 0.56rem);
+      font-weight: 700;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      white-space: nowrap;
+    }
+    .stat-pill.alive { color: var(--live-green); }
+    .stat-pill.unknown { color: var(--live-amber); }
+    .stat-pill.dead { color: var(--live-red); }
+    .stat-pill.scan { color: var(--live-blue); }
 
-    /* Responsive Channel Grid */
+    /*  Fully  Responsive  Channel  Grid  For  All  Screen  Sizes  */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
     }
 
-    @media (max-width: 520px) {
+    @media (max-width: 340px) {
+      .grid { gap: 6px; }
+      .top-actions { gap: 4px; }
+      .pill-btn { padding: 5px 4px; font-size: 0.53rem; }
+      .ch-card { padding: 5px; border-radius: 10px; }
+      .play-btn { font-size: 0.51rem; padding: 4.5px 5px; }
+    }
+
+    @media (min-width: 600px) {
+      .topbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .top-actions {
+        display: flex;
+        width: auto;
+        flex-shrink: 0;
+        gap: 6px;
+      }
+      .top-actions .pill-btn {
+        width: auto;
+        padding: 6px 11px;
+      }
       .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 10px;
       }
     }
 
+    @media (min-width: 840px) {
+      .grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 11px;
+      }
+    }
+
+    @media (min-width: 1120px) {
+      .grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    @media (min-width: 1400px) {
+      .grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    @media (min-width: 1800px) {
+      .grid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 13px;
+      }
+    }
+
+    /*  Compact  Channel  Card  Without  Stacking  Clip  Bugs  */
     .ch-card {
       position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      border-radius: 18px;
-      padding: 12px;
+      min-width: 0;
+      border-radius: 12px;
+      padding: clamp(6px, 1.25vw, 8.5px);
       background: var(--glass-bg);
-      border: 1.2px solid var(--glass-border);
+      border: 1px solid var(--glass-border);
       box-shadow: var(--neo-out), var(--glass-inner);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-      contain: layout style;
+      transition: transform 0.16s ease, opacity 0.18s ease, box-shadow 0.16s ease;
     }
-    .ch-card:hover { transform: translateY(-3px); }
+    .ch-card.dim-dead { opacity: 0.42; }
+    @media (hover: hover) {
+      .ch-card:hover { transform: translateY(-2px); }
+    }
 
     .ch-thumb-wrap {
       position: relative;
+      isolation: isolate;
       width: 100%;
       aspect-ratio: 16 / 9;
-      border-radius: 12px;
+      border-radius: 8px;
       overflow: hidden;
       background: var(--neo-surface);
       box-shadow: var(--neo-in);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 10px;
+      margin-bottom: 5.5px;
     }
 
     .ch-thumb-wrap img {
+      position: relative;
+      z-index: 1;
       width: 100%;
       height: 100%;
       object-fit: contain;
-      padding: 8px;
+      padding: 5px;
       display: block;
     }
     .ch-thumb-wrap img.cover {
@@ -345,87 +512,163 @@
     }
 
     .ch-fallback {
-      font-size: 1.25rem;
+      position: relative;
+      z-index: 1;
+      font-size: clamp(0.76rem, 1.8vw, 0.96rem);
       font-weight: 800;
       letter-spacing: 0.04em;
       color: var(--badge-text);
+      user-select: none;
     }
 
     .ch-badge {
       position: absolute;
-      top: 7px;
-      left: 7px;
-      font-size: 0.62rem;
+      z-index: 5;
+      top: 4px;
+      left: 4px;
+      max-width: calc(100% - 30px);
+      font-size: clamp(0.44rem, 0.95vw, 0.51rem);
       font-weight: 800;
-      letter-spacing: 0.05em;
-      padding: 3px 8px;
+      letter-spacing: 0.04em;
+      padding: 2px 5px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.78);
-      color: #fff;
-      backdrop-filter: blur(6px);
+      background: rgba(11, 18, 32, 0.86);
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
     }
     .ch-badge.live {
       background: #dc2626;
-      box-shadow: 0 0 10px rgba(220, 38, 38, 0.55);
+      box-shadow: 0 0 8px rgba(220, 38, 38, 0.55);
     }
 
     .fav-btn {
       position: absolute;
-      top: 6px;
-      right: 6px;
-      width: 28px;
-      height: 28px;
+      z-index: 5;
+      top: 4px;
+      right: 4px;
+      width: clamp(19px, 4.2vw, 23px);
+      height: clamp(19px, 4.2vw, 23px);
       border-radius: 50%;
-      border: none;
-      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(11, 18, 32, 0.86);
       color: #cbd5e1;
-      font-size: 0.85rem;
+      font-size: clamp(0.58rem, 1.2vw, 0.68rem);
+      line-height: 1;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
+      touch-action: manipulation;
     }
     .fav-btn.active { color: #facc15; }
 
+    /*  Always  Visible  High  Contrast  Corner  Health  Button  */
+    .cast-status {
+      position: absolute;
+      z-index: 6;
+      bottom: 4px;
+      right: 4px;
+      width: clamp(19px, 4.2vw, 23px);
+      height: clamp(19px, 4.2vw, 23px);
+      padding: 0;
+      border-radius: 6px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 18, 32, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .cast-status svg {
+      display: block;
+      width: clamp(11px, 2.3vw, 13px);
+      height: clamp(11px, 2.3vw, 13px);
+      flex-shrink: 0;
+      overflow: visible;
+    }
+    .cast-status.alive {
+      color: #22c55e;
+      border-color: rgba(34, 197, 94, 0.92);
+      box-shadow: 0 0 9px rgba(34, 197, 94, 0.55);
+    }
+    .cast-status.dead {
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.92);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.48);
+    }
+    .cast-status.unknown {
+      color: #f59e0b;
+      border-color: rgba(245, 158, 11, 0.88);
+    }
+    .cast-status.checking {
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.88);
+      animation: castPulse 1s ease-in-out infinite;
+    }
+    @keyframes castPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.42; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cast-status.checking { animation: none; }
+    }
+
+    /*  Compact  Channel  Typography  */
     .ch-title {
-      font-size: 0.84rem;
-      font-weight: 800;
+      font-size: clamp(0.61rem, 1.28vw, 0.71rem);
+      font-weight: 700;
       color: var(--text-primary);
-      line-height: 1.3;
+      line-height: 1.24;
+      min-height: 2.48em;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      margin-bottom: 4px;
+      word-break: break-word;
+      margin-bottom: 2px;
     }
 
     .ch-meta {
-      font-size: 0.7rem;
+      font-size: clamp(0.5rem, 1.02vw, 0.58rem);
       font-weight: 600;
       color: var(--text-muted);
-      margin-bottom: 10px;
+      margin-bottom: 5.5px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
+    /*  Compact  Single  Line  Play  Button  */
     .play-btn {
       width: 100%;
-      padding: 9px 10px;
-      border-radius: 12px;
+      padding: clamp(4.5px, 1vw, 6px) 6px;
+      border-radius: 7px;
       border: none;
       background: var(--accent-grad);
-      color: #fff;
+      color: #ffffff;
       font-family: inherit;
-      font-size: 0.74rem;
+      font-size: clamp(0.52rem, 1.08vw, 0.61rem);
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       cursor: pointer;
-      box-shadow: 0 6px 16px rgba(109, 40, 217, 0.28);
-      transition: transform 0.16s ease, filter 0.16s ease;
+      touch-action: manipulation;
+      box-shadow: 0 3px 9px rgba(109, 40, 217, 0.24);
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
-    .play-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    @media (hover: hover) {
+      .play-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    }
     .play-btn:active { transform: scale(0.98); }
     .play-btn.disabled {
       background: var(--neo-surface);
@@ -436,91 +679,74 @@
 
     .load-more-wrap {
       text-align: center;
-      margin-top: 22px;
+      margin-top: 16px;
     }
 
     .empty-box {
       grid-column: 1 / -1;
       text-align: center;
-      padding: 40px 20px;
-      border-radius: 20px;
+      padding: 26px 14px;
+      border-radius: 14px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       box-shadow: var(--neo-out);
       color: var(--text-secondary);
+      font-size: clamp(0.64rem, 1.4vw, 0.74rem);
       font-weight: 600;
+      line-height: 1.5;
     }
 
-    /* Unique Corner Cast Health Indicator */
-    .cast-status {
-      position: absolute;
-      bottom: 7px;
-      right: 7px;
-      width: 30px;
-      height: 30px;
-      border-radius: 10px;
-      display: inline-flex;
+    /*  Lightweight  Toast  Notification  Stack  */
+    .toast-stack {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      background: rgba(15, 23, 42, 0.76);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1.5px solid rgba(255, 255, 255, 0.2);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      gap: 6px;
+      width: min(92vw, 420px);
+      pointer-events: none;
     }
-
-    .cast-status.alive {
-      color: #22c55e;
-      border-color: rgba(34, 197, 94, 0.75);
-      box-shadow: 0 0 12px rgba(34, 197, 94, 0.55);
+    .toast-item {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      font-size: clamp(0.58rem, 1.3vw, 0.66rem);
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      word-break: break-word;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
     }
-
-    .cast-status.dead {
-      color: #ef4444;
-      border-color: rgba(239, 68, 68, 0.75);
-      box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+    .toast-item.show {
+      opacity: 1;
+      transform: translateY(0);
     }
-
-    .cast-status.unknown {
-      color: #f59e0b;
-      border-color: rgba(245, 158, 11, 0.65);
-    }
-
-    .live-filter-btn {
-      flex: 0 0 auto;
-      padding: 11px 14px;
-      border-radius: 14px;
-      border: 1px solid var(--glass-border);
-      background: var(--neo-elevated);
-      box-shadow: var(--neo-sm);
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.74rem;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.2s ease, color 0.2s ease;
-    }
-
-    .live-filter-btn.active {
-      background: #16a34a;
-      color: #ffffff;
-      border-color: rgba(34, 197, 94, 0.8);
-      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
-    }
-
+    .toast-item.ok { border-color: rgba(34, 197, 94, 0.7); }
+    .toast-item.warn { border-color: rgba(245, 158, 11, 0.7); }
+    .toast-item.err { border-color: rgba(239, 68, 68, 0.75); }
   </style>
-  
 </head>
-  
+
 <body>
+  <!--  Fixed  Gradient  Backdrop  -->
   <div class="bg-mesh" aria-hidden="true"></div>
 
+  <!--  Main  Responsive  Channel  Hub  Container  -->
   <div class="wrap">
     <header class="topbar">
       <div class="brand">
         <img src="feather-transparent.png" alt="Feather" onerror="this.style.display='none'" />
-        <div>
+        <div style="min-width:0;">
           <h1 class="brand-title">AaRAv OffiCiaL</h1>
           <p class="brand-sub">Live Channel &amp; Sports Hub</p>
         </div>
@@ -529,51 +755,142 @@
       <div class="top-actions">
         <a href="/index.html" class="pill-btn">🔗 Converter</a>
         <button id="refreshBtn" class="pill-btn" type="button">↻ Refresh</button>
-        <button id="themeBtn" class="pill-btn" type="button">🌙 Theme</button>
+        <button id="themeBtn" class="pill-btn" type="button">🌙 Dark</button>
       </div>
     </header>
 
+    <!--  Sticky  Search  Filter  And  Source  Tab  Deck  -->
     <section class="control-deck">
       <div class="search-row">
-        <input id="searchInput" class="neo-search" type="search" placeholder="Search channels, sports, news, India, global..." autocomplete="off" />
-        <button id="aliveOnlyBtn" class="live-filter-btn" type="button" title="Show only verified alive streams">● Alive Only</button>
+        <input id="searchInput" class="neo-search" type="search" placeholder="Search  Channels,  Sports,  News,  India,  Global..." autocomplete="off" />
+        <button id="aliveOnlyBtn" class="live-filter-btn" type="button" title="Show  Only  Browser  Verified  Alive  Streams">● Alive  Only</button>
       </div>
       <div id="sourceTabs" class="source-tabs"></div>
+      <div class="scan-progress" aria-hidden="true">
+        <div id="scanProgressBar" class="scan-progress-bar"></div>
+      </div>
     </section>
 
+    <!--  Live  Source  And  Health  Summary  Strip  -->
     <div class="status-strip">
-      <span id="statusLeft">Loading sources...</span>
+      <div class="status-left-group">
+        <span id="statusLeft">Loading  Sources...</span>
+        <span id="statusStats" style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;"></span>
+      </div>
       <span id="statusRight"></span>
     </div>
 
+    <!--  Responsive  Channel  Cards  Grid  -->
     <main id="channelGrid" class="grid"></main>
 
+    <!--  Pagination  Trigger  Wrapper  -->
     <div id="loadMoreWrap" class="load-more-wrap" style="display:none;">
-      <button id="loadMoreBtn" class="pill-btn" type="button" style="padding:11px 24px;">Load More Channels</button>
+      <button id="loadMoreBtn" class="pill-btn" type="button" style="padding:7px 18px;">Load  More</button>
     </div>
   </div>
 
+  <!--  Toast  Notification  Overlay  -->
+  <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
   <script>
+    //  Repository  And  Zero  Vercel  Cdn  Base  Paths
     const REPO = "Unknown201206/itz-aarav";
     const BRANCH = "main";
     const CDN_BASE = `https://cdn.jsdelivr.net/gh/${REPO}@${BRANCH}/data/sources/`;
     const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/data/sources/`;
     const LOCAL_BASE = `/data/sources/`;
 
+    //  Pagination  And  Health  Probe  Tuning  Constants
     const PAGE_SIZE = 36;
-    const cache = new Map();
+    const PROBE_TIMEOUT_MS = 5000;
+    const ACTIVE_CONCURRENCY = 6;
+    const BG_CONCURRENCY = 3;
+    const DEBUG_LOGS = true;
+
+    //  Core  Hub  State  Variables
+    const sourceCache = new Map();
     let allSources = [];
     let activeSource = null;
     let currentItems = [];
     let filteredItems = [];
     let renderedCount = 0;
     let aliveOnly = false;
+    let currentSearchQuery = "";
 
+    //  Priority  Health  Scheduler  State  Variables
+    let switchEpoch = 0;
+    let fetchAbortController = null;
+    let probeAbortController = null;
+    let cardObserver = null;
+    let tier1Queue = [];
+    let tier2Queue = [];
+    const queuedUrls = new Set();
+    const inFlightUrls = new Set();
+    const completedUrls = new Map();
+    const urlToItems = new Map();
+    const cardMap = new Map();
+    const renderedUids = new Set();
+    let activeWorkers = 0;
+    let checkedCount = 0;
+    let totalTargetCount = 0;
+    let statusRefreshTimer = null;
+    let searchTimer = null;
+    let hasAnnouncedScanDone = false;
+
+    //  Load  Saved  Favorites  From  Local  Storage
     let favorites = [];
-    try { favorites = JSON.parse(localStorage.getItem("aarav_hub_favs") || "[]"); } catch {}
+    try {
+      const parsedFavs = JSON.parse(localStorage.getItem("aarav_hub_favs") || "[]");
+      favorites = Array.isArray(parsedFavs) ? parsedFavs : [];
+    } catch {
+      favorites = [];
+    }
 
-    
-    // Theme Sync
+    //  Format  Any  Dynamic  Message  Into  Capitalized  Double  Spaced  Text
+    function formatMsg(input) {
+      return String(input || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(word =>
+          word.replace(/[a-zA-Z]+/g, part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+        )
+        .join("  ");
+    }
+
+    //  Unified  Console  Debug  Warning  And  Error  Loggers
+    function logDebug(tag, msg) {
+      if (!DEBUG_LOGS) return;
+      console.log(`[  ${formatMsg(tag)}  ]  ${formatMsg(msg)}`);
+    }
+
+    function logWarn(tag, msg) {
+      console.warn(`[  ${formatMsg(tag)}  ]  ${formatMsg(msg)}`);
+    }
+
+    function logError(tag, msg) {
+      console.error(`[  ${formatMsg(tag)}  ]  ${formatMsg(msg)}`);
+    }
+
+    //  Show  Compact  Toast  Notification  Without  Blocking  Ui
+    function showToast(message, type = "info", duration = 2600) {
+      const stack = document.getElementById("toastStack");
+      if (!stack) return;
+      while (stack.children.length >= 2) {
+        stack.removeChild(stack.firstChild);
+      }
+      const el = document.createElement("div");
+      el.className = `toast-item ${type}`;
+      el.textContent = formatMsg(message);
+      stack.appendChild(el);
+      requestAnimationFrame(() => el.classList.add("show"));
+      setTimeout(() => {
+        el.classList.remove("show");
+        setTimeout(() => el.remove(), 220);
+      }, duration);
+    }
+
+    //  Theme  Toggle  And  Address  Bar  Color  Sync
     const themeBtn = document.getElementById("themeBtn");
     function updateThemeBtn() {
       const dark = document.documentElement.classList.contains("dark");
@@ -584,39 +901,102 @@
     updateThemeBtn();
     themeBtn.addEventListener("click", () => {
       const next = document.documentElement.classList.toggle("dark") ? "dark" : "light";
-      localStorage.setItem("theme", next);
+      try {
+        localStorage.setItem("theme", next);
+      } catch {}
       updateThemeBtn();
+      logDebug("Theme  Toggle", `Switched  To  ${next}  Mode`);
     });
 
-    
-    // Multi-CDN JSON fetcher (0 Vercel bandwidth for synced data)
-    async function fetchCdnJson(filename, bust = false) {
+    //  Multi  Cdn  Json  Fetcher  Using  Zero  Vercel  Bandwidth  For  Synced  Data
+    async function fetchCdnJson(filename, bust = false, signal = null) {
       const q = bust ? `?t=${Date.now()}` : "";
       const urls = bust
         ? [RAW_BASE + filename + q, CDN_BASE + filename + q, LOCAL_BASE + filename + q]
         : [CDN_BASE + filename + q, RAW_BASE + filename + q, LOCAL_BASE + filename + q];
       for (const u of urls) {
+        if (signal && signal.aborted) {
+          throw new DOMException(formatMsg("Request  Aborted  By  Tab  Switch"), "AbortError");
+        }
         try {
-          const r = await fetch(u, { cache: bust ? "no-store" : "default" });
-          if (r.ok) return await r.json();
-        } catch {}
+          const r = await fetch(u, { cache: bust ? "no-store" : "default", signal });
+          if (r.ok) {
+            logDebug("Cdn  Fetch", `Loaded  ${filename}  Successfully`);
+            return await r.json();
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") throw err;
+          logWarn("Cdn  Fallback", `Failed  Url  Trying  Next  For  ${filename}`);
+        }
       }
-      throw new Error("Could  Not  Load  " + filename);
+      throw new Error(formatMsg(`Could  Not  Load  ${filename}`));
     }
 
-    // Live API fetcher (Direct browser first -> Edge Proxy fallback only if CORS blocks)
-    async function fetchLiveApiJson(url) {
+    //  Live  Api  Json  Fetcher  Direct  First  With  Single  Proxy  Cors  Fallback
+    async function fetchLiveApiJson(url, signal = null) {
       try {
-        const r = await fetch(url, { cache: "no-store" });
-        if (r.ok) return await r.json();
-      } catch {}
-      const r2 = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`, { cache: "no-store" });
-      if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
+        const r = await fetch(url, { cache: "no-store", signal });
+        if (r.ok) {
+          logDebug("Live  Api", "Direct  Browser  Json  Fetch  Succeeded");
+          return await r.json();
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") throw err;
+        logWarn("Live  Api", "Direct  Cors  Fetch  Failed  Using  Single  Api  List  Fallback");
+      }
+      if (signal && signal.aborted) {
+        throw new DOMException(formatMsg("Request  Aborted  By  Tab  Switch"), "AbortError");
+      }
+      const r2 = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`, { cache: "no-store", signal });
+      if (!r2.ok) throw new Error(formatMsg(`Http  ${r2.status}  On  Live  Api`));
       return await r2.json();
     }
 
-    
-    // Normalize any live JSON (Willow, Allrounder, SonuJSON, FanCode, SonyLIV) into uniform cards
+    //  Extract  Real  Candidate  Stream  Urls  From  Any  Live  Item  Object
+    function extractProbeUrls(item) {
+      const found = [];
+      const addCandidate = (val) => {
+        if (typeof val !== "string") return;
+        const clean = val.trim();
+        if (/^https?:\/\//i.test(clean) && !found.includes(clean)) {
+          found.push(clean);
+        }
+      };
+
+      if (item && typeof item === "object") {
+        addCandidate(item.url);
+        addCandidate(item.stream_url);
+        addCandidate(item.stream_url_alpha);
+        addCandidate(item.stream_url_beta);
+        addCandidate(item.m3u8);
+        addCandidate(item.mpd);
+        addCandidate(item.play_url);
+        addCandidate(item.stream);
+
+        if (Array.isArray(item.streams)) {
+          item.streams.forEach(s => {
+            if (typeof s === "string") addCandidate(s);
+            else if (s && typeof s === "object") addCandidate(s.url || s.stream_url);
+          });
+        }
+        if (Array.isArray(item.backup_streams)) {
+          item.backup_streams.forEach(s => {
+            if (typeof s === "string") addCandidate(s);
+            else if (s && typeof s === "object") addCandidate(s.url || s.stream_url);
+          });
+        }
+
+        if (!found.length) {
+          try {
+            const matches = JSON.stringify(item).match(/https?:\/\/[^\s"'\\<>]+?\.(?:m3u8|mpd|mp4|webm)(?:\?[^\s"'\\<>]*)?/gi);
+            if (matches) matches.forEach(addCandidate);
+          } catch {}
+        }
+      }
+      return found.slice(0, 3);
+    }
+
+    //  Normalize  Live  Json  Feeds  Into  Uniform  Channel  Cards
     function normalizeLiveItems(data, source) {
       let arr = [];
       if (Array.isArray(data)) arr = data;
@@ -633,19 +1013,28 @@
         const timeStr = item.time || item.start_time || item.category || item.group || source.name;
         const isCover = Boolean(item.cover_image || item.banner || item.poster);
 
-        // Detect if playable stream exists right now (Willow UPCOMING matches have empty stream_url_alpha)
         const strDump = JSON.stringify(item);
-        const hasStream = /\.(?:mpd|m3u8|mp4)/i.test(strDump) || Boolean(item.stream_url || item.url || item.mpd || item.m3u8 || item.play_url);
-        const directM3u8 = typeof item.url === "string" && item.url.includes(".m3u8") && !item.drm_key && !item.cookie ? item.url : "";
+        const lowerDump = strDump.toLowerCase();
+        const hasStream =
+          /\.(?:mpd|m3u8|mp4|webm)/i.test(strDump) ||
+          Boolean(item.stream_url || item.stream_url_alpha || item.url || item.mpd || item.m3u8 || item.play_url);
+        const directM3u8 =
+          typeof item.url === "string" && item.url.includes(".m3u8") && !item.drm_key && !item.cookie
+            ? item.url.trim()
+            : "";
 
         let playUrl = "";
         if (hasStream) {
-          if (directM3u8 && !strDump.includes("drm") && !strDump.includes("__hdnea")) {
+          if (directM3u8 && !lowerDump.includes("drm") && !lowerDump.includes("__hdnea")) {
             playUrl = `/video-player.html?provider=hls&video=${encodeURIComponent(directM3u8)}&title=${encodeURIComponent(title)}`;
           } else {
             playUrl = `/video-player.html?provider=drm&api=${encodeURIComponent(source.url)}&id=${encodeURIComponent(id)}&title=${encodeURIComponent(title)}`;
           }
         }
+
+        const probeUrls = directM3u8
+          ? [directM3u8, ...extractProbeUrls(item).filter(u => u !== directM3u8)].slice(0, 3)
+          : extractProbeUrls(item);
 
         return {
           uid: `${source.id}:${id}`,
@@ -655,96 +1044,956 @@
           isCover,
           badge: status === "LIVE" ? "LIVE" : (status === "UPCOMING" ? "UPCOMING" : source.badge),
           isLive: status === "LIVE",
-          health: playUrl ? "alive" : (status === "UPCOMING" ? "unknown" : "dead"),
+          probeUrls,
+          probeUrl: probeUrls[0] || "",
+          serverHealth: "unknown",
+          health: playUrl ? "unknown" : (status === "UPCOMING" ? "unknown" : "dead"),
+          healthReason: playUrl
+            ? "Queued  For  Live  Browser  Check"
+            : (status === "UPCOMING" ? "Upcoming  Event  No  Stream  Yet" : "No  Playable  Stream  Url"),
           playable: Boolean(playUrl),
           playUrl
         };
       });
     }
-    
 
+    //  Normalize  Synced  Snapshot  Json  Into  Uniform  Channel  Cards
     function normalizeSyncItems(data, source) {
       const list = Array.isArray(data?.channels) ? data.channels : [];
       const rank = { alive: 0, unknown: 1, dead: 2 };
       return list
-        .map(ch => ({
-          uid: `${source.id}:${ch.id}`,
-          title: ch.name || "Channel",
-          meta: [ch.group, ch.country].filter(Boolean).join(" • ") || source.name,
-          logo: ch.logo || "",
-          isCover: false,
-          badge: source.badge,
-          isLive: false,
-          health: ch.health || "unknown",
-          playable: Boolean(ch.url),
-          playUrl: `/video-player.html?provider=hls&video=${encodeURIComponent(ch.url)}&title=${encodeURIComponent(ch.name || "Live TV")}`
-        }))
+        .map(ch => {
+          const url = typeof ch.url === "string" ? ch.url.trim() : "";
+          const serverHealth = ch.health === "alive" || ch.health === "dead" ? ch.health : "unknown";
+          const backups = Array.isArray(ch.backup_streams)
+            ? ch.backup_streams.filter(u => typeof u === "string" && /^https?:\/\//i.test(u.trim())).map(u => u.trim())
+            : [];
+          const probeUrls = [url, ...backups].filter((u, i, a) => u && a.indexOf(u) === i).slice(0, 3);
+          return {
+            uid: `${source.id}:${ch.id}`,
+            title: ch.name || "Channel",
+            meta: [ch.group, ch.country].filter(Boolean).join(" • ") || source.name,
+            logo: ch.logo || "",
+            isCover: false,
+            badge: source.badge,
+            isLive: false,
+            probeUrls,
+            probeUrl: url,
+            serverHealth,
+            health: url ? serverHealth : "dead",
+            healthReason: !url
+              ? "No  Playable  Stream  Url"
+              : serverHealth === "alive"
+                ? "Snapshot  Alive  Pending  Fresh  Browser  Check"
+                : serverHealth === "dead"
+                  ? "Snapshot  Dead  Pending  Fresh  Browser  Check"
+                  : "Pending  Fresh  Browser  Check",
+            playable: Boolean(url),
+            playUrl: `/video-player.html?provider=hls&video=${encodeURIComponent(url)}&title=${encodeURIComponent(ch.name || "Live TV")}`
+          };
+        })
         .sort((a, b) => (rank[a.health] ?? 1) - (rank[b.health] ?? 1));
     }
-    
 
+    //  Check  Whether  Channel  Uid  Exists  In  Favorites
     function isFav(uid) {
       return favorites.some(f => f.uid === uid);
     }
-    
 
+    //  Toggle  Channel  In  Favorites  And  Persist  In  Local  Storage
     function toggleFav(item, btnEl) {
       const idx = favorites.findIndex(f => f.uid === item.uid);
       if (idx >= 0) {
         favorites.splice(idx, 1);
         btnEl.classList.remove("active");
+        showToast("Removed  From  Favorites", "warn", 1800);
+        logDebug("Favorites", `Removed  Channel  ${item.uid}`);
       } else {
-        favorites.unshift(item);
+        favorites.unshift({ ...item });
         btnEl.classList.add("active");
+        showToast("Added  To  Favorites", "ok", 1800);
+        logDebug("Favorites", `Added  Channel  ${item.uid}`);
       }
-      localStorage.setItem("aarav_hub_favs", JSON.stringify(favorites.slice(0, 120)));
+      try {
+        localStorage.setItem("aarav_hub_favs", JSON.stringify(favorites.slice(0, 120)));
+      } catch (err) {
+        logWarn("Favorites", `Storage  Save  Failed  ${err.message}`);
+      }
+      updateFavTabCount();
       if (activeSource?.id === "favorites") {
-        currentItems = [...favorites];
-        applyFilter();
+        currentItems = currentItems.filter(it => it.uid !== item.uid);
+        filteredItems = filteredItems.filter(it => it.uid !== item.uid);
+        const cardEl = cardMap.get(item.uid);
+        if (cardEl) cardEl.remove();
+        cardMap.delete(item.uid);
+        renderedUids.delete(item.uid);
+        renderedCount = Math.max(0, renderedCount - 1);
+        if (!filteredItems.length) {
+          document.getElementById("channelGrid").innerHTML =
+            `<div class="empty-box">${formatMsg("No  Saved  Favorites  Yet  Tap  Star  On  Any  Channel")}</div>`;
+        }
+        updateLoadMoreBtn();
+        scheduleStatusRefresh();
       }
     }
-    
 
+    //  Escape  Html  Characters  To  Prevent  Markup  Injection
     function escapeHtml(s) {
-      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      return String(s || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
     }
 
+    //  Return  Primary  Probe  Url  List  For  Any  Card  Item
+    function getProbeList(item) {
+      if (item && Array.isArray(item.probeUrls) && item.probeUrls.length) {
+        return item.probeUrls.filter(u => typeof u === "string" && /^https?:\/\//i.test(u.trim()));
+      }
+      if (item && typeof item.probeUrl === "string" && /^https?:\/\//i.test(item.probeUrl.trim())) {
+        return [item.probeUrl.trim()];
+      }
+      if (item && item.playUrl) {
+        try {
+          const parsed = new URL(item.playUrl, window.location.origin);
+          const video = parsed.searchParams.get("video") || "";
+          if (/^https?:\/\//i.test(video)) return [video];
+        } catch {}
+      }
+      return [];
+    }
 
-    function buildCastIconHtml(health) {
-      const h = health === "alive" || health === "dead" ? health : "unknown";
-      const label = h === "alive" ? "Verified alive" : (h === "dead" ? "Offline / dead" : "Unverified");
+    //  Build  Accessible  Health  Label  For  Tooltips  And  Screen  Readers
+    function buildHealthTitle(health, reason) {
+      if (reason) return formatMsg(reason);
+      if (health === "alive") return "Verified  Playable  In  Browser";
+      if (health === "dead") return "Offline  Or  Dead  Stream";
+      if (health === "checking") return "Checking  Stream  Now";
+      return "Unverified  Or  Cors  Restricted";
+    }
+
+    //  Build  Always  Visible  Tappable  Corner  Health  Button
+    function buildCastIconHtml(health, reason) {
+      const h = (health === "alive" || health === "dead" || health === "checking") ? health : "unknown";
+      const safeLabel = escapeHtml(buildHealthTitle(h, reason));
       return `
-        <span class="cast-status ${h}" title="${label}" aria-label="${label}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="cast-status ${h}" type="button" title="${safeLabel}" aria-label="${safeLabel}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
             <line x1="2" y1="20" x2="2.01" y2="20"/>
           </svg>
-        </span>`;
+        </button>`;
     }
 
+    //  Compact  Single  Line  Play  Button  Label
+    function getPlayBtnText(item) {
+      if (!item.playable) return "Unavailable";
+      return item.health === "dead" ? "▶  Retry" : "▶  Watch";
+    }
 
+    //  Update  Single  Card  Health  Icon  And  Dim  State
+    function paintCardHealth(cardEl, item, visualState, reason) {
+      if (!cardEl) return;
+      const badgeEl = cardEl.querySelector(".cast-status");
+      if (badgeEl) {
+        badgeEl.classList.remove("alive", "dead", "unknown", "checking");
+        badgeEl.classList.add(visualState);
+        const label = buildHealthTitle(visualState, reason);
+        badgeEl.title = label;
+        badgeEl.setAttribute("aria-label", label);
+      }
+      const playBtn = cardEl.querySelector(".play-btn");
+      if (playBtn && item.playable && visualState !== "checking") {
+        playBtn.textContent = getPlayBtnText(item);
+      }
+      cardEl.classList.toggle("dim-dead", aliveOnly && item.health === "dead");
+    }
+
+    //  Keep  Favorites  Tab  Counter  Badge  In  Sync
+    function updateFavTabCount() {
+      const btn = document.querySelector(`.src-tab[data-id="favorites"]`);
+      if (!btn) return;
+      let badge = btn.querySelector(".tab-count");
+      if (favorites.length > 0) {
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = "tab-count";
+          btn.appendChild(badge);
+        }
+        badge.textContent = String(favorites.length);
+      } else if (badge) {
+        badge.remove();
+      }
+    }
+
+    //  Update  Load  More  Button  Text  And  Visibility
+    function updateLoadMoreBtn() {
+      const wrap = document.getElementById("loadMoreWrap");
+      const btn = document.getElementById("loadMoreBtn");
+      const remaining = Math.max(0, filteredItems.length - renderedCount);
+      if (remaining > 0) {
+        wrap.style.display = "block";
+        btn.textContent = `Load  More  (${remaining})`;
+      } else {
+        wrap.style.display = "none";
+      }
+    }
+
+    //  Update  Status  Strip  Progress  Bar  And  Active  Tab  Badge
+    function updateStatusNow() {
+      if (!activeSource) return;
+      let aliveCount = 0;
+      let unknownCount = 0;
+      let deadCount = 0;
+      currentItems.forEach(it => {
+        if (it.health === "alive") aliveCount += 1;
+        else if (it.health === "dead") deadCount += 1;
+        else unknownCount += 1;
+      });
+
+      const pending = tier1Queue.length + tier2Queue.length + inFlightUrls.size;
+      const denom = Math.max(totalTargetCount, checkedCount, 1);
+      const pct = totalTargetCount === 0 ? 100 : Math.min(100, Math.round((checkedCount / denom) * 100));
+      const bar = document.getElementById("scanProgressBar");
+      if (bar) {
+        bar.style.width = `${totalTargetCount === 0 && !currentItems.length ? 0 : pct}%`;
+        bar.classList.toggle("done", pending === 0 && checkedCount > 0);
+      }
+
+      document.getElementById("statusLeft").textContent =
+        `${activeSource.name}  ·  ${filteredItems.length}  Shown`;
+
+      const statsEl = document.getElementById("statusStats");
+      if (statsEl) {
+        const scanChip = pending > 0
+          ? `<span class="stat-pill scan">↻  ${checkedCount}/${Math.max(totalTargetCount, checkedCount)}</span>`
+          : (checkedCount > 0 ? `<span class="stat-pill alive">✓  ${checkedCount}  Checked</span>` : "");
+        statsEl.innerHTML =
+          `<span class="stat-pill alive">●  ${aliveCount}  Live</span>` +
+          `<span class="stat-pill unknown">●  ${unknownCount}  Unv</span>` +
+          `<span class="stat-pill dead">●  ${deadCount}  Dead</span>` +
+          scanChip;
+      }
+
+      if (activeSource.id !== "favorites") {
+        const safeId = window.CSS && CSS.escape ? CSS.escape(activeSource.id) : activeSource.id;
+        const tabBtn = document.querySelector(`.src-tab[data-id="${safeId}"]`);
+        if (tabBtn) {
+          let badge = tabBtn.querySelector(".tab-count");
+          if (!badge) {
+            badge = document.createElement("span");
+            badge.className = "tab-count";
+            tabBtn.appendChild(badge);
+          }
+          badge.textContent = currentItems.length ? `${aliveCount}/${currentItems.length}` : "0";
+        }
+      }
+
+      if (pending === 0 && totalTargetCount > 0 && checkedCount >= totalTargetCount && !hasAnnouncedScanDone) {
+        hasAnnouncedScanDone = true;
+        logDebug("Health  Scan", `Completed  All  ${checkedCount}  Unique  Streams  Live  ${aliveCount}  Unv  ${unknownCount}  Dead  ${deadCount}`);
+      }
+    }
+
+    //  Throttle  Status  Strip  Refreshes  During  Fast  Parallel  Probes
+    function scheduleStatusRefresh() {
+      if (statusRefreshTimer) return;
+      statusRefreshTimer = setTimeout(() => {
+        statusRefreshTimer = null;
+        updateStatusNow();
+      }, 180);
+    }
+
+    //  Cancel  Running  Health  Probes  And  Optional  Active  Fetch
+    function cancelActiveProbes(alsoResetPass = false) {
+      switchEpoch += 1;
+      if (probeAbortController) {
+        probeAbortController.abort();
+        probeAbortController = null;
+      }
+      if (alsoResetPass && fetchAbortController) {
+        fetchAbortController.abort();
+        fetchAbortController = null;
+      }
+      if (cardObserver) {
+        cardObserver.disconnect();
+        cardObserver = null;
+      }
+      if (statusRefreshTimer) {
+        clearTimeout(statusRefreshTimer);
+        statusRefreshTimer = null;
+      }
+      tier1Queue = [];
+      tier2Queue = [];
+      inFlightUrls.clear();
+      activeWorkers = 0;
+
+      if (alsoResetPass) {
+        queuedUrls.clear();
+        completedUrls.clear();
+        urlToItems.clear();
+        cardMap.clear();
+        renderedUids.clear();
+        checkedCount = 0;
+        totalTargetCount = 0;
+        hasAnnouncedScanDone = false;
+      }
+    }
+
+    //  Read  Small  Response  Byte  Sample  And  Immediately  Cancel  Stream
+    async function readSampleBytes(resp, maxBytes, signal) {
+      if (resp.body && typeof resp.body.getReader === "function") {
+        const reader = resp.body.getReader();
+        const chunks = [];
+        let total = 0;
+        let done = false;
+        try {
+          while (total < maxBytes) {
+            if (signal && signal.aborted) break;
+            const part = await reader.read();
+            if (part.done) {
+              done = true;
+              break;
+            }
+            if (part.value && part.value.byteLength) {
+              chunks.push(part.value);
+              total += part.value.byteLength;
+            }
+          }
+        } finally {
+          if (!done) reader.cancel().catch(() => {});
+        }
+        const bytes = new Uint8Array(Math.min(total, maxBytes));
+        let offset = 0;
+        for (const chunk of chunks) {
+          const take = Math.min(chunk.byteLength, bytes.length - offset);
+          if (take <= 0) break;
+          bytes.set(chunk.subarray(0, take), offset);
+          offset += take;
+        }
+        return { bytes, done, usedReader: true };
+      }
+      return { bytes: null, done: true, usedReader: false };
+    }
+
+    //  Detect  Html  Xml  Or  Json  Error  Payloads  Masquerading  As  Http  200
+    function detectErrorPayload(lowSample, ctype) {
+      if (
+        lowSample.startsWith("<!doctype html") ||
+        lowSample.startsWith("<html") ||
+        (ctype.includes("text/html") && !lowSample.startsWith("#extm3u"))
+      ) {
+        return "Html  Page  Instead  Of  Stream";
+      }
+      if (lowSample.includes("<error>") && lowSample.includes("<code")) {
+        return "Cdn  Xml  Error  Response";
+      }
+      if (
+        (ctype.includes("application/json") || lowSample.startsWith("{")) &&
+        (
+          lowSample.includes('"error"') ||
+          lowSample.includes('"status":"error"') ||
+          lowSample.includes('"status": "error"') ||
+          lowSample.includes('"code":40') ||
+          lowSample.includes('"code":50')
+        )
+      ) {
+        return "Json  Error  Instead  Of  Stream";
+      }
+      return "";
+    }
+
+    //  Resolve  Relative  Hls  Playlist  Or  Segment  Uris  Safely
+    function resolveRelativeUrl(rawLine, baseUrl) {
+      try {
+        return new URL(rawLine.trim(), baseUrl).href;
+      } catch {
+        return "";
+      }
+    }
+
+    //  Extract  First  Variant  Or  Media  Segment  Uri  From  Hls  Manifest
+    function extractFirstHlsUri(playlistText, baseUrl, isMaster) {
+      const lines = playlistText.split(/\r?\n/);
+      let expectVariant = false;
+      for (let i = 0; i < lines.length; i += 1) {
+        const t = lines[i].trim();
+        if (!t) continue;
+        if (isMaster) {
+          if (/^#EXT-X-STREAM-INF/i.test(t)) {
+            expectVariant = true;
+            continue;
+          }
+          if (expectVariant && !t.startsWith("#")) {
+            return resolveRelativeUrl(t, baseUrl);
+          }
+        } else if (!t.startsWith("#")) {
+          return resolveRelativeUrl(t, baseUrl);
+        }
+      }
+      for (let i = 0; i < lines.length; i += 1) {
+        const t = lines[i].trim();
+        if (t && !t.startsWith("#")) {
+          return resolveRelativeUrl(t, baseUrl);
+        }
+      }
+      return "";
+    }
+
+    //  Decode  Utf  8  Bytes  And  Strip  Bom
+    function decodeSampleText(bytes) {
+      if (!bytes || !bytes.length) return "";
+      const txt = typeof TextDecoder === "function"
+        ? new TextDecoder("utf-8", { fatal: false }).decode(bytes)
+        : "";
+      return txt.replace(/^\uFEFF/, "");
+    }
+
+    //  Stage  Two  Verify  Hls  Variant  Or  First  Media  Segment  Bytes
+    async function verifyHlsChild(childUrl, isMaster, deadline, parentSignal) {
+      if (!childUrl || !/^https?:\/\//i.test(childUrl)) {
+        return { status: "alive", reason: "Live  Hls  Manifest  Verified" };
+      }
+      if (window.location.protocol === "https:" && /^http:\/\//i.test(childUrl)) {
+        return { status: "dead", reason: "Http  Segment  Blocked  On  Https  Page" };
+      }
+      const remaining = deadline - Date.now();
+      if (remaining < 850) {
+        return { status: "alive", reason: "Live  Hls  Manifest  Verified" };
+      }
+      if (parentSignal.aborted) return null;
+
+      const childCtrl = new AbortController();
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        childCtrl.abort();
+      }, Math.max(800, remaining));
+      const onParentAbort = () => childCtrl.abort();
+      parentSignal.addEventListener("abort", onParentAbort, { once: true });
+
+      try {
+        const resp = await fetch(childUrl, {
+          method: "GET",
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          redirect: "follow",
+          signal: childCtrl.signal
+        });
+        if (parentSignal.aborted) return null;
+
+        if (!resp.ok) {
+          if (resp.status === 401 || resp.status === 403 || resp.status === 429 || resp.status === 451) {
+            return {
+              status: "unknown",
+              reason: isMaster
+                ? `Variant  Http  ${resp.status}  Restricted`
+                : `Segment  Http  ${resp.status}  Restricted`
+            };
+          }
+          return {
+            status: "dead",
+            reason: isMaster
+              ? `Dead  Hls  Variant  Http  ${resp.status}`
+              : `Dead  Hls  Segment  Http  ${resp.status}`
+          };
+        }
+
+        const ctype = (resp.headers.get("content-type") || "").toLowerCase();
+        const sample = await readSampleBytes(resp, isMaster ? 4096 : 1024, childCtrl.signal);
+        if (parentSignal.aborted) return null;
+
+        if (!sample.usedReader) {
+          return {
+            status: "alive",
+            reason: isMaster ? "Live  Hls  Variant  Verified" : "Live  Hls  Segment  Verified"
+          };
+        }
+        if (!sample.bytes || sample.bytes.length === 0) {
+          return {
+            status: "dead",
+            reason: isMaster ? "Empty  Hls  Variant  Playlist" : "Empty  Hls  Media  Segment"
+          };
+        }
+
+        const textSample = decodeSampleText(sample.bytes);
+        const lowSample = textSample.trimStart().toLowerCase();
+        const errReason = detectErrorPayload(lowSample, ctype);
+        if (errReason) {
+          return { status: "dead", reason: errReason };
+        }
+
+        if (isMaster) {
+          if (!lowSample.includes("#extm3u")) {
+            return { status: "dead", reason: "Invalid  Hls  Variant  Manifest" };
+          }
+          const hasEntry = textSample.split(/\r?\n/).slice(1).some(l => {
+            const tr = l.trim();
+            return tr && (!tr.startsWith("#") || /^#EXT-X-STREAM-INF|^#EXTINF/i.test(tr));
+          });
+          return (hasEntry || (!sample.done && sample.bytes.length >= 4096))
+            ? { status: "alive", reason: "Live  Hls  Variant  Verified" }
+            : { status: "dead", reason: "Empty  Hls  Variant  Playlist" };
+        }
+
+        return { status: "alive", reason: "Live  Hls  Segment  Verified" };
+      } catch {
+        if (parentSignal.aborted) return null;
+        if (timedOut) {
+          return {
+            status: "dead",
+            reason: isMaster ? "Hls  Variant  Timed  Out" : "Hls  Segment  Timed  Out"
+          };
+        }
+        return {
+          status: "unknown",
+          reason: isMaster
+            ? "Manifest  Ok  Variant  Cors  Blocked"
+            : "Manifest  Ok  Segment  Cors  Blocked"
+        };
+      } finally {
+        clearTimeout(timer);
+        parentSignal.removeEventListener("abort", onParentAbort);
+      }
+    }
+
+    //  Direct  Browser  Only  Real  Stream  Probe  Using  Zero  Vercel  Quota
+    async function probeStreamDirect(url, parentSignal, serverHealth) {
+      if (!url || !/^https?:\/\//i.test(url)) {
+        return { status: "dead", reason: "No  Valid  Stream  Url" };
+      }
+      if (window.location.protocol === "https:" && /^http:\/\//i.test(url)) {
+        return { status: "dead", reason: "Http  Blocked  On  Https  Page" };
+      }
+      if (parentSignal.aborted) return null;
+
+      const deadline = Date.now() + PROBE_TIMEOUT_MS;
+      const localCtrl = new AbortController();
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        localCtrl.abort();
+      }, PROBE_TIMEOUT_MS);
+      const onParentAbort = () => localCtrl.abort();
+      parentSignal.addEventListener("abort", onParentAbort, { once: true });
+
+      try {
+        //  Omit  Range  Header  To  Avoid  Browser  Cors  Preflight  Blocks
+        const resp = await fetch(url, {
+          method: "GET",
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          redirect: "follow",
+          signal: localCtrl.signal
+        });
+
+        if (parentSignal.aborted) return null;
+
+        if (!resp.ok) {
+          if (resp.status === 401 || resp.status === 403 || resp.status === 451) {
+            return { status: "unknown", reason: `Http  ${resp.status}  Restricted  Or  Geo  Locked` };
+          }
+          if (resp.status === 429) {
+            return { status: "unknown", reason: "Http  429  Rate  Limited" };
+          }
+          return { status: "dead", reason: `Http  ${resp.status}  Offline` };
+        }
+
+        const ctype = (resp.headers.get("content-type") || "").toLowerCase();
+        const finalUrl = (resp.url || url).toLowerCase().split("?")[0];
+        const sample = await readSampleBytes(resp, 8192, localCtrl.signal);
+        if (parentSignal.aborted) return null;
+
+        if (!sample.usedReader) {
+          if (ctype.includes("mpegurl") || ctype.includes("dash+xml") || ctype.includes("text/html")) {
+            const txt = await resp.text();
+            if (parentSignal.aborted) return null;
+            const low = txt.replace(/^\uFEFF/, "").trimStart().toLowerCase();
+            const errReason = detectErrorPayload(low, ctype);
+            if (errReason) return { status: "dead", reason: errReason };
+            if (ctype.includes("mpegurl") || finalUrl.endsWith(".m3u8")) {
+              return low.includes("#extm3u")
+                ? { status: "alive", reason: "Live  Hls  Manifest  Verified" }
+                : { status: "dead", reason: "Invalid  Hls  Manifest" };
+            }
+            if (ctype.includes("dash+xml") || finalUrl.endsWith(".mpd")) {
+              return low.includes("<mpd")
+                ? { status: "alive", reason: "Dash  Manifest  Verified" }
+                : { status: "dead", reason: "Invalid  Mpd  Manifest" };
+            }
+          }
+          if (
+            ctype.includes("video/") ||
+            ctype.includes("audio/") ||
+            ctype.includes("octet-stream") ||
+            ctype.includes("mp2t")
+          ) {
+            return { status: "alive", reason: "Media  Header  Verified" };
+          }
+          return { status: "unknown", reason: `Unverified  Content  Type  ${ctype.split(";")[0] || "None"}` };
+        }
+
+        if (!sample.bytes || sample.bytes.length === 0) {
+          return { status: "dead", reason: "Empty  Stream  Response" };
+        }
+
+        const textSample = decodeSampleText(sample.bytes);
+        const lowSample = textSample.trimStart().toLowerCase();
+        const errReason = detectErrorPayload(lowSample, ctype);
+        if (errReason) {
+          return { status: "dead", reason: errReason };
+        }
+
+        const isHls =
+          finalUrl.endsWith(".m3u8") ||
+          finalUrl.endsWith(".m3u") ||
+          ctype.includes("mpegurl") ||
+          lowSample.startsWith("#extm3u");
+
+        if (isHls) {
+          if (!lowSample.includes("#extm3u")) {
+            return { status: "dead", reason: "Invalid  Hls  Manifest" };
+          }
+          const isMaster = /#ext-x-stream-inf/i.test(textSample);
+          const childUri = extractFirstHlsUri(textSample, resp.url || url, isMaster);
+          const hasEntry = Boolean(childUri) || textSample.split(/\r?\n/).slice(1).some(l => {
+            const tr = l.trim();
+            return tr && (!tr.startsWith("#") || /^#EXT-X-STREAM-INF|^#EXTINF/i.test(tr));
+          });
+          if (!hasEntry && (sample.done || sample.bytes.length < 4096)) {
+            return { status: "dead", reason: "Empty  Hls  Playlist" };
+          }
+          if (childUri && childUri !== url && childUri !== (resp.url || "")) {
+            clearTimeout(timer);
+            parentSignal.removeEventListener("abort", onParentAbort);
+            return await verifyHlsChild(childUri, isMaster, deadline, parentSignal);
+          }
+          return { status: "alive", reason: "Live  Hls  Manifest  Verified" };
+        }
+
+        const isDash = finalUrl.endsWith(".mpd") || ctype.includes("dash+xml");
+        if (isDash) {
+          if (!lowSample.includes("<mpd")) {
+            return { status: "dead", reason: "Invalid  Mpd  Manifest" };
+          }
+          const hasStructure = lowSample.includes("<period") || lowSample.includes("<adaptationset") || (!sample.done && sample.bytes.length >= 4096);
+          return hasStructure
+            ? { status: "alive", reason: "Dash  Manifest  Verified" }
+            : { status: "dead", reason: "Empty  Dash  Manifest" };
+        }
+
+        const isMedia =
+          ctype.includes("video/") ||
+          ctype.includes("audio/") ||
+          ctype.includes("octet-stream") ||
+          ctype.includes("mp2t") ||
+          /\.(mp4|webm|ts|m4s|aac|mp3)$/.test(finalUrl);
+
+        if (isMedia) {
+          return { status: "alive", reason: "Media  Stream  Bytes  Verified" };
+        }
+
+        return { status: "unknown", reason: `Unexpected  Type  ${ctype.split(";")[0] || "None"}` };
+      } catch {
+        if (parentSignal.aborted) return null;
+        if (timedOut) {
+          return { status: "dead", reason: "Request  Timed  Out" };
+        }
+        const snapNote = serverHealth === "alive" || serverHealth === "dead"
+          ? `  Snapshot  ${serverHealth}`
+          : "";
+        return { status: "unknown", reason: `Cors  Blocked  Or  Unreachable${snapNote}` };
+      } finally {
+        clearTimeout(timer);
+        parentSignal.removeEventListener("abort", onParentAbort);
+      }
+    }
+
+    //  Probe  Primary  Stream  Url  With  Optional  Backup  Candidate  Fallback
+    async function probeItemCandidates(itemList, parentSignal) {
+      let bestResult = null;
+      for (let i = 0; i < itemList.length; i += 1) {
+        const { url, serverHealth } = itemList[i];
+        const res = await probeStreamDirect(url, parentSignal, serverHealth);
+        if (!res || parentSignal.aborted) return null;
+        bestResult = res;
+        if (res.status === "alive") return res;
+        if (i < itemList.length - 1 && res.status === "dead") {
+          logDebug("Probe  Fallback", "Primary  Stream  Dead  Checking  Backup  Url");
+        } else {
+          break;
+        }
+      }
+      return bestResult;
+    }
+
+    //  Map  A  Stream  Url  To  Every  Matching  Card  Item  In  Active  Tab
+    function registerUrlItem(url, item) {
+      let set = urlToItems.get(url);
+      if (!set) {
+        set = new Set();
+        urlToItems.set(url, set);
+      }
+      set.add(item);
+    }
+
+    //  Observe  On  Screen  Cards  To  Promote  Them  To  Top  Priority
+    function ensureObserver() {
+      if (cardObserver || !("IntersectionObserver" in window)) return;
+      cardObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const uid = entry.target.dataset.uid;
+          const item = currentItems.find(it => it.uid === uid);
+          if (!item) return;
+          const url = getProbeList(item)[0] || "";
+          if (!url || inFlightUrls.has(url) || completedUrls.has(url)) return;
+          const idx = tier1Queue.indexOf(url);
+          if (idx > 0) {
+            tier1Queue.splice(idx, 1);
+            tier1Queue.unshift(url);
+          }
+        });
+      }, { rootMargin: "200px 0px" });
+    }
+
+    //  Surface  Newly  Verified  Alive  Card  When  Alive  Only  Filter  Is  Active
+    function maybeSurfaceAliveCard(item) {
+      if (!aliveOnly) return;
+      if (currentSearchQuery && !(item.title + " " + item.meta).toLowerCase().includes(currentSearchQuery)) {
+        return;
+      }
+      if (filteredItems.includes(item)) return;
+
+      filteredItems.push(item);
+      const grid = document.getElementById("channelGrid");
+      if (renderedCount < PAGE_SIZE) {
+        const emptyBox = grid.querySelector(".empty-box");
+        if (emptyBox) emptyBox.remove();
+        const card = buildCard(item);
+        cardMap.set(item.uid, card);
+        renderedUids.add(item.uid);
+        grid.appendChild(card);
+        renderedCount += 1;
+        ensureObserver();
+        if (cardObserver) cardObserver.observe(card);
+      }
+      updateLoadMoreBtn();
+    }
+
+    //  Execute  Single  Queued  Stream  Probe  Job  And  Update  All  Bound  Cards
+    function runProbeJob(url, myEpoch, mySignal) {
+      const itemsForUrl = urlToItems.get(url);
+      const firstItem = itemsForUrl ? itemsForUrl.values().next().value : null;
+      const candidates = firstItem
+        ? getProbeList(firstItem).map(u => ({ url: u, serverHealth: firstItem.serverHealth }))
+        : [{ url, serverHealth: "unknown" }];
+
+      if (itemsForUrl) {
+        itemsForUrl.forEach(it => {
+          const cardEl = cardMap.get(it.uid);
+          if (cardEl) paintCardHealth(cardEl, it, "checking", "Checking  Stream  Now");
+        });
+      }
+
+      probeItemCandidates(candidates, mySignal)
+        .then(result => {
+          if (myEpoch !== switchEpoch || !result) return;
+          completedUrls.set(url, result);
+          checkedCount += 1;
+
+          const targets = urlToItems.get(url);
+          if (targets) {
+            targets.forEach(it => {
+              it.health = result.status;
+              it.healthReason = result.reason;
+              const cardEl = cardMap.get(it.uid);
+              if (cardEl) paintCardHealth(cardEl, it, result.status, result.reason);
+              if (result.status === "alive") maybeSurfaceAliveCard(it);
+            });
+          }
+          scheduleStatusRefresh();
+        })
+        .finally(() => {
+          if (myEpoch === switchEpoch) {
+            inFlightUrls.delete(url);
+            activeWorkers = Math.max(0, activeWorkers - 1);
+            pumpQueue();
+          }
+        });
+    }
+
+    //  Pump  Tier  One  Visible  Cards  First  Then  All  Tier  Two  Hidden  Cards
+    function pumpQueue() {
+      if (!probeAbortController || probeAbortController.signal.aborted) return;
+      const myEpoch = switchEpoch;
+      const mySignal = probeAbortController.signal;
+
+      while (true) {
+        const limit = tier1Queue.length > 0 ? ACTIVE_CONCURRENCY : BG_CONCURRENCY;
+        if (activeWorkers >= limit) break;
+
+        let nextUrl = "";
+        if (tier1Queue.length > 0) {
+          nextUrl = tier1Queue.shift();
+        } else if (!document.hidden && tier2Queue.length > 0) {
+          nextUrl = tier2Queue.shift();
+        } else {
+          break;
+        }
+
+        if (!nextUrl || inFlightUrls.has(nextUrl) || completedUrls.has(nextUrl)) continue;
+        inFlightUrls.add(nextUrl);
+        activeWorkers += 1;
+        runProbeJob(nextUrl, myEpoch, mySignal);
+      }
+    }
+
+    //  Queue  Or  Promote  Rendered  Cards  Into  High  Priority  Tier  One
+    function enqueueVisibleCards(slice) {
+      if (!probeAbortController) return;
+      ensureObserver();
+      slice.forEach(item => {
+        const cardEl = cardMap.get(item.uid);
+        if (cardEl && cardObserver) cardObserver.observe(cardEl);
+
+        const urls = getProbeList(item);
+        const primaryUrl = urls[0] || "";
+        if (!item.playable || !primaryUrl) {
+          item.health = item.badge === "UPCOMING" ? "unknown" : "dead";
+          item.healthReason = item.badge === "UPCOMING"
+            ? "Upcoming  Event  No  Stream  Yet"
+            : "No  Valid  Stream  Url";
+          if (cardEl) paintCardHealth(cardEl, item, item.health, item.healthReason);
+          return;
+        }
+
+        if (completedUrls.has(primaryUrl)) {
+          const doneRes = completedUrls.get(primaryUrl);
+          item.health = doneRes.status;
+          item.healthReason = doneRes.reason;
+          if (cardEl) paintCardHealth(cardEl, item, doneRes.status, doneRes.reason);
+          return;
+        }
+
+        registerUrlItem(primaryUrl, item);
+        if (inFlightUrls.has(primaryUrl)) {
+          if (cardEl) paintCardHealth(cardEl, item, "checking", "Checking  Stream  Now");
+          return;
+        }
+
+        const t2Idx = tier2Queue.indexOf(primaryUrl);
+        if (t2Idx >= 0) tier2Queue.splice(t2Idx, 1);
+
+        if (!tier1Queue.includes(primaryUrl)) {
+          tier1Queue.push(primaryUrl);
+          if (!queuedUrls.has(primaryUrl)) {
+            queuedUrls.add(primaryUrl);
+            totalTargetCount += 1;
+          }
+        }
+      });
+      pumpQueue();
+      scheduleStatusRefresh();
+    }
+
+    //  Queue  All  Remaining  Hidden  Cards  With  Zero  Cap  In  Background
+    function enqueueAllHiddenBackground() {
+      if (!probeAbortController) return;
+      const pool = aliveOnly
+        ? currentItems.filter(it => !currentSearchQuery || (it.title + " " + it.meta).toLowerCase().includes(currentSearchQuery))
+        : filteredItems;
+
+      for (let i = 0; i < pool.length; i += 1) {
+        const item = pool[i];
+        if (renderedUids.has(item.uid)) continue;
+        const primaryUrl = getProbeList(item)[0] || "";
+        if (!item.playable || !primaryUrl) {
+          item.health = item.badge === "UPCOMING" ? "unknown" : "dead";
+          continue;
+        }
+        if (completedUrls.has(primaryUrl)) {
+          const doneRes = completedUrls.get(primaryUrl);
+          item.health = doneRes.status;
+          item.healthReason = doneRes.reason;
+          continue;
+        }
+        registerUrlItem(primaryUrl, item);
+        if (queuedUrls.has(primaryUrl) || inFlightUrls.has(primaryUrl)) continue;
+        queuedUrls.add(primaryUrl);
+        tier2Queue.push(primaryUrl);
+        totalTargetCount += 1;
+      }
+
+      //  Also  Queue  Non  Matching  Items  So  Every  Card  In  Tab  Gets  Checked
+      for (let i = 0; i < currentItems.length; i += 1) {
+        const item = currentItems[i];
+        if (renderedUids.has(item.uid)) continue;
+        const primaryUrl = getProbeList(item)[0] || "";
+        if (!item.playable || !primaryUrl) continue;
+        if (completedUrls.has(primaryUrl)) continue;
+        registerUrlItem(primaryUrl, item);
+        if (queuedUrls.has(primaryUrl) || inFlightUrls.has(primaryUrl)) continue;
+        queuedUrls.add(primaryUrl);
+        tier2Queue.push(primaryUrl);
+        totalTargetCount += 1;
+      }
+
+      pumpQueue();
+      scheduleStatusRefresh();
+    }
+
+    //  Resume  Background  Health  Queue  When  Browser  Tab  Becomes  Visible
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && activeSource && probeAbortController) {
+        pumpQueue();
+      }
+    });
+
+    //  Build  Single  Compact  Responsive  Channel  Card
     function buildCard(item) {
       const card = document.createElement("article");
-      card.className = "ch-card";
+      card.className = `ch-card${aliveOnly && item.health === "dead" ? " dim-dead" : ""}`;
+      card.dataset.uid = item.uid;
       const initials = (item.title || "TV").replace(/[^a-zA-Z0-9 ]/g, "").trim().slice(0, 3).toUpperCase() || "TV";
+      const safeLogo = typeof item.logo === "string" && /^https?:\/\//i.test(item.logo.trim()) ? item.logo.trim() : "";
 
       card.innerHTML = `
         <div>
           <div class="ch-thumb-wrap">
-            ${item.logo
-              ? `<img src="${escapeHtml(item.logo)}" alt="" loading="lazy" decoding="async" class="${item.isCover ? "cover" : ""}" onerror="this.remove(); this.parentElement.insertAdjacentHTML('beforeend','<span class=ch-fallback>${initials}</span>')" />`
-              : `<span class="ch-fallback">${initials}</span>`}
+            ${safeLogo
+              ? `<img src="${escapeHtml(safeLogo)}" alt="" loading="lazy" decoding="async" class="${item.isCover ? "cover" : ""}" />`
+              : `<span class="ch-fallback">${escapeHtml(initials)}</span>`}
             <span class="ch-badge ${item.isLive ? "live" : ""}">${escapeHtml(item.badge)}</span>
-            <button class="fav-btn ${isFav(item.uid) ? "active" : ""}" type="button" aria-label="Favorite">★</button>
-            ${buildCastIconHtml(item.health)}
+            <button class="fav-btn ${isFav(item.uid) ? "active" : ""}" type="button" aria-label="Toggle  Favorite" title="Toggle  Favorite">★</button>
+            ${buildCastIconHtml(item.health, item.healthReason)}
           </div>
           <h3 class="ch-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h3>
           <p class="ch-meta">${escapeHtml(item.meta)}</p>
         </div>
         <button class="play-btn ${item.playable ? "" : "disabled"}" type="button" ${item.playable ? "" : "disabled"}>
-          ${!item.playable ? "🫠  Unavailable" : (item.health === "dead" ? "▶  Try Stream" : "▶  Watch Live")}
+          ${getPlayBtnText(item)}
         </button>
       `;
+
+      const img = card.querySelector("img");
+      if (img) {
+        img.addEventListener("error", () => {
+          const wrap = img.parentElement;
+          img.remove();
+          if (wrap && !wrap.querySelector(".ch-fallback")) {
+            const fb = document.createElement("span");
+            fb.className = "ch-fallback";
+            fb.textContent = initials;
+            wrap.insertBefore(fb, wrap.firstChild);
+          }
+        }, { once: true });
+      }
 
       const favBtn = card.querySelector(".fav-btn");
       favBtn.addEventListener("click", (e) => {
@@ -752,98 +2001,172 @@
         toggleFav(item, favBtn);
       });
 
+      const statusBtn = card.querySelector(".cast-status");
+      if (statusBtn) {
+        statusBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const toastType = item.health === "alive" ? "ok" : (item.health === "dead" ? "err" : "warn");
+          showToast(buildHealthTitle(item.health, item.healthReason), toastType, 2800);
+        });
+      }
+
       const playBtn = card.querySelector(".play-btn");
       if (item.playable) {
         playBtn.addEventListener("click", () => {
+          logDebug("Playback", `Opening  Player  For  ${item.uid}`);
           window.location.href = item.playUrl;
         });
       }
       return card;
     }
-    
 
+    //  Render  One  Page  Batch  Of  Channel  Cards  And  Queue  Health  Checks
     function renderBatch(reset = false) {
       const grid = document.getElementById("channelGrid");
-      const loadMoreWrap = document.getElementById("loadMoreWrap");
 
       if (reset) {
         grid.innerHTML = "";
         renderedCount = 0;
+        cardMap.clear();
+        renderedUids.clear();
+        if (cardObserver) cardObserver.disconnect();
       }
 
       if (!filteredItems.length) {
-        grid.innerHTML = `<div class="empty-box">No channels or matches found. Try another source tab or search term.</div>`;
-        loadMoreWrap.style.display = "none";
+        const pending = tier1Queue.length + tier2Queue.length + inFlightUrls.size;
+        const msg = aliveOnly && pending > 0
+          ? "Scanning  Channels  For  Browser  Verified  Live  Streams..."
+          : (activeSource?.id === "favorites"
+            ? "No  Saved  Favorites  Yet  Tap  Star  On  Any  Channel"
+            : "No  Channels  Or  Matches  Found  Try  Another  Source  Tab  Or  Search  Term");
+        grid.innerHTML = `<div class="empty-box">${formatMsg(msg)}</div>`;
+        updateLoadMoreBtn();
         return;
       }
 
       const frag = document.createDocumentFragment();
       const slice = filteredItems.slice(renderedCount, renderedCount + PAGE_SIZE);
-      slice.forEach(item => frag.appendChild(buildCard(item)));
+      slice.forEach(item => {
+        const card = buildCard(item);
+        cardMap.set(item.uid, card);
+        renderedUids.add(item.uid);
+        frag.appendChild(card);
+      });
       grid.appendChild(frag);
       renderedCount += slice.length;
 
-      loadMoreWrap.style.display = renderedCount < filteredItems.length ? "block" : "none";
+      updateLoadMoreBtn();
+      enqueueVisibleCards(slice);
     }
-    
 
-    function applyFilter() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    //  Filter  Current  Tab  Without  Losing  Completed  Checks  From  This  Pass
+    function applyFilter(resetPass = false) {
+      if (!activeSource) return;
+      cancelActiveProbes(resetPass);
+      probeAbortController = new AbortController();
+
+      currentSearchQuery = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      currentItems.forEach(it => {
+        const primaryUrl = getProbeList(it)[0] || "";
+        if (!resetPass && primaryUrl && completedUrls.has(primaryUrl)) {
+          const doneRes = completedUrls.get(primaryUrl);
+          it.health = doneRes.status;
+          it.healthReason = doneRes.reason;
+        }
+      });
+
       filteredItems = currentItems.filter(it => {
         if (aliveOnly && it.health !== "alive") return false;
-        if (q && !(it.title + " " + it.meta).toLowerCase().includes(q)) return false;
+        if (currentSearchQuery && !(it.title + " " + it.meta).toLowerCase().includes(currentSearchQuery)) return false;
         return true;
       });
 
-      const aliveCount = currentItems.filter(it => it.health === "alive").length;
-      document.getElementById("statusLeft").textContent =
-        `${activeSource.name} — ${filteredItems.length} shown (${aliveCount} verified alive)`;
       renderBatch(true);
+      enqueueAllHiddenBackground();
+      updateStatusNow();
     }
-    
 
+    //  Select  Source  Tab  Cancel  Previous  Tab  And  Run  Fresh  All  Card  Checks
     async function selectSource(src, forceRefresh = false) {
+      cancelActiveProbes(true);
+      const myEpoch = switchEpoch;
       activeSource = src;
+      fetchAbortController = new AbortController();
+      const fetchSignal = fetchAbortController.signal;
+
       document.querySelectorAll(".src-tab").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.id === src.id);
+        const isActive = btn.dataset.id === src.id;
+        btn.classList.toggle("active", isActive);
+        if (isActive && typeof btn.scrollIntoView === "function") {
+          btn.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+        }
       });
 
       const grid = document.getElementById("channelGrid");
-      document.getElementById("statusLeft").textContent = `Loading ${src.name}...`;
+      document.getElementById("statusLeft").textContent = formatMsg(`Loading  ${src.name}...`);
+      document.getElementById("statusStats").innerHTML = "";
       document.getElementById("loadMoreWrap").style.display = "none";
+      const bar = document.getElementById("scanProgressBar");
+      if (bar) {
+        bar.style.width = "0%";
+        bar.classList.remove("done");
+      }
+
+      logDebug("Tab  Select", `Selected  ${src.id}  Force  Refresh  ${forceRefresh}`);
 
       if (src.id === "favorites") {
-        currentItems = [...favorites];
-        applyFilter();
+        currentItems = favorites.map(f => ({
+          ...f,
+          health: f.playable ? (f.health || "unknown") : "dead",
+          healthReason: f.playable ? "Queued  For  Fresh  Browser  Check" : "No  Playable  Stream  Url"
+        }));
+        applyFilter(true);
         return;
       }
 
-      if (!forceRefresh && cache.has(src.id)) {
-        currentItems = cache.get(src.id);
-        applyFilter();
+      if (forceRefresh) {
+        sourceCache.delete(src.id);
+        showToast(`Refreshing  ${src.name}`, "info", 2000);
+      } else if (sourceCache.has(src.id)) {
+        //  Reuse  Parsed  List  From  Memory  While  Re  Checking  Every  Card  Fresh
+        currentItems = sourceCache.get(src.id).map(it => ({
+          ...it,
+          health: it.playable ? it.health : (it.badge === "UPCOMING" ? "unknown" : "dead"),
+          healthReason: it.playable ? "Queued  For  Fresh  Browser  Check" : it.healthReason
+        }));
+        applyFilter(true);
         return;
       }
 
-      grid.innerHTML = `<div class="empty-box">Fetching ${escapeHtml(src.name)}...</div>`;
+      grid.innerHTML = `<div class="empty-box">${formatMsg(`Fetching  ${src.name}...`)}</div>`;
 
       try {
         let items = [];
         if (src.mode === "live_api") {
-          const data = await fetchLiveApiJson(src.url);
+          const data = await fetchLiveApiJson(src.url, fetchSignal);
           items = normalizeLiveItems(data, src);
         } else {
-          const data = await fetchCdnJson(src.file, forceRefresh);
+          const data = await fetchCdnJson(src.file, forceRefresh, fetchSignal);
           items = normalizeSyncItems(data, src);
         }
-        cache.set(src.id, items);
+        if (myEpoch !== switchEpoch) return;
+
+        sourceCache.set(src.id, items);
         currentItems = items;
-        applyFilter();
+        logDebug("Source  Ready", `Loaded  ${items.length}  Cards  From  ${src.id}`);
+        applyFilter(true);
       } catch (err) {
-        grid.innerHTML = `<div class="empty-box">Could  Not  Load   <b>${escapeHtml(src.name)}</b>   Right  Now   (${escapeHtml(err.message)})  .   Try  Another  Source  Tab  !!</div>`;
-        document.getElementById("statusLeft").textContent = `${src.name} — Temporarily unavailable`;
+        if (myEpoch !== switchEpoch || (err && err.name === "AbortError")) return;
+        const cleanErr = formatMsg(err && err.message ? err.message : "Unknown  Error");
+        logError("Source  Load", `Failed  ${src.id}  Reason  ${cleanErr}`);
+        showToast(`Could  Not  Load  ${src.name}`, "err", 3000);
+        grid.innerHTML = `<div class="empty-box">${formatMsg(`Could  Not  Load  ${src.name}  Right  Now  (${cleanErr})  Try  Another  Source  Tab`)}</div>`;
+        document.getElementById("statusLeft").textContent = formatMsg(`${src.name}  ·  Temporarily  Unavailable`);
       }
     }
 
+    //  Render  Scrollable  Source  Tabs  Row
     function renderTabs() {
       const container = document.getElementById("sourceTabs");
       container.innerHTML = "";
@@ -853,10 +2176,14 @@
         btn.className = "src-tab";
         btn.dataset.id = src.id;
 
-        const dot = src.mode === "live_api" ? `<span class="live-dot"></span>` : (src.id === "favorites" ? "★" : `<span class="sync-dot"></span>`);
-        const countText = typeof src.alive_count === "number" && src.alive_count > 0
-          ? `${src.alive_count}/${src.count}`
-          : (typeof src.count === "number" && src.count > 0 ? String(src.count) : "");
+        const dot = src.mode === "live_api"
+          ? `<span class="live-dot"></span>`
+          : (src.id === "favorites" ? "★" : `<span class="sync-dot"></span>`);
+        const countText = src.id === "favorites"
+          ? (favorites.length > 0 ? String(favorites.length) : "")
+          : (typeof src.alive_count === "number" && src.alive_count > 0
+            ? `${src.alive_count}/${src.count}`
+            : (typeof src.count === "number" && src.count > 0 ? String(src.count) : ""));
         const countBadge = countText ? `<span class="tab-count">${countText}</span>` : "";
         btn.innerHTML = `${dot}<span>${escapeHtml(src.name)}</span>${countBadge}`;
         btn.addEventListener("click", () => selectSource(src, false));
@@ -864,26 +2191,28 @@
       });
     }
 
-    let searchTimer = null;
+    //  Bind  Search  Filter  Pagination  And  Refresh  Controls
     document.getElementById("searchInput").addEventListener("input", () => {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(applyFilter, 180);
+      searchTimer = setTimeout(() => applyFilter(false), 180);
     });
 
     const aliveOnlyBtn = document.getElementById("aliveOnlyBtn");
     aliveOnlyBtn.addEventListener("click", () => {
       aliveOnly = !aliveOnly;
       aliveOnlyBtn.classList.toggle("active", aliveOnly);
-      applyFilter();
+      logDebug("Filter  Toggle", `Alive  Only  Set  To  ${aliveOnly}`);
+      applyFilter(false);
     });
 
     document.getElementById("loadMoreBtn").addEventListener("click", () => renderBatch(false));
     document.getElementById("refreshBtn").addEventListener("click", () => {
       if (activeSource) selectSource(activeSource, true);
     });
-    
 
+    //  Boot  Application  And  Load  Source  Index  Manifest
     async function boot() {
+      logDebug("Boot", "Initializing  Live  Channel  Hub");
       const DEFAULT_LIVE = [
         { id: "willow", name: "Willow Cricket", badge: "LIVE CRICKET", mode: "live_api", url: "https://willow-api.hogix28221.workers.dev/" },
         { id: "allrounder", name: "Allrounder Sports", badge: "SPORTS TV", mode: "live_api", url: "https://allrounder3-0.pages.dev/api/sports.json" },
@@ -893,16 +2222,20 @@
       let indexData = null;
       try {
         indexData = await fetchCdnJson("index.json", true);
-      } catch {
+      } catch (err) {
+        logWarn("Boot", `Index  Json  Unavailable  Using  Default  Live  Sources  ${err.message}`);
+        showToast("Index  Unavailable  Using  Default  Live  Sources", "warn", 2800);
         indexData = {
-          updated_at: "Pending first sync",
+          updated_at: "Pending  First  Sync",
           live_sources: DEFAULT_LIVE,
           evora_sources: [],
           sync_sources: []
         };
       }
 
-      document.getElementById("statusRight").textContent = indexData.updated_at ? `Synced: ${indexData.updated_at}` : "";
+      document.getElementById("statusRight").textContent = indexData.updated_at
+        ? `Synced  :  ${indexData.updated_at}`
+        : "";
 
       const liveList = Array.isArray(indexData.live_sources) && indexData.live_sources.length
         ? indexData.live_sources
@@ -920,8 +2253,6 @@
     }
 
     boot();
-    
   </script>
-  
 </body>
 </html>
