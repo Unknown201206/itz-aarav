@@ -229,18 +229,24 @@
     #ytUnlockBanner.show {
       display: inline-flex;
     }
+    /*   Primary  Lock  Button  Inside  Floating  Youtube  Unlock  Banner   */
     #ytUnlockBanner button {
       background: linear-gradient(90deg, #6d28d9, #2563eb);
       color: #ffffff;
       border: none;
       border-radius: 999px;
       padding: 3px 10px;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
       cursor: pointer;
     }
+    /*   Secondary  Clean  Button  To  Force  Wipe  Any  Open  Youtube  Popup  Menu   */
+    #ytUnlockBanner #ytCleanNowBtn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
 
-
+    
     .neon-download {
       border: 1px solid #6b21a8;
       box-shadow: 0 0 8px #6b21a8;
@@ -2287,33 +2293,37 @@ function initAllPlayerEvents(plyrInstance) {
   }
   
 
-  //   Hide  Spinner  &  Restore  Plyr  Control  Bar  Visibility  Cleanly
+  let ytBufferDebounceTimer = null;
+
+  //   Hide  Spinner  And  Restore  Plyr  Control  Bar  Visibility  Cleanly
   function hideCustomLoader() {
     clearTimeout(waitingDebounceTimer);
+    clearTimeout(ytBufferDebounceTimer);
     clearTimeout(loaderFailSafeTimer);
     if (myLoader) myLoader.classList.remove('show');
     const plyrRoot = document.querySelector('.plyr');
     if (plyrRoot) plyrRoot.classList.remove('loading');
   }
+  window._forceHidePlayerLoader = hideCustomLoader;
 
   player.on('loadstart', showCustomLoader);
   player.on('waiting', () => {
-    //   Ignore  Brief  < 450ms  Native  HLS  Segment  Transitions  So  Screen  Never  Flashes  Black
+    //   Ignore  Brief  Native  Or  Hls  Segment  Transitions  So  Screen  Never  Flashes  Black
     clearTimeout(waitingDebounceTimer);
     waitingDebounceTimer = setTimeout(() => {
       if (!player.paused && !player.ended) showCustomLoader();
     }, 450);
   });
   player.on('seeking', () => {
-    //   Only  Show  Loader  On  Seek  if  Not  Already  At  The  Very  End
+    //   Show  Loader  On  Seek  Only  When  Playhead  is  Not  Already  at  The  End
     if (!player.ended && !(isFinite(player.duration) && player.duration > 0 && player.currentTime >= player.duration - 0.5)) {
       showCustomLoader();
     } else {
       hideCustomLoader();
     }
   });
-  
-  //   👇🏻  THE  FIX  :  Hide  The  Loader  On  Every  Terminal / Ready / Frame - Advance  State
+
+  //   Hide  Loader  On  Every  Ready  Frame  Advance  &  Terminal  State
   player.on('ready', hideCustomLoader);
   player.on('canplay', hideCustomLoader);
   player.on('playing', () => {
@@ -2331,22 +2341,36 @@ function initAllPlayerEvents(plyrInstance) {
   player.on('error', hideCustomLoader);
   player.on('loadeddata', hideCustomLoader);
 
-
-  //   👇🏻  YOUTUBE  LOADER  FIX  :  Handle  ALL  YouTube  States   (  Including  0 = Ended  ,,   -1  =  Unstarted  ,,   5  =  Cued  )
+  //   Debounce  Youtube  Buffering  State  So  Brief  1080p  Chunk  Handoffs  Never  Flash  The  Opaque  Black  Spinner
   player.on('statechange', (event) => {
-    const code = event.detail.code;
+    const code = event?.detail?.code;
+    if (window.DEBUG_MODE && (code === 3 || code === 1 || code === 2)) {
+      const stateNames = { 1: 'Playing', 2: 'Paused', 3: 'Buffering' };
+      const ytCur = Number(player.embed?.getCurrentTime?.() || 0).toFixed(1);
+      const ytBuf = Math.round(Number(player.embed?.getVideoLoadedFraction?.() || 0) * 100);
+      console.log(`[  YT  STATE  ]   State  :  ${stateNames[code]}   |   Cur  :  ${ytCur} s   |   Loaded  :  ${ytBuf} %`);
+    }
     if (code === 3) {
-      showCustomLoader();
+      clearTimeout(ytBufferDebounceTimer);
+      //   Only  Show  Spinner  If  Youtube  Is  Still  Truly  Buffering  After  800ms
+      ytBufferDebounceTimer = setTimeout(() => {
+        const liveState = player.embed?.getPlayerState?.();
+        if (liveState === 3 && !player.paused && !player.ended) {
+          showCustomLoader();
+        }
+      }, 800);
     } else if (code === 0 || code === 1 || code === 2 || code === 5 || code === -1) {
+      if (code === 1) hasPlayedOnce = true;
       hideCustomLoader();
     }
   });
 
-  //   👇🏻  PLAY  CLICK  FIX  :  If  User  Clicks  Play  ,,   Instantly  Show  Our  Spinner  Until  " playing "  Fires
+  //   Avoid  False  Black  Flash  On  Youtube  Resume  While  Keeping  Instant  Play  Feedback  For  Direct  Streams
   player.on('play', () => {
+    if (player.provider === 'youtube' && hasPlayedOnce) return;
     if (!player.playing) showCustomLoader();
   });
-  player.on('pause', hideCustomLoader);          //   Safety  Net
+  player.on('pause', hideCustomLoader);
 
 
   //   Only  Force  The  Loader  Initially  For  HLS  &  DRM  Streams  That  Auto - Buffer
@@ -2478,10 +2502,18 @@ function logShakaDetail(err, label = "SHAKA ERROR") {
 const isDrmOrDash = provider !== "iframe" && (provider === "drm" || provider === "dash" || rawVideoUrl.includes(".mpd") || hasDrmKeys || Boolean(customLicenseUrl) || Boolean(apiUrl));
   
 if (isDrmOrDash && videoElement) {
+  //   Clear  Both  Loader  Overlay  &  Plyr  Loading  Class  So  Controls  Never  Stay  Hidden
   function forceHideLoader() {
+    if (typeof window._forceHidePlayerLoader === 'function') {
+      window._forceHidePlayerLoader();
+      return;
+    }
     const loader = document.getElementById('playerLoader');
     if (loader) loader.classList.remove('show');
+    const plyrRoot = document.querySelector('.plyr');
+    if (plyrRoot) plyrRoot.classList.remove('loading');
   }
+  
 
   shaka.polyfill.installAll();
 
@@ -3204,10 +3236,16 @@ else if (provider === "hls" && videoElement) {
     });
   }
   
-  //   Safe  Global  Fallback  To  Hide  The  Loader  if  The  Network  Fails  Early
+  //   Clear  Both  Loader  Overlay  &  Plyr  Loading  Class  On  Early  Hls  Fallback
   function forceHideLoader() {
+    if (typeof window._forceHidePlayerLoader === 'function') {
+      window._forceHidePlayerLoader();
+      return;
+    }
     const loader = document.getElementById('playerLoader');
     if (loader) loader.classList.remove('show');
+    const plyrRoot = document.querySelector('.plyr');
+    if (plyrRoot) plyrRoot.classList.remove('loading');
   }
 
   //   👇🏻  THE  ULTIMATE  CORS  HACK  :  Global  XHR  Interceptor   (  FIXED  CRASH  BUG  )
@@ -4247,9 +4285,22 @@ else if (provider === "hls" && videoElement) {
         parsed.searchParams.set("controls", "1");
         parsed.searchParams.set("fs", "0");
         parsed.searchParams.set("playsinline", "1");
+
+        //   Apply  One  Shot  Resume  Timestamp  After  Clean  Menu  Reset  Rebuild
+        if (window._ytResetStartSec > 0) {
+          parsed.searchParams.set("start", String(window._ytResetStartSec));
+          window._ytResetStartSec = 0;
+        }
+        //   Apply  One  Shot  Play  Or  Pause  State  After  Clean  Menu  Reset  Rebuild
+        if (typeof window._ytResetAutoplay === "boolean") {
+          parsed.searchParams.set("autoplay", window._ytResetAutoplay ? "1" : "0");
+          window._ytResetAutoplay = null;
+        }
+
         if (window.DEBUG_MODE) {
           console.log(`[  YT  PATCH  ]   Enabled  Native  Youtube  Controls  Inside  Embed  Iframe`);
         }
+
         return parsed.toString();
       } catch (err) {
         console.warn(`[  YT  PATCH  WARN  ]   Failed  To  Rewrite  Embed  Url   :   ${err?.message || err}`);
@@ -4318,24 +4369,35 @@ else if (provider === "hls" && videoElement) {
           }
       };
 
-      //   Resolve  Fresh  Direct  Storage  Node  For  Archive.org  Bypassing  Stale  Browser  Redirect  Cache
-      async function resolveFreshHtml5Source(baseUrl) {
+
+      //   Resolve  Direct  Storage  Node  With  Fast  1500ms  Timeout  &  Safe  Native  Redirect  Fallback
+      async function resolveFreshHtml5Source(baseUrl, forceFresh = false) {
         if (!baseUrl || !baseUrl.includes('archive.org')) return baseUrl;
+        const ctrl = new AbortController();
+        const timeoutId = setTimeout(() => ctrl.abort(), 1500);
         try {
-          const response = await fetch(baseUrl, { method: 'HEAD', cache: 'no-store' });
+          const fetchOpts = forceFresh
+            ? { method: 'HEAD', cache: 'no-store', signal: ctrl.signal }
+            : { method: 'HEAD', signal: ctrl.signal };
+          const response = await fetch(baseUrl, fetchOpts);
           if (response && response.url && /^https?:\/\//i.test(response.url)) {
             if (window.DEBUG_MODE) {
-              console.log(`[  ARCHIVE  RESOLVE  ]   Resolved  Fresh  Node   :   ${response.url.substring(0, 85)}`);
+              console.log(`[  ARCHIVE  RESOLVE  ]   Resolved  Direct  Node   :   ${response.url.substring(0, 85)}`);
             }
             return response.url;
           }
         } catch (err) {
-          if (window.DEBUG_MODE) console.warn(`[  ARCHIVE  RESOLVE  WARN  ]   Head  Bypass  Failed   :   ${err?.message || err}`);
+          if (window.DEBUG_MODE) {
+            const reason = err?.name === 'AbortError' ? 'Timeout' : (err?.message || 'Blocked');
+            console.warn(`[  ARCHIVE  RESOLVE  ]   Head  Bypass  Skipped   (  ${reason}  )   ->   Using  Native  Video  Redirect`);
+          }
+        } finally {
+          clearTimeout(timeoutId);
         }
         return baseUrl;
       }
 
-      resolveFreshHtml5Source(rawVideoUrl).then((resolvedUrl) => {
+      resolveFreshHtml5Source(rawVideoUrl, false).then((resolvedUrl) => {
         videoElement.src = resolvedUrl;
         setupVideoLoad();
       });
@@ -4378,7 +4440,7 @@ else if (provider === "hls" && videoElement) {
             console.warn(`[  IDLE  RESUME  ]   Stale  Socket  Detected  After  Sleep   ->   Reconnecting  Fresh  Stream  at   ${formatTime(startTimeAtResume)}`);
             showToast('Reconnecting  Full  Speed  Stream   🕊️  .......');
             try {
-              const freshUrl = await resolveFreshHtml5Source(rawVideoUrl);
+              const freshUrl = await resolveFreshHtml5Source(rawVideoUrl, true);
               videoElement.pause();
               videoElement.removeAttribute('src');
               videoElement.load();
@@ -5626,7 +5688,7 @@ function injectInlineVolumeSlider() {
 }
 
 
-//   Youtube  Native  Quality  Toggle  Controller  With  Auto  Re - Lock  Shield  &  Debug  Logs
+//   Youtube  Native  Quality  Toggle  Controller  With  Soft  Lock  Focus  Release  &  Clean  Menu  Reset
 function injectYoutubeQualityToggle(plyrInstance) {
   try {
     if (!plyrInstance || plyrInstance.provider !== 'youtube') return;
@@ -5640,24 +5702,46 @@ function injectYoutubeQualityToggle(plyrInstance) {
     }
     if (document.getElementById('ytQualityBtn')) return;
 
-    //   Change  This  Number  if  You  Want  A  Shorter  Or  Longer  Unlock  Window
+    //   Adjust  Unlock  Window  Duration  In  Seconds
     const YT_UNLOCK_SECONDS = 15;
+
+    //   Set  True  To  Auto  Rebuild  Iframe  On  Timeout  Which  Wipes  Open  Menus  But  May  Reset  Quality  To  Auto
+    const YT_AUTO_CLEAN_ON_TIMEOUT = false;
+
+    const eventAbortCtrl = new AbortController();
     let countdownTimer = null;
     let secondsLeft = 0;
 
-    //   Create  Floating  Top  Banner  Inside  Plyr  Root  So  It  Stays  Visible  In  Fullscreen
+    //   Create  Floating  Top  Left  Banner  With  Clean  &  Lock  Actions  Visible  in  Fullscreen
     let banner = document.getElementById('ytUnlockBanner');
     if (!banner) {
       banner = document.createElement('div');
       banner.id = 'ytUnlockBanner';
-      banner.innerHTML = `<span id="ytUnlockLabel">⚙️   Tap  YT  Gear   •   ${YT_UNLOCK_SECONDS} s  </span><button type="button" id="ytLockNowBtn">Lock</button>`;
+      banner.innerHTML = `<span id="ytUnlockLabel">⚙️   Tap  YT  Gear   •   ${YT_UNLOCK_SECONDS} s   </span><button type="button" id="ytCleanNowBtn">Clean</button><button type="button" id="ytLockNowBtn">Lock</button>`;
+    }
+    if (banner.parentElement !== plyrRoot) {
       plyrRoot.appendChild(banner);
     }
 
     const labelEl = banner.querySelector('#ytUnlockLabel');
+    const cleanNowBtn = banner.querySelector('#ytCleanNowBtn');
     const lockNowBtn = banner.querySelector('#ytLockNowBtn');
 
-    //   Restore  Invisible  Shield  Crop  &  Custom  Plyr  Controls  Immediately
+    //   Release  Keyboard  Focus  From  Youtube  Iframe  Back  To  Main  Page  Without  Reloading  Video
+    function releaseIframeFocus() {
+      try {
+        const ytIframe = plyrRoot.querySelector('iframe');
+        if (ytIframe && typeof ytIframe.blur === 'function') ytIframe.blur();
+        if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
+          document.activeElement.blur();
+        }
+        window.focus();
+      } catch (focusErr) {
+        if (window.DEBUG_MODE) console.warn(`[  YT  QUALITY  WARN  ]   Focus  Release  Error   :   ${focusErr?.message || focusErr}`);
+      }
+    }
+
+    //   Soft  Lock  Shield  And  Keep  Freshly  Selected  Youtube  Quality  Intact
     function lockYoutubeShield(reason = 'Timer  Ended') {
       if (countdownTimer) {
         clearInterval(countdownTimer);
@@ -5667,13 +5751,103 @@ function injectYoutubeQualityToggle(plyrInstance) {
       plyrRoot.classList.remove('yt-quality-unlocked');
       playerWrap.classList.remove('yt-quality-unlocked');
       banner.classList.remove('show');
+      releaseIframeFocus();
       if (window.DEBUG_MODE) {
-        console.log(`[  YT  QUALITY  ]   Re - Locked  Youtube  Shield   |   Reason   :   ${reason}`);
+        console.log(`[  YT  QUALITY  ]   Soft  Locked  Youtube  Shield   |   Reason   :   ${reason}`);
+      }
+    }
+
+    //   Hard  Clean  Rebuilds  Youtube  Iframe  at  Exact  Timestamp  To  Wipe  Stuck  Settings  Popups
+    async function cleanYoutubeOverlays(reason = 'Manual  Clean') {
+      if (window._ytIsCleaning) return;
+      window._ytIsCleaning = true;
+
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      eventAbortCtrl.abort();
+
+      //   Safety  Failsafe  So  Clean  Lock  Can  Never  Get  Stuck  if  Network  Drops
+      const cleanFailSafe = setTimeout(() => {
+        window._ytIsCleaning = false;
+      }, 6000);
+
+      try {
+        const savedTime = Math.max(0, Number(getSafeCurrentTime()) || 0);
+        const wasPlaying = Boolean(plyrInstance && !plyrInstance.paused);
+        const savedSpeed = Number(plyrInstance.speed) || 1;
+
+        if (window.DEBUG_MODE) {
+          console.log(`[  YT  CLEAN  ]   Rebuilding  Youtube  Iframe   |   Reason   :   ${reason}   |   Time   :   ${formatTime(savedTime)}   |   Playing   :   ${wasPlaying}`);
+        }
+
+        //   Exit  Fullscreen  Gracefully  Before  Replacing  Dom  Container
+        if ((document.fullscreenElement || document.webkitFullscreenElement) && typeof document.exitFullscreen === 'function') {
+          await document.exitFullscreen().catch(() => {});
+        }
+
+        //   Pass  One  Shot  Resume  Hints  To  Iframe  Src  Patch  And  Seek  Guard
+        window._ytResetStartSec = savedTime > 1 ? Math.floor(savedTime) : 0;
+        window._ytResetAutoplay = wasPlaying;
+        window._ytPendingSeek = savedTime > 1 ? savedTime : null;
+
+        document.getElementById('ytUnlockBanner')?.remove();
+
+        try {
+          plyrInstance.destroy();
+        } catch (destroyErr) {
+          if (window.DEBUG_MODE) console.warn(`[  YT  CLEAN  WARN  ]   Old  Plyr  Destroy  Issue   :   ${destroyErr?.message || destroyErr}`);
+        }
+
+        //   Remove  Only  Old  Video  Container  While  Keeping  Custom  Player  Loader  Intact
+        const oldBox = Array.from(playerWrap.children).find((el) => el.id !== 'playerLoader');
+        if (oldBox) oldBox.remove();
+
+        playerWrap.classList.remove('yt-quality-unlocked');
+        playerWrap.insertAdjacentHTML('beforeend', `
+          <div class="relative aspect-video rounded w-full h-full">
+            <div id="player" data-plyr-provider="youtube" data-plyr-embed-id="${safeVideoID}"></div>
+            <div id="gestureLeft" class="gesture-zone"></div>
+            <div id="gestureRight" class="gesture-zone"></div>
+          </div>`);
+
+        const freshPlyr = new Plyr('#player', plyrConfig);
+        initAllPlayerEvents(freshPlyr);
+
+        freshPlyr.once('ready', () => {
+          clearTimeout(cleanFailSafe);
+          try {
+            if (Number.isFinite(savedSpeed) && savedSpeed !== 1) freshPlyr.speed = savedSpeed;
+            if (savedTime > 1 && freshPlyr.embed?.seekTo) freshPlyr.embed.seekTo(savedTime, true);
+            if (wasPlaying) {
+              const playRes = freshPlyr.play();
+              if (playRes && typeof playRes.catch === 'function') playRes.catch(() => {});
+            } else if (savedTime > 1 && freshPlyr.embed?.pauseVideo) {
+              setTimeout(() => {
+                try { freshPlyr.embed.pauseVideo(); } catch {}
+              }, 250);
+            }
+            if (window.DEBUG_MODE) {
+              console.log(`[  YT  CLEAN  ]   Clean  Rebuild  Ready   |   Resumed  at   :   ${formatTime(savedTime)}   |   Speed   :   ${savedSpeed}x`);
+            }
+          } catch (resumeErr) {
+            console.error(`[  YT  CLEAN  ERROR  ]   Resume  Restore  Failed   :   ${resumeErr?.message || resumeErr}`);
+          } finally {
+            window._ytIsCleaning = false;
+          }
+        });
+      } catch (cleanErr) {
+        clearTimeout(cleanFailSafe);
+        window._ytIsCleaning = false;
+        console.error(`[  YT  CLEAN  ERROR  ]   Rebuild  Failed   :   ${cleanErr?.message || cleanErr}`);
+        showToast('Could  Not  Clean  Menu');
       }
     }
 
     //   Temporarily  Expose  Youtube  Native  Bar  So  User  Can  Tap  Gear  &  Pick  Any  Resolution
     function unlockYoutubeForQuality() {
+      if (window._ytIsCleaning) return;
       if (typeof closeAllMenus === 'function') closeAllMenus('yt-quality');
       if (countdownTimer) clearInterval(countdownTimer);
 
@@ -5688,22 +5862,37 @@ function injectYoutubeQualityToggle(plyrInstance) {
         const hasNativeControls = Boolean(ytIframe && /[?&]controls=1(?:&|$)/.test(ytIframe.src || ''));
         const rect = ytIframe ? ytIframe.getBoundingClientRect() : null;
         const sizeLabel = rect ? `${Math.round(rect.width)}x${Math.round(rect.height)}` : 'Unknown';
-        console.log(`[  YT  QUALITY  ]   Unlocked  For   ${YT_UNLOCK_SECONDS}s   |   Controls  Enabled   :   ${hasNativeControls}  |  Iframe  Size  :  ${sizeLabel}`);
+        console.log(`[  YT  QUALITY  ]   Unlocked  For   ${YT_UNLOCK_SECONDS} s   |   Controls  Enabled   :   ${hasNativeControls}   |   Iframe  Size   :   ${sizeLabel}`);
       }
       showToast('Tap  Video  Once  Then  Tap   ⚙️   Gear');
 
       countdownTimer = setInterval(() => {
         secondsLeft--;
         if (secondsLeft <= 0) {
-          lockYoutubeShield('Auto  Timeout');
-          showToast('Player  Shield  Locked');
+          if (YT_AUTO_CLEAN_ON_TIMEOUT) {
+            cleanYoutubeOverlays('Auto  Timeout  Clean');
+            showToast('Youtube  Menu  Cleaned  &  Locked');
+          } else {
+            lockYoutubeShield('Auto  Timeout');
+            showToast('Locked   •   Tap  HD   →   Clean  if  Menu  Open');
+          }
           return;
         }
-        if (labelEl) labelEl.textContent = `⚙️  Tap  YT  Gear  •  ${secondsLeft}s`;
+        if (labelEl) labelEl.textContent = `⚙️   Tap  YT  Gear   •   ${secondsLeft} s`;
       }, 1000);
     }
 
-    //   Bind  Manual  Early  Lock  Button  Inside  Floating  Pill
+    //   Bind  Clean  Button  To  Force  Remove  Stuck  Youtube  Menus  At  Exact  Current  Time
+    if (cleanNowBtn) {
+      cleanNowBtn.onclick = (e) => {
+        e.stopPropagation();
+        vibrate();
+        showToast('Cleaning  Youtube  Menu   🕊️  .......');
+        cleanYoutubeOverlays('Manual  Clean  Tap');
+      };
+    }
+
+    //   Bind  Manual  Soft  Lock  Button  Keeping  Selected  Quality  Untouched
     if (lockNowBtn) {
       lockNowBtn.onclick = (e) => {
         e.stopPropagation();
@@ -5713,7 +5902,7 @@ function injectYoutubeQualityToggle(plyrInstance) {
       };
     }
 
-    //   Inject  HD  Quality  Button  Right  Before  Plyr  Settings  Control
+    //   Inject  Hd  Quality  Button  Right  Before  Plyr  Settings  Control
     const ytBtn = document.createElement('button');
     ytBtn.id = 'ytQualityBtn';
     ytBtn.type = 'button';
@@ -5731,14 +5920,14 @@ function injectYoutubeQualityToggle(plyrInstance) {
     if (settingsBtn) settingsBtn.insertAdjacentElement('beforebegin', ytBtn);
     else controls.appendChild(ytBtn);
 
-    //   Auto  Re - Lock  Shield  if  User  Switches  Away  From  Tab
+    //   Auto  Re  Lock  Shield  If  User  Switches  Away  From  Tab  And  Clean  Up  Listener  On  Rebuild
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && plyrRoot.classList.contains('yt-quality-unlocked')) {
         lockYoutubeShield('Tab  Hidden');
       }
-    });
+    }, { signal: eventAbortCtrl.signal });
 
-    if (window.DEBUG_MODE) console.log('[  YT  QUALITY  ]   Mounted  Youtube  HD  Toggle  Button  Cleanly');
+    if (window.DEBUG_MODE) console.log('[  YT  QUALITY  ]   Mounted  Youtube  HD  Toggle  With  Clean  &  Lock');
   } catch (err) {
     console.error(`[  YT  QUALITY  ERROR  ]   Init  Failed   :   ${err?.message || err}`);
   }
@@ -6191,18 +6380,21 @@ window.startSessionTracking = function() {
         }
     }
 
-    //   🚀  THE  NATIVE  " - 59:54 "  OVERRIDE  FIX
-    //   Plyr  Natively  Calculates  Remaining  Time  INTERNALLY  &  Drifts  Wildly  When  The  Tab  Sleeps  .
-    //   We  Use  Our  Pure   API  Math  To  Forcefully  Overwrite  The  Broken  Numbers  On  The  Screen  !!
+    //   Compute  Stable  Shaka  Live  Dvr  Window  Rejecting  Transient  Zero  Start  Epoch  Spikes
     const shakaRange = isShakaLive ? window.shakaPlayer.seekRange() : null;
-    const rawWindowLen = shakaRange ? Math.max(0, shakaRange.end - shakaRange.start) : 0;
+    const isEpochSpike = Boolean(
+        shakaRange &&
+        shakaRange.start < 1 &&
+        shakaRange.end > 14400 &&
+        window._shakaMaxWindow > 0 &&
+        window._shakaMaxWindow < 7200
+    );
+    const rawWindowLen = (shakaRange && !isEpochSpike) ? Math.max(0, shakaRange.end - shakaRange.start) : 0;
 
-    // Prevent the displayed duration from collapsing to ~30s on brief 404/manifest glitches
-    if (isShakaLive) {
+    if (isShakaLive && rawWindowLen > 0) {
         if (!window._shakaMaxWindow || rawWindowLen > window._shakaMaxWindow) {
             window._shakaMaxWindow = rawWindowLen;
-        } else if (rawWindowLen > 0 && window._shakaMaxWindow - rawWindowLen > 120) {
-            // Only shrink if the stream genuinely rolled over to a brand new smaller DVR window
+        } else if (window._shakaMaxWindow - rawWindowLen > 120) {
             window._shakaMaxWindow = rawWindowLen;
         }
     }
@@ -6212,26 +6404,24 @@ window.startSessionTracking = function() {
         ? Math.max(0, Math.min(shakaWindowLen, shakaWindowLen - Math.max(0, shakaRange.end - cur)))
         : 0;
 
-    const curEl = document.querySelector('.plyr__time--current');
-    if (curEl && !window._isUserScrubbing && Date.now() >= window._seekLockUntil) {
-        if (isShakaLive) {
-            curEl.textContent = window._isTimeInverted
-                ? '-' + formatTime(Math.floor(ytDrift))
-                : formatTime(Math.floor(shakaPosInWindow));
-        } else {
-            if (window._isTimeInverted) {
-                const remainingSecs = isYtLive ? ytDrift : Math.max(0, dur - cur);
-                curEl.textContent = '-' + formatTime(Math.floor(remainingSecs));
-            } else {
-                curEl.textContent = formatTime(Math.floor(cur));
-            }
-        }
-    }
+    const nextCurText = isShakaLive
+        ? (window._isTimeInverted ? '-' + formatTime(Math.floor(ytDrift)) : formatTime(Math.floor(shakaPosInWindow)))
+        : (window._isTimeInverted ? '-' + formatTime(Math.floor(isYtLive ? ytDrift : Math.max(0, dur - cur))) : formatTime(Math.floor(cur)));
+    const nextDurText = isShakaLive ? formatTime(Math.floor(shakaWindowLen)) : formatTime(Math.floor(dur));
 
-    const durEl = document.querySelector('.plyr__time--duration');
-    if (durEl) {
-        durEl.textContent = isShakaLive ? formatTime(Math.floor(shakaWindowLen)) : formatTime(Math.floor(dur));
-    }
+    //   Apply  Time  Labels  Synchronously  And  In  Next  Frame  So  Plyr  Cannot  Flash  Raw  15  Hour  Epoch  Duration
+    const applySafeTimeLabels = () => {
+        const curEl = document.querySelector('.plyr__time--current');
+        if (curEl && !window._isUserScrubbing && Date.now() >= window._seekLockUntil) {
+            curEl.textContent = nextCurText;
+        }
+        const durEl = document.querySelector('.plyr__time--duration');
+        if (durEl) {
+            durEl.textContent = nextDurText;
+        }
+    };
+    applySafeTimeLabels();
+    if (isShakaLive) requestAnimationFrame(applySafeTimeLabels);
 
     //   Keep  Current  Session  Total  Duration  Synced  To  Smooth  Shaka  Live  Window
     if (isShakaLive && shakaWindowLen > 0) {
@@ -6350,52 +6540,76 @@ window.startSessionTracking = function() {
     }
   }
 
-  //   Make  The  Live  Indicator  Button  Clickable  To  Jump  Back  To  Live  Edge  For  All  Link  Types
+  //   Universal  Not  Live  To  Live  Edge  Jump  Writing  Directly  To  Media  So  Plyr  Never  Clamps  Mse  Live  Streams
   const liveInd = document.getElementById('liveIndicator');
   if (liveInd) {
       liveInd.addEventListener('click', () => {
-          if (!window.player) return;
+          try {
+              if (!window.player) return;
 
-          const media = window.player.media;
-          const isYtLive = (
-              window.player.provider === 'youtube' &&
-              window.player.embed &&
-              typeof window.player.embed.getVideoData === 'function' &&
-              window.player.embed.getVideoData().isLive
-          );
+              const media = window.player.media;
+              const isYtLive = Boolean(
+                  window.player.provider === 'youtube' &&
+                  window.player.embed &&
+                  typeof window.player.embed.getVideoData === 'function' &&
+                  window.player.embed.getVideoData().isLive
+              );
 
-          if (window.shakaPlayer && window.shakaPlayer.isLive()) {
-              const range = window.shakaPlayer.seekRange();
-              if (range && range.end > 0) {
-                  const target = Math.max(range.start, range.end - 2);
-                  window.player.currentTime = target;
-                  if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]  Shaka  Edge  ->  ${target.toFixed(1)}s`);
-              }
-          } else if (!window._triedNativeHlsFallback && window.hls && window.hls.liveSyncPosition) {
-              window.player.currentTime = window.hls.liveSyncPosition;
-              if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]  Hls  Sync  Edge  ->  ${window.hls.liveSyncPosition.toFixed(1)}s`);
-          } else if (isYtLive && window.player.embed && window.player.embed.seekTo) {
-              //   YouTube  Live  Edge  Jump  Using  High  Target  Cap
-              window.player.embed.seekTo(999999999, true);
-              if (window.DEBUG_MODE) console.log('[  LIVE  JUMP  ]  YouTube  Live  Edge  Requested');
-          } else if (media && media.seekable && media.seekable.length > 0) {
-              //   Native  Hls  And  Html5  Live  Edge  Jump  With  2  Second  Safety  Buffer
-              const seekStart = media.seekable.start(0);
-              const seekEnd = media.seekable.end(media.seekable.length - 1);
-              if (isFinite(seekEnd) && seekEnd > seekStart) {
-                  const target = Math.max(seekStart, seekEnd - 2);
+              window._seekLockUntil = 0;
+              vibrate();
+
+              if (window.shakaPlayer && window.shakaPlayer.isLive() && media) {
+                  const range = window.shakaPlayer.seekRange();
+                  if (range && range.end > range.start) {
+                      //   Land  4s  Inside  Shaka  Live  Edge  To  Avoid  Unpublished  404  Segments  While  Turning  Live  Green
+                      const target = Math.max(range.start + 1, range.end - 4);
+                      media.currentTime = target;
+                      window.ytMaxSeen = range.end;
+                      showToast('🟢   Jumped  To  Live');
+                      if (window.DEBUG_MODE) {
+                          console.log(`[  LIVE  JUMP  ]   Shaka  Edge   ->   ${target.toFixed(1)} s   |   Range   :   ${range.start.toFixed(1)}-${range.end.toFixed(1)}`);
+                      }
+                  }
+              } else if (!window._triedNativeHlsFallback && window.hls && media) {
+                  const seekEnd = (media.seekable && media.seekable.length) ? media.seekable.end(media.seekable.length - 1) : 0;
+                  const hlsTarget = window.hls.liveSyncPosition || (seekEnd > 3 ? seekEnd - 3 : 0);
+                  if (hlsTarget > 0) {
+                      media.currentTime = hlsTarget;
+                      window.ytMaxSeen = hlsTarget;
+                      showToast('🟢   Jumped  To  Live');
+                      if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]   Hls  Sync  Edge   ->   ${hlsTarget.toFixed(1)} s`);
+                  }
+              } else if (isYtLive && window.player.embed && typeof window.player.embed.seekTo === 'function') {
+                  window.player.embed.seekTo(999999999, true);
+                  window.ytMaxSeen = undefined;
+                  showToast('🟢   Jumped  To  Live');
+                  if (window.DEBUG_MODE) console.log('[  LIVE  JUMP  ]   Youtube  Live  Edge  Requested');
+              } else if (media && media.seekable && media.seekable.length > 0) {
+                  const seekStart = media.seekable.start(0);
+                  const seekEnd = media.seekable.end(media.seekable.length - 1);
+                  if (isFinite(seekEnd) && seekEnd > seekStart) {
+                      const target = Math.max(seekStart, seekEnd - 3);
+                      media.currentTime = target;
+                      window.ytMaxSeen = seekEnd;
+                      showToast('🟢   Jumped  To  Live');
+                      if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]   Native  Seekable  Edge   ->   ${target.toFixed(1)} s`);
+                  }
+              } else if (isFinite(window.ytMaxSeen) && window.ytMaxSeen > 0 && media) {
+                  const target = Math.max(0, window.ytMaxSeen - 3);
                   media.currentTime = target;
-                  if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]  Native  Seekable  Edge  ->  ${target.toFixed(1)}s`);
+                  showToast('🟢   Jumped  To  Live');
+                  if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]   Tracked  Live  Edge   ->   ${target.toFixed(1)} s`);
+              } else if (media && isFinite(media.duration) && media.duration > 0) {
+                  media.currentTime = media.duration;
               }
-          } else if (isFinite(window.ytMaxSeen) && window.ytMaxSeen > 0 && media) {
-              const target = Math.max(0, window.ytMaxSeen - 2);
-              media.currentTime = target;
-              if (window.DEBUG_MODE) console.log(`[  LIVE  JUMP  ]  Tracked  Live  Edge  ->  ${target.toFixed(1)}s`);
-          } else if (window.player.duration && isFinite(window.player.duration)) {
-              window.player.currentTime = window.player.duration;
-          }
 
-          window.player.play().catch(() => {});
+              //   Resume  Playback  Safely  Guarding  Against  Non  Promise  Return  Values
+              const playPromise = media && typeof media.play === 'function' ? media.play() : window.player.play();
+              if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+              setTimeout(updateProgressFromPlayer, 150);
+          } catch (liveJumpErr) {
+              console.error(`[  LIVE  JUMP  ERROR  ]   Failed   :   ${liveJumpErr?.message || liveJumpErr}`);
+          }
       });
   }
 
@@ -6422,16 +6636,18 @@ window.startSessionTracking = function() {
         ['waiting', 'stalled', 'playing', 'canplay', 'error'].forEach(evName => {
           m.addEventListener(evName, () => {
             const errInfo = (evName === 'error' && m.error) ? ` | Code: ${m.error.code} (${m.error.message || ''})` : '';
-            console.log(`[  NATIVE  EVENT  ]   ${evName.toUpperCase()}   |   Pos: ${m.currentTime.toFixed(1)}s   |   ReadyState: ${m.readyState}${errInfo}`);
+            console.log(`[  NATIVE  EVENT  ]   ${evName.toUpperCase()}   |   Pos   :   ${m.currentTime.toFixed(1)} s   |   ReadyState   :   ${m.readyState}${errInfo}`);
           });
         });
       }
 
-      setInterval(() => {
+      //   Clear  Previous  Debug  Buffer  Interval  So  Youtube  Clean  Rebuild  Never  Stacks  Timers
+      if (window._debugBufferTimerId) clearInterval(window._debugBufferTimerId);
+      window._debugBufferTimerId = setInterval(() => {
           if (!window.player || !window.player.media) return;
           const vid = window.player.media;
           const isUsingVercel = (vid.currentSrc || '').includes('/api/proxy');
-          const quotaTag = isUsingVercel ? 'Vercel Proxy' : 'Direct CDN (0 Vercel Quota)';
+          const quotaTag = isUsingVercel ? 'Vercel  Proxy' : 'Direct  Cdn   (  0  Vercel  Quota  )';
 
           if (vid.buffered.length > 0) {
               const bufEnd = vid.buffered.end(vid.buffered.length - 1);
@@ -6439,7 +6655,7 @@ window.startSessionTracking = function() {
               if (Number.isFinite(vid.duration) && vid.duration > 0) {
                   const percent = ((bufEnd / vid.duration) * 100).toFixed(1);
                   if (percent < 99.9) {
-                      console.log(`[  NETWORK  ]   Buffered  :  ${percent}%  (${Math.floor(bufEnd)}s of ${Math.floor(vid.duration)}s)  |  ${quotaTag}`);
+                      console.log(`[  NETWORK  ]   Buffered   :   ${percent}%   (  ${Math.floor(bufEnd)}s   Of   ${Math.floor(vid.duration)}s  )   |   ${quotaTag}`);
                   }
               } else {
                   const ranges = [];
@@ -6447,17 +6663,16 @@ window.startSessionTracking = function() {
                       ranges.push(`${vid.buffered.start(i).toFixed(1)}-${vid.buffered.end(i).toFixed(1)}`);
                   }
                   const sr = (window.shakaPlayer && window.shakaPlayer.isLive()) ? window.shakaPlayer.seekRange() : null;
-                  const srText = sr ? ` | Seek: ${sr.start.toFixed(1)}-${sr.end.toFixed(1)}` : '';
-                  console.log(`[ NATIVE BUFFER ] Ahead: ${ahead}s | Pos: ${vid.currentTime.toFixed(1)}s | Ranges: [${ranges.join(', ')}]${srText} | RS: ${vid.readyState}`);
+                  const srText = sr ? `  |  Seek   :   ${sr.start.toFixed(1)}-${sr.end.toFixed(1)}` : '';
+                  console.log(`[  NATIVE  BUFFER  ]   Ahead   :   ${ahead}s   |   Pos   :   ${vid.currentTime.toFixed(1)}s   |   Ranges   :   [  ${ranges.join(',  ')}  ]${srText}   |   RS   :   ${vid.readyState}`);
               }
           }
       }, 4000);
     }
 
-    
-    //   👇🏻  EVENT  SUPPRESSION  FIX  :  Google's  iframe   Frequently  Blocks  The  " timeupdate "  Event  On  Live  Streams  .
-    //   If  The  Event  Doesn't  Fire  ,,   The  Omni - Scraper  Never  Runs  .   This  Forces  it  To  Run  Every  1 - Second  .
-    setInterval(() => {
+    //   Clear  Previous  Progress  Interval  So  Youtube  Clean  Rebuild  Never  Stacks  Timers
+    if (window._progressPollTimerId) clearInterval(window._progressPollTimerId);
+    window._progressPollTimerId = setInterval(() => {
         if (window.player && !window.player.paused) {
             updateProgressFromPlayer();
         }
