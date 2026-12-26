@@ -283,7 +283,7 @@
       transform: translateZ(0);
     }
 
-    /*   Avoid  Forcing  Extra  Gpu  Backing  Texture  On  Oversized  Cross  Origin  Youtube  Iframes   */
+    /*   Promote  Youtube  Iframe  To  its  Own  Isolated  Gpu  Layer  So  Page  Overlays  Never  Slow  Video  Frames   */
     #playerWrapper iframe {
       width: 100%;
       height: 100%;
@@ -291,6 +291,8 @@
       background: black;
       display: block;
       touch-action: manipulation;
+      transform: translateZ(0);
+      will-change: transform;
     }
 
     /*   ✅  Force  Plyr  Wrapper  Itself  To  Always  Stay  16:9   */
@@ -920,18 +922,15 @@
       transition: width 0.24s cubic-bezier(0.4, 0, 0.2, 1), height 0.24s cubic-bezier(0.4, 0, 0.2, 1) !important;
     }
 
-    /*   Pure  Gpu  Continuous  Water  Wave  Flow  Running  Smoothly  Even  When  Paused  And  On  Low  Ram   */
+    /*   Smooth  Css  Water  Wave  Flow  Without  Allocating  6  Permanent  Svg  Will  Change  Gpu  Textures   */
     .gpu-wave-level {
       transition: transform 0.45s ease-out;
-      will-change: transform;
     }
     .gpu-wave-1 {
       animation: gpuWaveSlide1 3.1s linear infinite;
-      will-change: transform;
     }
     .gpu-wave-2 {
       animation: gpuWaveSlide2 2.35s linear infinite;
-      will-change: transform;
     }
     @keyframes gpuWaveSlide1 {
       0% { transform: translate3d(-30px, 0, 0); }
@@ -1466,6 +1465,7 @@
       width: 62px;
       height: 62px;
       margin: 0 auto 14px;
+      padding: 4px;
       border-radius: 50%;
       overflow: hidden;
       position: relative;
@@ -1474,10 +1474,19 @@
       align-items: center;
       justify-content: center;
       box-shadow: var(--neo-shadow-sm);
-      border: 1px solid var(--glass-border);
+      border: 2px solid var(--glass-border);
+      contain: strict;
+    }
+    /*   Pure  Css  Circular  Mask  Eliminating  Per  Frame  Svg  Clip  Path  Rasterization  On  Mobile   */
+    .wave-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: var(--wave-bg);
+      position: relative;
     }
     .wave-circle svg { width: 100%; height: 100%; display: block; }
-    .wave-circle svg circle[fill="#fff"] { fill: var(--wave-bg); transition: fill 0.3s ease; }
 
     #liveIndicator {
       background: var(--live-pill-bg) !important;
@@ -7038,25 +7047,23 @@ function createWaveCircle(
   color2 = "#1d5ee9",                 //   Bottom  of  Water  Gradient
   ringColor = "#1d5ee9"               //   Only  Outer  Ring  Color   (  Customizable  )
 ) {
-  const SIZE = 60;                    //   Total  SVG  Size
+  const SIZE = 50;                    //   Inner  Water  SVG  Size
   const svgNS = "http://www.w3.org/2000/svg";
   const container = document.getElementById(containerId);
+  if (!container) return { update() {} };
 
-  //   Outer  Ring  Radius
-  const outerR = SIZE / 2 - 2;
-  //   Inner  Circle  Radius   (  For  Water  Area  )  –  Slightly  Smaller  To  Create  The  " gap "
-  const innerR = outerR - 4;          //   Gap  Size  =  4px  ,,   Adjust  if  Needed
+  //   Apply  Configurable  Outer  Ring  Directly  Via  Css  Border  Instead  Of  Svg  Stroke
+  container.style.borderColor = ringColor;
 
-  //   Create SVG Container
+  const innerMask = document.createElement("div");
+  innerMask.className = "wave-inner";
+
   const svg = document.createElementNS(svgNS, "svg");
   svg.setAttribute("width", SIZE);
   svg.setAttribute("height", SIZE);
   svg.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
 
-  //   ======   Defs   (  Gradient  +  Clip  )   ======
   const defs = document.createElementNS(svgNS, "defs");
-
-  //   Gradient  For  The  Water
   const grad = document.createElementNS(svgNS, "linearGradient");
   grad.id = containerId + "grad";
   grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0");
@@ -7072,36 +7079,7 @@ function createWaveCircle(
   grad.appendChild(stop1);
   grad.appendChild(stop2);
   defs.appendChild(grad);
-
-  //   Clip - Path   (  Only  Inside  The  Smaller  Inner  Circle  )
-  const clip = document.createElementNS(svgNS, "clipPath");
-  clip.id = containerId + "clip";
-  const circle = document.createElementNS(svgNS, "circle");
-  circle.setAttribute("cx", SIZE / 2);
-  circle.setAttribute("cy", SIZE / 2);
-  circle.setAttribute("r", innerR);
-  clip.appendChild(circle);
-  defs.appendChild(clip);
-
   svg.appendChild(defs);
-
-  //   ======   Background  Inner  Circle   ======
-  const bgCircle = document.createElementNS(svgNS, "circle");
-  bgCircle.setAttribute("cx", SIZE / 2);
-  bgCircle.setAttribute("cy", SIZE / 2);
-  bgCircle.setAttribute("r", innerR);
-  bgCircle.setAttribute("fill", "#fff");             //   White  Background  Behind  Waves
-  svg.appendChild(bgCircle);
-
-  //   ======   Outer  Ring   ======
-  const outerRing = document.createElementNS(svgNS, "circle");
-  outerRing.setAttribute("cx", SIZE / 2);
-  outerRing.setAttribute("cy", SIZE / 2);
-  outerRing.setAttribute("r", outerR);
-  outerRing.setAttribute("fill", "none");
-  outerRing.setAttribute("stroke", ringColor);       //   Configurable  Ring  Color
-  outerRing.setAttribute("stroke-width", 2);
-  svg.appendChild(outerRing);
 
   //   Precompute  Seamless  Periodic  Sine  Wave  Path  Once  At  Boot  For  Zero  Cpu  Gpu  Animation
   function buildSeamlessWavePath(totalWidth, wavelength, amp, yOffset) {
@@ -7115,10 +7093,7 @@ function createWaveCircle(
     return d;
   }
 
-  //   Clipped  Water  Container  With  Gpu  Level  Group  And  Two  Independent  Flowing  Wave  Layers
-  const g = document.createElementNS(svgNS, "g");
-  g.setAttribute("clip-path", `url(#${clip.id})`);
-
+  //   Gpu  Level  Group  Masked  By  Css  Border  Radius   (  Zero  Svg  Clip  Path  Overhead  )
   const levelGroup = document.createElementNS(svgNS, "g");
   levelGroup.setAttribute("class", "gpu-wave-level");
   levelGroup.style.transform = `translate3d(0, ${SIZE}px, 0)`;
@@ -7137,9 +7112,9 @@ function createWaveCircle(
 
   levelGroup.appendChild(wave1);
   levelGroup.appendChild(wave2);
-  g.appendChild(levelGroup);
-  svg.appendChild(g);
-  container.appendChild(svg);
+  svg.appendChild(levelGroup);
+  innerMask.appendChild(svg);
+  container.appendChild(innerMask);
 
   //   Public  Api  Updates  Vertical  Water  Height  Only  When  Progress  Changes  While  Gpu  Keeps  Flowing
   let lastProgress = -1;
@@ -7153,6 +7128,7 @@ function createWaveCircle(
     }
   };
 }
+
   
 //   Init  After  DOM
 window.watchedWave = createWaveCircle("watchedWave", "#6faeff", "#1d5ee9", "#9c0892");           //   ✅  Pinkish  Ring
