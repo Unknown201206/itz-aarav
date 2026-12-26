@@ -5653,7 +5653,7 @@ function injectInlineVolumeSlider() {
   volContainer.appendChild(volumeSlider);
   muteBtn.insertAdjacentElement('afterend', volContainer);
 
-  //   Intercept  Mute  Button  Cleanly  Without  Fighting  Plyr  Or  Blasting  Volume  To  100  Percent
+  //   Intercept  Mute  Button  Cleanly  Without  Sending  Redundant  Volume  Commands  To  Youtube  Iframe
   muteBtn.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -5668,16 +5668,26 @@ function injectInlineVolumeSlider() {
         clearTimeout(volumeAutoHideTimeout);
         volumeAutoHideTimeout = null;
       }
+      if (window.DEBUG_MODE) console.log('[  VOLUME  ]   Closed  Inline  Volume  Slider');
     } else {
-      //   Preserve  User  Volume  Unless  Currently  Muted  Or  Zero
+      //   Only  Unmute  Or  Adjust  Volume  When  Actually  Muted  Or  Zero  To  Avoid  Iframe  Audio  Reset
       closeAllMenus('inlineVolumeSlider');
-      const safeVol = (player.muted || player.volume <= 0.01) ? 1 : player.volume;
-      player.muted = false;
-      player.volume = safeVol;
+      const currentVol = Number(player.volume);
+      const needsUnmute = Boolean(player.muted || !Number.isFinite(currentVol) || currentVol <= 0.01);
+      const safeVol = needsUnmute ? 1 : currentVol;
+
+      if (needsUnmute) {
+        player.muted = false;
+        player.volume = safeVol;
+      }
       volumeSlider.value = safeVol;
       volContainer.style.display = 'flex';
       setTimeout(() => volContainer.classList.add('menu-show'), 10);
       muteBtn.style.background = '#14b9ff';       //   😍  <==   Apply  Your  Desired  Background  Color  Here
+
+      if (window.DEBUG_MODE) {
+        console.log(`[  VOLUME  ]   Opened  Slider   |   Vol   :   ${Math.round(safeVol * 100)} %   |   Unmuted   :   ${needsUnmute}`);
+      }
 
       //   ✅  Clear Any Existing Timer Before Setting New One
       if (volumeAutoHideTimeout) clearTimeout(volumeAutoHideTimeout);
@@ -5693,16 +5703,19 @@ function injectInlineVolumeSlider() {
 
   //   Volume Slider Logic
   volumeSlider.addEventListener('input', function(){
-    player.volume = this.value;
-    player.muted = (Number(this.value) < 0.01);
+    const nextVol = Number(this.value);
+    player.volume = nextVol;
+    const shouldMute = nextVol < 0.01;
+    if (Boolean(player.muted) !== shouldMute) player.muted = shouldMute;
   });
 
   player.on('volumechange', () => {
     volumeSlider.value = player.volume;
   });
 
-  //   Hide  Slider  On  Outside  Click
+  //   Hide  Slider  On  Outside  Click  Only  When  Popup  Is  Actually  Open
   document.addEventListener('click', function(ev){
+    if (volContainer.style.display === 'none') return;
     if (!volContainer.contains(ev.target) &&
         ev.target !== muteBtn
     ) {
