@@ -2549,7 +2549,7 @@ function initAllPlayerEvents(plyrInstance) {
     clearTimeout(waitingDebounceTimer);
     waitingDebounceTimer = setTimeout(() => {
       if (!player.paused && !player.ended) showCustomLoader();
-    }, 450);
+    }, 200);
   });
   player.on('seeking', () => {
     //   Show  Loader  On  Seek  Only  When  Playhead  is  Not  Already  at  The  End
@@ -2634,8 +2634,12 @@ function initAllPlayerEvents(plyrInstance) {
     if (code === 3) {
       ytBufferStartMs = Date.now();
       clearTimeout(ytBufferDebounceTimer);
-      //   Allow  4s  After  Playback  Starts  So  Youtube  Abr  Switches  Hold  Last  Frame  Smoothly  Without  Black  Curtain
-      const debounceMs = hasPlayedOnce ? 4000 : 800;
+      //   Instant  Spinner  On  Initial  Load  ,,   250ms  During  Playback  To  Skip  Tiny  50ms  Blips  Only
+      if (!hasPlayedOnce) {
+        showCustomLoader();
+        return;
+      }
+      const debounceMs = 250;
       ytBufferDebounceTimer = setTimeout(() => {
         const liveState = player.embed?.getPlayerState?.();
         if (liveState === 3 && !player.paused && !player.ended) {
@@ -7112,7 +7116,8 @@ function createWaveCircle(
   //   Gpu  Level  Group  Masked  By  Css  Border  Radius   (  Zero  Svg  Clip  Path  Overhead  )
   const levelGroup = document.createElementNS(svgNS, "g");
   levelGroup.setAttribute("class", "gpu-wave-level");
-  levelGroup.style.transform = `translate3d(0, ${SIZE}px, 0)`;
+  //   Start  Below  Wave  Crest  Height  So  0  Percent  Shows  Zero  Water  Peeking  At  Bottom
+  levelGroup.style.transform = `translate3d(0, ${SIZE + 4}px, 0)`;
 
   const wave1 = document.createElementNS(svgNS, "path");
   wave1.setAttribute("class", "gpu-wave-1");
@@ -7139,7 +7144,8 @@ function createWaveCircle(
       const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
       if (Math.abs(clamped - lastProgress) < 0.002) return;
       lastProgress = clamped;
-      const levelY = (SIZE - clamped * SIZE).toFixed(2);
+      //   Map  0  To  SIZE + 4  (  Fully  Empty  )   And  1  To  -5  (  Fully  Filled  Above  Wave  Troughs  )
+      const levelY = ((SIZE + 4) - clamped * (SIZE + 9)).toFixed(2);
       levelGroup.style.transform = `translate3d(0, ${levelY}px, 0)`;
     }
   };
