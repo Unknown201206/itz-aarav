@@ -568,6 +568,7 @@
       letter-spacing: 0.01em;
       color: #ffffff;
       line-height: 1.2;
+      white-space: pre-wrap;
     }
     .err-msg {
       font-size: 0.68rem;
@@ -575,6 +576,7 @@
       color: #cbd5e1;
       line-height: 1.35;
       max-width: 310px;
+      white-space: pre-wrap;
     }
     .err-code {
       font-size: 0.60rem;
@@ -601,6 +603,7 @@
       font-weight: 800;
       letter-spacing: 0.02em;
       color: #ffffff;
+      white-space: pre;
       cursor: pointer;
       transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
     }
@@ -2391,10 +2394,10 @@ window.showPlayerError = function (titleText, msgText, codeText = '') {
   const codeEl = document.getElementById('errCode');
 
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const finalTitle = offline ? 'No  Internet  Connection'   :   (titleText || 'Unable  To  Play  Video');
+  const finalTitle = offline ? 'No  Internet  Connection' : (titleText || 'Unable  To  Play  Video');
   const finalMsg = offline
-    ? 'Check your internet connection and tap Retry to reload the stream.'
-    : (msgText || 'The stream link may be broken, expired, or temporarily unavailable.');
+    ? 'Check  Your  Internet  Connection  &  Tap  Retry  To  Reload  The  Stream  .'
+    : (msgText || 'The  Stream  Link  May  Be  Broken  ,,   Expired  ,,   Or  Temporarily  Unavailable  .');
   const finalCode = offline ? 'OFFLINE' : codeText;
 
   if (titleEl) titleEl.textContent = finalTitle;
@@ -2585,30 +2588,30 @@ function initAllPlayerEvents(plyrInstance) {
     if (player.provider === 'youtube') {
       const ytCode = Number(event?.detail?.code ?? event?.detail?.plyr?.embed?.errorCode ?? 0);
       const ytMap = {
-        2: ['Invalid YouTube Video ID', 'This YouTube video link is invalid or malformed.'],
-        5: ['Playback Not Supported', 'Your browser could not play this YouTube video format.'],
-        100: ['Video Unavailable', 'This video was removed, deleted, or set to private on YouTube.'],
-        101: ['Embedding Disabled', 'The video owner blocked playback on external websites.'],
-        150: ['Embedding Disabled', 'The video owner blocked playback on external websites.']
+        2: ['Invalid  YouTube  Video  ID', 'This  YouTube  Video  Link  Is  Invalid  Or  Malformed  .'],
+        5: ['Playback  Not  Supported', 'Your  Browser  Could  Not  Play  This  YouTube  Video  Format  .'],
+        100: ['Video  Unavailable', 'This  Video  Was  Removed  ,,   Deleted  ,,   Or  Set  To  Private  On  YouTube  .'],
+        101: ['Embedding  Disabled', 'The  Video  Owner  Blocked  Playback  On  External  Websites  .'],
+        150: ['Embedding  Disabled', 'The  Video  Owner  Blocked  Playback  On  External  Websites  .']
       };
-      const [t, m] = ytMap[ytCode] || ['YouTube Playback Failed', 'Could not load this YouTube video right now.'];
+      const [t, m] = ytMap[ytCode] || ['YouTube  Playback  Failed', 'Could  Not  Load  This  YouTube  Video  Right  Now  .'];
       window.showPlayerError(t, m, ytCode ? `YT_ERR_${ytCode}` : 'YT_ERROR');
       return;
     }
 
-    //   Let  Shaka  And  Hls  Js  Finish  Their  Own  Auto  Recovery  And  Fallback  Chains  First
+    //   Let  Shaka  &  Hls  Js  Finish  Their  Own  Auto  Recovery  &  Fallback  Chains  First
     if (window.shakaPlayer || (window.hls && !window._triedNativeHlsFallback)) return;
 
     //   Handle  Direct  Html5  Mp4  &  Native  Hls  Media  Errors
     const mErr = player.media?.error;
     const code = mErr ? mErr.code : 0;
     const mediaMap = {
-      1: ['Playback Aborted', 'Video loading was cancelled before playback could start.'],
-      2: ['Network Error', 'Connection dropped while loading the video. Check your network and retry.'],
-      3: ['Video Decode Error', 'This video file appears corrupted or uses an unsupported codec.'],
-      4: ['Video Unavailable or Broken Link', 'The video URL is broken, expired, blocked, or not supported by this browser.']
+      1: ['Playback  Aborted', 'Video  Loading  Was  Cancelled  Before  Playback  Could  Start  .'],
+      2: ['Network  Error', 'Connection  Dropped  While  Loading  The  Video  .   Check  Your  Network  &  Retry  .'],
+      3: ['Video  Decode  Error', 'This  Video  File  Appears  Corrupted  Or  Uses  An  Unsupported  Codec  .'],
+      4: ['Video  Unavailable  Or  Broken  Link', 'The  Video  URL  Is  Broken  ,,   Expired  ,,   Blocked  ,,   Or  Not  Supported  By  This  Browser  .']
     };
-    const [t, m] = mediaMap[code] || ['Stream Failed to Load', 'Unable to load this video link right now.'];
+    const [t, m] = mediaMap[code] || ['Stream  Failed  To  Load', 'Unable  To  Load  This  Video  Link  Right  Now  .'];
     window.showPlayerError(t, m, code ? `MEDIA_ERR_${code}` : 'MEDIA_ERROR');
   });
 
@@ -3316,20 +3319,20 @@ if (isDrmOrDash && videoElement) {
         logShakaDetail(err, "DRM  LOAD  FAIL");
         const code = err?.code || 0;
         const httpStatus = Array.isArray(err?.data) ? err.data[1] : null;
-        let errTitle = 'Stream Failed to Load';
-        let errMsg = 'Could not load this live or DRM stream right now.';
+        let errTitle = 'Stream  Failed  To  Load';
+        let errMsg = 'Could  Not  Load  This  Live  Or  DRM  Stream  Right  Now  .';
         if (httpStatus === 401 || httpStatus === 403) {
-          errTitle = 'Stream Link Expired';
-          errMsg = 'The stream token expired or access was denied by the server.';
+          errTitle = 'Stream  Link  Expired';
+          errMsg = 'The  Stream  Token  Expired  Or  Access  Was  Denied  By  The  Server  .';
         } else if (httpStatus === 404) {
-          errTitle = 'Stream Not Found (404)';
-          errMsg = 'This channel or broadcast is currently offline or removed.';
+          errTitle = 'Stream  Not  Found   (  404  )';
+          errMsg = 'This  Channel  Or  Broadcast  Is  Currently  Offline  Or  Removed  .';
         } else if (code === 4012 || code === 6001 || code === 6007 || code === 6008) {
-          errTitle = 'DRM Key / License Error';
-          errMsg = 'Unable to decrypt this stream. The DRM key or license may be invalid.';
+          errTitle = 'DRM  Key  /  License  Error';
+          errMsg = 'Unable  To  Decrypt  This  Stream  .   The  DRM  Key  Or  License  May  Be  Invalid  .';
         } else if (code === 1001 || code === 1002) {
-          errTitle = 'Network / Server Unreachable';
-          errMsg = 'Could not connect to the stream server. Try again in a moment.';
+          errTitle = 'Network  /  Server  Unreachable';
+          errMsg = 'Could  Not  Connect  To  The  Stream  Server  .   Try  Again  In  A  Moment  .';
         }
         window.showPlayerError(errTitle, errMsg, code ? `SHAKA_${code}` : (httpStatus ? `HTTP_${httpStatus}` : 'DRM_ERROR'));
       } finally {
@@ -4583,7 +4586,7 @@ else if (provider === "hls" && videoElement) {
 } else if (provider === "iframe") {
   const loader = document.getElementById('playerLoader');
   if (loader) loader.classList.remove('show');
-} else {
+} else if (videoElement) {
   //   Patch  Youtube  Iframe  Src  Before  Plyr  Builds  it  So  Native  Controls  &  Gear  Icon  Exist  Under  Crop  Shield
   if (provider === "youtube" && !window._ytControlsPatchInstalled) {
     window._ytControlsPatchInstalled = true;
