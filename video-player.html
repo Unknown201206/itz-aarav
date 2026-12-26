@@ -142,6 +142,32 @@
       user-select: none;  */
 
 
+    /*   Precision  Fixed  Pixel  Youtube  Crop  Replacing  Plyr  240  Percent  Stretch  So  Mobile  Stops  Auto  Forcing  4K   */
+    .plyr--youtube:not(.yt-quality-unlocked) .plyr__video-embed {
+      overflow: hidden !important;
+    }
+    .plyr--youtube:not(.yt-quality-unlocked) .plyr__video-embed__container {
+      position: absolute !important;
+      left: 0 !important;
+      right: 0 !important;
+      top: -80px !important;
+      width: 100% !important;
+      height: calc(100% + 160px) !important;
+      padding-bottom: 0 !important;
+      margin: 0 auto !important;
+      transform: none !important;
+    }
+    /*   Keep  Fullscreen  Youtube  Iframe  Locked  To  True  16:9  Width  On  20:9  Phones  &  Ultrawides  With  Zero  Cropping   */
+    .plyr--youtube.plyr--fullscreen-active:not(.yt-quality-unlocked) .plyr__video-embed {
+      width: 100% !important;
+      height: 100% !important;
+      padding-bottom: 0 !important;
+      overflow: hidden !important;
+    }
+    .plyr--youtube.plyr--fullscreen-active:not(.yt-quality-unlocked) .plyr__video-embed__container {
+      max-width: calc(100vh * 16 / 9) !important;
+    }
+
     /*   Default  Invisible  Shield  Blocking  Accidental  Taps  On  Youtube  Iframe   */
     .plyr__video-wrapper iframe {
       pointer-events: none !important;
@@ -153,6 +179,7 @@
       position: absolute !important;
       inset: 0 !important;
       width: 100% !important;
+      max-width: none !important;
       height: 100% !important;
       padding-bottom: 0 !important;
       transform: none !important;
@@ -199,6 +226,15 @@
     #ytQualityBtn:hover {
       background: #14b9ff;
     }
+    /*   Subtle  Glow  Hint  On  HD  Button  When  Smart  Decoder  Guard  Detects  4K  Device  Ceiling   */
+    @keyframes ytHdSuggestPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(20, 185, 255, 0.75); background: #2563eb; }
+      50% { box-shadow: 0 0 12px 3px rgba(20, 185, 255, 0.90); background: #14b9ff; }
+    }
+    #ytQualityBtn.yt-hd-suggest {
+      animation: ytHdSuggestPulse 1.1s ease-in-out infinite;
+    }
+
 
     /*   Compact  Top  Left  Countdown  Pill  Keeping  Top  Right  &  Bottom  Right  Youtube  Gear  Clear   */
     #ytUnlockBanner {
@@ -1248,6 +1284,16 @@
     #playerCard:hover::before {
       opacity: 1;
     }
+    /*   Release  Stuck  Mobile  Touch  Hover  Transform  Once  Video  Plays  So  4K  Gets  Hardware  Video  Overlay   */
+    @media (hover: none), (pointer: coarse) {
+      #playerCard.card-playing-settle:hover {
+        transform: none;
+      }
+      #playerCard.card-playing-settle:hover::before {
+        opacity: 0;
+      }
+    }
+
     #playerWrapper,
     #playerWrapper > div,
     #playerWrapper video,
@@ -2599,8 +2645,23 @@ function initAllPlayerEvents(plyrInstance) {
     hideCustomLoader();
     window.hidePlayerError();
   });
+  let cardSettleTimer = null;
+  function scheduleMobileCardSettle() {
+    clearTimeout(cardSettleTimer);
+    cardSettleTimer = setTimeout(() => {
+      if (window.player && !window.player.paused && !window.player.ended) {
+        document.getElementById('playerCard')?.classList.add('card-playing-settle');
+      }
+    }, 600);
+  }
+  function clearMobileCardSettle() {
+    clearTimeout(cardSettleTimer);
+    document.getElementById('playerCard')?.classList.remove('card-playing-settle');
+  }
+
   player.on('playing', () => {
     hasPlayedOnce = true;
+    scheduleMobileCardSettle();
     hideCustomLoader();
     window.hidePlayerError();
   });
@@ -2611,7 +2672,11 @@ function initAllPlayerEvents(plyrInstance) {
     }
   });
   player.on('seeked', hideCustomLoader);
-  player.on('ended', hideCustomLoader);
+  player.on('ended', () => {
+    clearMobileCardSettle();
+    hideCustomLoader();
+  });
+
   player.on('loadeddata', () => {
     hideCustomLoader();
     window.hidePlayerError();
@@ -2652,24 +2717,69 @@ function initAllPlayerEvents(plyrInstance) {
     window.showPlayerError(t, m, code ? `MEDIA_ERR_${code}` : 'MEDIA_ERROR');
   });
 
-  //   Debounce  Youtube  Buffering  So  Normal  1s  To  3s  Abr  Quality  Switches  Never  Flash  Black  Spinner  Or  Close  Menus
+  //   Instant  Custom  Spinner  Coverage  +  Viewport  Telemetry  +  Smart  4K  Decoder  Ceiling  Guard  For  Youtube
   let ytBufferStartMs = 0;
+  let ytViewportLogged = false;
+  let ytDecoderStallTimes = [];
+  let ytDecoderHintShown = false;
+
   player.on('statechange', (event) => {
     const code = event?.detail?.code;
+    const ytCurNum = Number(player.embed?.getCurrentTime?.() || 0);
+    const ytDurNum = Number(player.embed?.getDuration?.() || 0);
+    const ytLoadedFrac = Number(player.embed?.getVideoLoadedFraction?.() || 0);
+    const ytQual = player.embed?.getPlaybackQuality?.() || 'auto';
+    const bufferedAheadSec = (ytDurNum > 0 && ytLoadedFrac > 0)
+      ? Math.max(0, (ytLoadedFrac * ytDurNum) - ytCurNum)
+      : 0;
+
     if (window.DEBUG_MODE && (code === 3 || code === 1 || code === 2)) {
       const stateNames = { 1: 'Playing', 2: 'Paused', 3: 'Buffering' };
-      const ytCur = Number(player.embed?.getCurrentTime?.() || 0).toFixed(1);
-      const ytBuf = Math.round(Number(player.embed?.getVideoLoadedFraction?.() || 0) * 100);
-      const ytQual = player.embed?.getPlaybackQuality?.() || 'auto';
+      const ytBuf = Math.round(ytLoadedFrac * 100);
       const durNote = (code === 1 && ytBufferStartMs > 0) ? `   |   BufTime  :  ${Date.now() - ytBufferStartMs} ms` : '';
-      console.log(`[  YT  STATE  ]   State  :  ${stateNames[code]}   |   Cur  :  ${ytCur} s   |   Loaded  :  ${ytBuf} %   |   Qual  :  ${ytQual}${durNote}`);
+      const aheadNote = bufferedAheadSec > 0 ? `   |   Ahead  :  ${bufferedAheadSec.toFixed(1)} s` : '';
+      console.log(`[  YT  STATE  ]   State  :  ${stateNames[code]}   |   Cur  :  ${ytCurNum.toFixed(1)} s   |   Loaded  :  ${ytBuf} %${aheadNote}   |   Qual  :  ${ytQual}${durNote}`);
+
+      //   Log  Iframe  Css  &  Physical  Pixel  Size  Once  On  First  Playing  State  To  Verify  Precision  Crop
+      if (code === 1 && !ytViewportLogged) {
+        ytViewportLogged = true;
+        const ytFrame = document.querySelector('.plyr--youtube iframe');
+        if (ytFrame) {
+          const r = ytFrame.getBoundingClientRect();
+          const dpr = Number(window.devicePixelRatio || 1);
+          console.log(`[  YT  VIEWPORT  ]   Iframe  :  ${Math.round(r.width)}x${Math.round(r.height)}  Css   |   Physical  :  ${Math.round(r.width * dpr)}x${Math.round(r.height * dpr)}  px   |   Dpr  :  ${dpr.toFixed(2)}`);
+        }
+      }
     }
+
     if (code === 3) {
       ytBufferStartMs = Date.now();
       clearTimeout(ytBufferDebounceTimer);
+
       //   Cover  Youtube  Native  Spinner  Instantly  At  0ms  So  Only  Custom  Loader  Is  Ever  Visible
       if (!player.paused && !player.ended) {
         showCustomLoader();
+      }
+
+      //   Detect  Hardware  Decoder  Ceiling  Stalls   (  4K  Or  Highres  Stalling  While  > 4s  Already  Buffered  Ahead  )
+      const isUltraRes = ytQual === 'hd2160' || ytQual === 'highres';
+      if (hasPlayedOnce && isUltraRes && bufferedAheadSec > 4 && !ytDecoderHintShown) {
+        const nowMs = Date.now();
+        ytDecoderStallTimes = ytDecoderStallTimes.filter((t) => (nowMs - t) < 45000);
+        ytDecoderStallTimes.push(nowMs);
+
+        if (ytDecoderStallTimes.length >= 2) {
+          ytDecoderHintShown = true;
+          if (window.DEBUG_MODE) {
+            console.warn(`[  YT  DECODER  GUARD  ]   Detected  Repeated  ${ytQual}  Decoder  Stalls  With   ${bufferedAheadSec.toFixed(1)} s   Buffered  Ahead`);
+          }
+          showToast('⚡  4K  Too  Heavy  For  Device   •   Tap  HD  →  1080p');
+          const hdBtn = document.getElementById('ytQualityBtn');
+          if (hdBtn) {
+            hdBtn.classList.add('yt-hd-suggest');
+            setTimeout(() => hdBtn.classList.remove('yt-hd-suggest'), 8000);
+          }
+        }
       }
     } else if (code === 0 || code === 1 || code === 2 || code === 5 || code === -1) {
       ytBufferStartMs = 0;
@@ -2683,7 +2793,10 @@ function initAllPlayerEvents(plyrInstance) {
     if (player.provider === 'youtube' && hasPlayedOnce) return;
     if (!player.playing) showCustomLoader();
   });
-  player.on('pause', hideCustomLoader);
+    player.on('pause', () => {
+    clearMobileCardSettle();
+    hideCustomLoader();
+  });
 
 
   //   Only  Force  The  Loader  Initially  For  HLS  &  DRM  Streams  That  Auto - Buffer
