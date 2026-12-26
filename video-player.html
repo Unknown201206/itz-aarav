@@ -775,27 +775,17 @@
       height: 14px !important;
     }
 
-    /*   Isolate  Settings  Popup  Layout  &  Keep  Smooth  Morph  Transition  For  Video  Streams   */
+    /*   Promote  Settings  Popup  To  Dedicated  Gpu  Layer  So  Smooth  Animation  Works  Over  Youtube  Iframe  Too   */
     .plyr__menu__container {
       contain: layout style;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      will-change: transform, opacity;
     }
     .plyr__menu__container > div {
       overflow: hidden !important;
-      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), height 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      transition: width 0.24s cubic-bezier(0.4, 0, 0.2, 1), height 0.24s cubic-bezier(0.4, 0, 0.2, 1) !important;
     }
-
-    /*   Eliminate  Layout  Thrashing  Menu  Jitter  Over  Cross  Origin  Youtube  Iframe  Compositor   */
-    .plyr--youtube .plyr__menu__container > div {
-      transition: none !important;
-    }
-    @keyframes ytMenuFadeIn {
-      from { opacity: 0.45; }
-      to { opacity: 1; }
-    }
-    .plyr--youtube .plyr__menu__container > div > div:not([hidden]) {
-      animation: ytMenuFadeIn 130ms ease-out;
-    }
-
 
     /*   Pure  Gpu  Continuous  Water  Wave  Flow  Running  Smoothly  Even  When  Paused  And  On  Low  Ram   */
     .gpu-wave-level {
@@ -2369,25 +2359,32 @@ function initAllPlayerEvents(plyrInstance) {
   player.on('error', hideCustomLoader);
   player.on('loadeddata', hideCustomLoader);
 
-  //   Debounce  Youtube  Buffering  Strictly  So  Sub  Second  1080p  Chunk  Handoffs  Never  Flash  Black  Spinner
+  //   Debounce  Youtube  Buffering  So  Normal  1s  To  3s  Abr  Quality  Switches  Never  Flash  Black  Spinner  Or  Close  Menus
+  let ytBufferStartMs = 0;
   player.on('statechange', (event) => {
     const code = event?.detail?.code;
     if (window.DEBUG_MODE && (code === 3 || code === 1 || code === 2)) {
       const stateNames = { 1: 'Playing', 2: 'Paused', 3: 'Buffering' };
       const ytCur = Number(player.embed?.getCurrentTime?.() || 0).toFixed(1);
       const ytBuf = Math.round(Number(player.embed?.getVideoLoadedFraction?.() || 0) * 100);
-      console.log(`[  YT  STATE  ]   State  :  ${stateNames[code]}   |   Cur  :  ${ytCur} s   |   Loaded  :  ${ytBuf} %`);
+      const ytQual = player.embed?.getPlaybackQuality?.() || 'auto';
+      const durNote = (code === 1 && ytBufferStartMs > 0) ? `   |   BufTime  :  ${Date.now() - ytBufferStartMs} ms` : '';
+      console.log(`[  YT  STATE  ]   State  :  ${stateNames[code]}   |   Cur  :  ${ytCur} s   |   Loaded  :  ${ytBuf} %   |   Qual  :  ${ytQual}${durNote}`);
     }
     if (code === 3) {
+      ytBufferStartMs = Date.now();
       clearTimeout(ytBufferDebounceTimer);
-      const debounceMs = hasPlayedOnce ? 1500 : 600;
+      //   Allow  4s  After  Playback  Starts  So  Youtube  Abr  Switches  Hold  Last  Frame  Smoothly  Without  Black  Curtain
+      const debounceMs = hasPlayedOnce ? 4000 : 800;
       ytBufferDebounceTimer = setTimeout(() => {
         const liveState = player.embed?.getPlayerState?.();
         if (liveState === 3 && !player.paused && !player.ended) {
+          if (window.DEBUG_MODE) console.warn(`[  YT  LOADER  ]   Real  Stall  Exceeded   ${debounceMs} ms   ->   Showing  Loader`);
           showCustomLoader();
         }
       }, debounceMs);
     } else if (code === 0 || code === 1 || code === 2 || code === 5 || code === -1) {
+      ytBufferStartMs = 0;
       if (code === 1) hasPlayedOnce = true;
       hideCustomLoader();
     }
@@ -5514,24 +5511,9 @@ function injectCustomSeekControls() {
 
     const homeValEl = skipHomeBtn.querySelector('#plyrSkipHomeVal');
 
-    //   Animate  Menu  Smoothly  On  Video  Streams  &  Use  Zero  Jitter  Crisp  Switch  On  Youtube  Iframes
+    //   Animate  Settings  &  Skip  Submenu  Smoothly  Across  All  Providers  Including  Youtube
     function animateMenuToPanel(targetPanel, panelLabel) {
       try {
-        const isIframeProvider = Boolean(window.player && window.player.provider === 'youtube');
-
-        if (isIframeProvider) {
-          //   Skip  Layout  Thrashing  Width  And  Height  Morph  Over  Cross  Origin  Youtube  Iframe
-          Array.from(menuBox.children).forEach((panel) => {
-            panel.hidden = (panel !== targetPanel);
-          });
-          menuBox.style.width = '';
-          menuBox.style.height = '';
-          if (window.DEBUG_MODE) {
-            console.log(`[  SKIP  MENU  ]   Switched  Cleanly  To   ${panelLabel}   (  Iframe  Fast  Mode  )`);
-          }
-          return;
-        }
-
         const startRect = menuBox.getBoundingClientRect();
         const startW = Math.ceil(startRect.width);
         const startH = Math.ceil(startRect.height);
@@ -5571,7 +5553,7 @@ function injectCustomSeekControls() {
       }
     }
 
-
+    
     //   Instant  Clean  Reset  Used  Only  When  Settings  Popup  Closes  Completely
     function resetSkipPanelSilently() {
       skipPanel.hidden = true;
@@ -5753,7 +5735,10 @@ function injectYoutubeQualityToggle(plyrInstance) {
     const YT_UNLOCK_SECONDS = 15;
 
     //   Automatically  Rebuild  &  Clean  Any  Leftover  Youtube  Popup  Menu  When  Unlock  Timer  Expires
-    const YT_AUTO_CLEAN_ON_TIMEOUT = true;
+    //   const YT_AUTO_CLEAN_ON_TIMEOUT = true;
+
+    //   Keep  User  Selected  Youtube  Quality  Locked  On  Timeout  Instead  Of  Rebuilding  Back  To  Auto  Abr
+    const YT_AUTO_CLEAN_ON_TIMEOUT = false;
 
     const eventAbortCtrl = new AbortController();
     let countdownTimer = null;
@@ -5840,6 +5825,14 @@ function injectYoutubeQualityToggle(plyrInstance) {
         window._ytPendingSeek = savedTime > 1 ? savedTime : null;
 
         document.getElementById('ytUnlockBanner')?.remove();
+
+        //   Stop  Active  Polling  Timers  &  Pause  Old  Instance  Before  Destroy  To  Prevent  Plyr  Mid  Rebuild  Crash
+        if (window._progressPollTimerId) { clearInterval(window._progressPollTimerId); window._progressPollTimerId = null; }
+        if (window._debugBufferTimerId) { clearInterval(window._debugBufferTimerId); window._debugBufferTimerId = null; }
+        if (watchdogIntervalId) { clearInterval(watchdogIntervalId); watchdogIntervalId = null; }
+        try {
+          if (plyrInstance.embed && typeof plyrInstance.embed.pauseVideo === 'function') plyrInstance.embed.pauseVideo();
+        } catch {}
 
         try {
           plyrInstance.destroy();
@@ -6482,7 +6475,8 @@ window.startSessionTracking = function() {
 
         if (player.provider === 'youtube' && typeof player.embed?.getVideoLoadedFraction === 'function') {
             const loadedFrac = Number(player.embed.getVideoLoadedFraction());
-            if (Number.isFinite(loadedFrac) && loadedFrac >= 0) {
+            //   Ignore  Transient  Zero  Fraction  During  Youtube  Abr  Switches  Or  Pause  So  Grey  Bar  Never  Vanishes
+            if (Number.isFinite(loadedFrac) && (loadedFrac > 0 || cur < 1)) {
                 bufPct = Math.max(0, Math.min(100, loadedFrac * 100));
             }
         } else if (player.media && player.media.buffered && player.media.buffered.length > 0) {
