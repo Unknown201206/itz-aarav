@@ -142,25 +142,20 @@
       user-select: none;  */
 
 
-    /*   Keep  Youtube  Iframe  at  True  16:9  Size  So  Youtube  Stops  Forcing  1080p  &  Gpu  Overdraw  On  Mobile   */
-    .plyr--youtube .plyr__video-embed,
-    .plyr--youtube .plyr__video-embed__container {
+    /*   Default  Invisible  Shield  Blocking  Accidental  Taps  On  Youtube  Iframe   */
+    .plyr__video-wrapper iframe {
+      pointer-events: none !important;
+    }
+
+    /*   Temporary  Unlocked  State  Exposing  All  Four  Corners  Of  Youtube  Native  Controls  &  Gear  Icon   */
+    .plyr.yt-quality-unlocked .plyr__video-embed,
+    .plyr.yt-quality-unlocked .plyr__video-embed__container {
       position: absolute !important;
       inset: 0 !important;
       width: 100% !important;
       height: 100% !important;
       padding-bottom: 0 !important;
       transform: none !important;
-    }
-
-    /*   Default  Invisible  Shield  Blocking  Accidental  Taps  On  Youtube  Iframe   */
-    .plyr__video-wrapper iframe {
-      pointer-events: none !important;
-    }
-
-    /*   Temporary  Unlocked  State  Exposing  All  Four  Corners  of  Youtube  Native  Controls  &  Gear  Icon   */
-    .plyr.yt-quality-unlocked .plyr__video-embed,
-    .plyr.yt-quality-unlocked .plyr__video-embed__container {
       pointer-events: auto !important;
     }
 
@@ -2493,8 +2488,8 @@ const plyrConfig = {
     options: [0.75, 1, 1.15, 1.25, 1.45, 1.6, 1.75, 2]
   },
 
-  //   Enable  Youtube  Native  Controls  Under  Plyr  Crop  Shield  &  Hide  Duplicate  Fullscreen  Button
-  youtube: { modestbranding: 1, rel: 0, noCookie: true, controls: 1, fs: 0, iv_load_policy: 3, showinfo: 0 }
+  //   Default  To  Lightweight  Chromeless  Youtube  Embed   (  Controls  0  )   And  Load  Native  Controls  Only  On  HD  Tap
+  youtube: { modestbranding: 1, rel: 0, noCookie: true, controls: 0, fs: 0, iv_load_policy: 3, showinfo: 0 }
 };
 
 //   We  Wrap  All  Event  Listeners  in  a  Function  So  They  Wait  For  Dynamic  Qualities  To  Load
@@ -4605,23 +4600,28 @@ else if (provider === "hls" && videoElement) {
       if (!/youtube(?:-nocookie)?\.com\/embed\//i.test(rawVal)) return rawVal;
       try {
         const parsed = new URL(rawVal, window.location.origin);
-        parsed.searchParams.set("controls", "1");
-        parsed.searchParams.set("fs", "0");
-        parsed.searchParams.set("playsinline", "1");
 
-        //   Apply  One  Shot  Resume  Timestamp  After  Clean  Menu  Reset  Rebuild
+        //   Keep  Chromeless  Controls  0  By  Default  For  Smooth  Playback  ;   Enable  Controls  1  Only  When  HD  Button  Requests  It
+        if (window._ytForceNativeControls) {
+          parsed.searchParams.set("controls", "1");
+          parsed.searchParams.set("fs", "0");
+        } else {
+          parsed.searchParams.set("controls", "0");
+        }
+
+        //   Apply  One  Shot  Resume  Timestamp  After  HD  Or  Clean  Rebuild
         if (window._ytResetStartSec > 0) {
           parsed.searchParams.set("start", String(window._ytResetStartSec));
           window._ytResetStartSec = 0;
         }
-        //   Apply  One  Shot  Play  Or  Pause  State  After  Clean  Menu  Reset  Rebuild
+        //   Apply  One  Shot  Play  Or  Pause  State  After  HD  Or  Clean  Rebuild
         if (typeof window._ytResetAutoplay === "boolean") {
           parsed.searchParams.set("autoplay", window._ytResetAutoplay ? "1" : "0");
           window._ytResetAutoplay = null;
         }
 
         if (window.DEBUG_MODE) {
-          console.log(`[  YT  PATCH  ]   Enabled  Native  Youtube  Controls  Inside  Embed  Iframe`);
+          console.log(`[  YT  PATCH  ]   Youtube  Embed  Mode   :   ${window._ytForceNativeControls ? 'HD  Controls  (  1  )' : 'Lightweight  Chromeless  (  0  )'}`);
         }
 
         return parsed.toString();
@@ -6100,8 +6100,8 @@ function injectYoutubeQualityToggle(plyrInstance) {
       }
     }
 
-    //   Hard  Clean  Rebuilds  Youtube  Iframe  at  Exact  Timestamp  To  Wipe  Stuck  Settings  Popups
-    async function cleanYoutubeOverlays(reason = 'Manual  Clean') {
+    //   Rebuild  Youtube  Iframe  at  Exact  Timestamp  For  On  Demand  HD  Controls  Or  Lightweight  Clean  Reset
+    async function cleanYoutubeOverlays(reason = 'Manual  Clean', enableNativeControls = false, autoUnlockAfter = false) {
       if (window._ytIsCleaning) return;
       window._ytIsCleaning = true;
 
@@ -6121,8 +6121,11 @@ function injectYoutubeQualityToggle(plyrInstance) {
         const wasPlaying = Boolean(plyrInstance && !plyrInstance.paused);
         const savedSpeed = Number(plyrInstance.speed) || 1;
 
+        window._ytForceNativeControls = Boolean(enableNativeControls);
+        window._ytAutoUnlockAfterRebuild = Boolean(autoUnlockAfter);
+
         if (window.DEBUG_MODE) {
-          console.log(`[  YT  CLEAN  ]   Rebuilding  Youtube  Iframe   |   Reason   :   ${reason}   |   Time   :   ${formatTime(savedTime)}   |   Playing   :   ${wasPlaying}`);
+          console.log(`[  YT  CLEAN  ]   Rebuilding  Youtube  Iframe   |   Reason   :   ${reason}   |   Controls   :   ${enableNativeControls ? '1' : '0'}   |   Time   :   ${formatTime(savedTime)}   |   Playing   :   ${wasPlaying}`);
         }
 
         //   Exit  Fullscreen  Gracefully  Before  Replacing  Dom  Container
@@ -6186,11 +6189,16 @@ function injectYoutubeQualityToggle(plyrInstance) {
             console.error(`[  YT  CLEAN  ERROR  ]   Resume  Restore  Failed   :   ${resumeErr?.message || resumeErr}`);
           } finally {
             window._ytIsCleaning = false;
+            if (window._ytAutoUnlockAfterRebuild) {
+              window._ytAutoUnlockAfterRebuild = false;
+              setTimeout(() => document.getElementById('ytQualityBtn')?.click(), 120);
+            }
           }
         });
       } catch (cleanErr) {
         clearTimeout(cleanFailSafe);
         window._ytIsCleaning = false;
+        window._ytAutoUnlockAfterRebuild = false;
         console.error(`[  YT  CLEAN  ERROR  ]   Rebuild  Failed   :   ${cleanErr?.message || cleanErr}`);
         showToast('Could  Not  Clean  Menu');
       }
@@ -6199,6 +6207,16 @@ function injectYoutubeQualityToggle(plyrInstance) {
     //   Temporarily  Expose  Youtube  Native  Bar  So  User  Can  Tap  Gear  &  Pick  Any  Resolution
     function unlockYoutubeForQuality() {
       if (window._ytIsCleaning) return;
+
+      //   Upgrade  From  Lightweight  Controls  0  To  Native  Controls  1  On  Demand  Only  When  HD  Is  Tapped
+      const ytIframeNow = plyrRoot.querySelector('iframe');
+      const hasNativeControlsNow = Boolean(ytIframeNow && /[?&]controls=1(?:&|$)/.test(ytIframeNow.src || ''));
+      if (!hasNativeControlsNow) {
+        showToast('Opening  HD  Quality  Controls   ⚙️  .......');
+        cleanYoutubeOverlays('On  Demand  HD  Controls', true, true);
+        return;
+      }
+
       if (typeof closeAllMenus === 'function') closeAllMenus('yt-quality');
       if (countdownTimer) clearInterval(countdownTimer);
 
@@ -6209,11 +6227,9 @@ function injectYoutubeQualityToggle(plyrInstance) {
       banner.classList.add('show');
 
       if (window.DEBUG_MODE) {
-        const ytIframe = plyrRoot.querySelector('iframe');
-        const hasNativeControls = Boolean(ytIframe && /[?&]controls=1(?:&|$)/.test(ytIframe.src || ''));
-        const rect = ytIframe ? ytIframe.getBoundingClientRect() : null;
+        const rect = ytIframeNow ? ytIframeNow.getBoundingClientRect() : null;
         const sizeLabel = rect ? `${Math.round(rect.width)}x${Math.round(rect.height)}` : 'Unknown';
-        console.log(`[  YT  QUALITY  ]   Unlocked  For   ${YT_UNLOCK_SECONDS} s   |   Controls  Enabled   :   ${hasNativeControls}   |   Iframe  Size   :   ${sizeLabel}`);
+        console.log(`[  YT  QUALITY  ]   Unlocked  For   ${YT_UNLOCK_SECONDS} s   |   Controls  Enabled   :   true   |   Iframe  Size   :   ${sizeLabel}`);
       }
       showToast('Tap  Video  Once  Then  Tap   ⚙️   Gear');
 
@@ -6221,7 +6237,7 @@ function injectYoutubeQualityToggle(plyrInstance) {
         secondsLeft--;
         if (secondsLeft <= 0) {
           if (YT_AUTO_CLEAN_ON_TIMEOUT) {
-            cleanYoutubeOverlays('Auto  Timeout  Clean');
+            cleanYoutubeOverlays('Auto  Timeout  Clean', false, false);
             showToast('Youtube  Menu  Cleaned  &  Locked');
           } else {
             lockYoutubeShield('Auto  Timeout');
