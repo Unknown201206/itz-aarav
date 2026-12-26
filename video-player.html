@@ -1082,6 +1082,15 @@
     /*   ========================================================================================
                    VIEW  TRANSITIONS  API  —  120 FPS  GPU - COMPOSITED  CIRCLE  RIPPLE
          ========================================================================================   */
+    /*   Isolate  Live  Video  Card  Outside  Root  Clip  Mask  Only  While  Ripple  Runs   (  Zero  Video  Stutter  )   */
+    html.theme-transitioning #playerCard {
+      view-transition-name: player-video-live;
+    }
+    /*   Pause  Decorative  Waves  Strictly  For  The  Sub  Second  Ripple  So  New  Root  Texture  Stays  Static   */
+    html.theme-transitioning .gpu-wave-1,
+    html.theme-transitioning .gpu-wave-2 {
+      animation-play-state: paused !important;
+    }
     ::view-transition-group(root) {
       animation: none !important;
       transform: none !important;
@@ -1095,6 +1104,18 @@
     ::view-transition-new(root) {
       z-index: 9999;
       will-change: clip-path;
+    }
+    /*   Keep  Live  Video  Plane  Unclipped  Above  Ripple  With  Zero  Old  Frame  Blend  Or  Mask  Shader   */
+    ::view-transition-group(player-video-live) {
+      animation: none !important;
+      z-index: 10001;
+    }
+    ::view-transition-old(player-video-live) {
+      display: none !important;
+    }
+    ::view-transition-new(player-video-live) {
+      animation: none !important;
+      mix-blend-mode: normal !important;
     }
 
     /*   ========================================================================================================================
@@ -2761,9 +2782,10 @@ function initAllPlayerEvents(plyrInstance) {
         showCustomLoader();
       }
 
-      //   Detect  Hardware  Decoder  Ceiling  Stalls   (  4K  Or  Highres  Stalling  While  > 4s  Already  Buffered  Ahead  )
+      //   Detect  Hardware  Decoder  Ceiling  Stalls  Ignoring  Any  Transient  Hitch  Within  3.5s  Of  A  Theme  Toggle
       const isUltraRes = ytQual === 'hd2160' || ytQual === 'highres';
-      if (hasPlayedOnce && isUltraRes && bufferedAheadSec > 4 && !ytDecoderHintShown) {
+      const recentThemeToggle = (Date.now() - (window._lastThemeToggleAt || 0)) < 3500;
+      if (hasPlayedOnce && isUltraRes && bufferedAheadSec > 4 && !recentThemeToggle && !ytDecoderHintShown) {
         const nowMs = Date.now();
         ytDecoderStallTimes = ytDecoderStallTimes.filter((t) => (nowMs - t) < 45000);
         ytDecoderStallTimes.push(nowMs);
@@ -4731,6 +4753,14 @@ else if (provider === "hls" && videoElement) {
 } else if (provider === "iframe") {
   const loader = document.getElementById('playerLoader');
   if (loader) loader.classList.remove('show');
+  //   Auto  Settle  Player  Card  Transform  On  Mobile  For  Generic  Iframes  So  Hardware  Overlay  Stays  Active
+  const cardEl = document.getElementById('playerCard');
+  if (cardEl) {
+    cardEl.addEventListener('touchstart', () => {
+      setTimeout(() => cardEl.classList.add('card-playing-settle'), 600);
+    }, { passive: true, once: true });
+  }
+  if (window.DEBUG_MODE) console.log('[  IFRAME  MODE  ]   Generic  Iframe  Mounted  With  Mobile  Card  Settle  Guard');
 } else if (videoElement) {
   //   Patch  Youtube  Iframe  Src  Before  Plyr  Builds  it  So  Native  Controls  &  Gear  Icon  Exist  Under  Crop  Shield
   if (provider === "youtube" && !window._ytControlsPatchInstalled) {
@@ -5006,17 +5036,36 @@ else if (provider === "hls" && videoElement) {
         const html = document.documentElement;
         const isDark = html.classList.contains('dark');
         const newTheme = isDark ? 'light' : 'dark';
-        
+        const nowMs = Date.now();
+        const prevToggleMs = window._lastThemeToggleAt || 0;
+        window._lastThemeToggleAt = nowMs;
+
         //   💾  Save  User's  Choice  Instantly  To  Memory
         localStorage.setItem('theme', newTheme);
         const btn = document.getElementById('themeToggle');
+        const themeMeta = document.getElementById('theme-color-meta');
 
-        //   🛡️  Fallback  For  Older  Browsers  That  Don't  Support  View  Transitions
-        if (!document.startViewTransition) {
-            html.classList.toggle('dark');
+        //   Cancel  Any  Previous  In  Flight  Ripple  Cleanly  So  Rapid  Multi  Taps  Never  Stack  Gpu  Snapshots
+        if (window._activeThemeAnim) {
+            try { window._activeThemeAnim.cancel(); } catch {}
+            window._activeThemeAnim = null;
+        }
+        if (window._activeThemeTransition) {
+            try { window._activeThemeTransition.skipTransition(); } catch {}
+            window._activeThemeTransition = null;
+        }
+
+        //   🛡️  Use  Instant  Zero  Cost  Switch  On  Unsupported  Browsers  Or  Ultra  Rapid  Spam  Clicks   (  < 180ms  )
+        const isRapidSpamTap = (nowMs - prevToggleMs) < 180;
+        if (!document.startViewTransition || isRapidSpamTap) {
+            html.classList.remove('theme-transitioning');
+            html.classList.toggle('dark', newTheme === 'dark');
             if (btn) btn.textContent = newTheme === 'dark' ? '☀️' : '🌙';
-            const themeMeta = document.getElementById('theme-color-meta');
             if (themeMeta) themeMeta.content = newTheme === 'dark' ? '#111827' : '#f4f6fc';
+            window._isThemeTransitioning = false;
+            if (window.DEBUG_MODE) {
+                console.log(`[  THEME  ENGINE  ]   Instant  Switch   ->   ${newTheme}   |   Reason  :  ${isRapidSpamTap ? 'Rapid  Multi  Tap' : 'No  ViewTransition'}`);
+            }
             return;
         }
 
@@ -5025,7 +5074,6 @@ else if (provider === "hls" && videoElement) {
 
         //   🎯  1.  Get  Precise  Touch  Coordinates
         if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number' && (e.clientX !== 0 || e.clientY !== 0)) {
-            // Strict Bounds Checker
             if (rect && (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) {
                 x = rect.left + (rect.width / 2);
                 y = rect.top + (rect.height / 2);
@@ -5033,22 +5081,18 @@ else if (provider === "hls" && videoElement) {
                 x = e.clientX;
                 y = e.clientY;
             }
-            
-            //   🎊  2.  The  Flawless  Address  Bar  Fix   (  Using  100vh  Trick  )
+
+            //   🎊  2.  Zero  Thrash  Address  Bar  Offset  Using  Single  Persistent  Strict  Contained  100vh  Probe
             if (window.matchMedia("(pointer: coarse)").matches) {
-                const div = document.createElement('div');
-                div.style.height = '100vh';
-                div.style.position = 'absolute';
-                div.style.visibility = 'hidden';
-                div.style.zIndex = '-9999';
-                document.body.appendChild(div);
-                
-                const addressBarHeight = Math.max(0, div.clientHeight - window.innerHeight);
-                document.body.removeChild(div);
-                
-                if (addressBarHeight > 0) {
-                    y = y + addressBarHeight;
+                let vhProbe = document.getElementById('vhProbe');
+                if (!vhProbe) {
+                    vhProbe = document.createElement('div');
+                    vhProbe.id = 'vhProbe';
+                    vhProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none;z-index:-9999;contain:strict;';
+                    document.body.appendChild(vhProbe);
                 }
+                const addressBarHeight = Math.max(0, vhProbe.clientHeight - window.innerHeight);
+                if (addressBarHeight > 0) y = y + addressBarHeight;
             }
         } else if (rect) {
             x = rect.left + (rect.width / 2);
@@ -5061,48 +5105,56 @@ else if (provider === "hls" && videoElement) {
         x = Math.round(x);
         y = Math.round(y);
 
-        //   📐  3.  Math  Magic  :  Calculate  Distance  To  Furthest  Corner + Massive  400px  Safety  Buffer  !!
-        const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 400;
+        //   📐  3.  Exact  Corner  Radius  With  Tight  24px  Safety  Margin  (  Eliminates  600ms  Of  Off  Screen  Gpu  Hold  )
+        const endRadius = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))) + 24;
+        const rippleDurationMs = 850;
+        const startPerf = performance.now();
 
-        //   ⚡  Freeze  Background  SVG / Clock  DOM  Writes  During  Ripple  For  Native  60 / 120fps  GPU  Compositing
+        //   ⚡  Isolate  Live  Video  Card  &  Freeze  Non  Essential  Dom  Writes  For  Zero  Lag  Ripple
         window._isThemeTransitioning = true;
+        html.classList.add('theme-transitioning');
 
-        //   📸  4.  Tell  The  Browser  To  Screenshot  The  Screen  &  Change  The  Theme  !!
+        //   📸  4.  Run  Hardware  Accelerated  View  Transition  While  Video  Plane  Stays  Live  And  Unclipped
         const transition = document.startViewTransition(() => {
-            html.classList.toggle('dark');
+            html.classList.toggle('dark', newTheme === 'dark');
             if (btn) btn.textContent = newTheme === 'dark' ? '☀️' : '🌙';
         });
+        window._activeThemeTransition = transition;
 
         transition.finished.finally(() => {
-            window._isThemeTransitioning = false;
-        });
-
-        //   🌊  5.  Execute  OS  Glitch  Protections  &  Animate  !!
-        transition.ready.then(() => {
-            setTimeout(() => {
-                const themeMeta = document.getElementById('theme-color-meta');
-                if (themeMeta) {
-                    themeMeta.content = newTheme === 'dark' ? '#111827' : '#f4f6fc';
+            //   Only  Clean  Up  If  A  Newer  Rapid  Toggle  Has  Not  Already  Replaced  This  Transition
+            if (window._activeThemeTransition === transition) {
+                window._activeThemeTransition = null;
+                window._activeThemeAnim = null;
+                window._isThemeTransitioning = false;
+                html.classList.remove('theme-transitioning');
+                //   Update  Browser  Status  Bar  Color  After  Ripple  Completes  So  Android  Toolbar  Never  Stutters  Mid  Frame
+                if (themeMeta) themeMeta.content = newTheme === 'dark' ? '#111827' : '#f4f6fc';
+                if (window.DEBUG_MODE) {
+                    const elapsedMs = Math.round(performance.now() - startPerf);
+                    console.log(`[  THEME  ENGINE  ]   Ripple  Finished   ->   ${newTheme}   |   Duration  :  ${elapsedMs} ms   |   Video  Isolated  :  true`);
                 }
-            }, 50);
-
-            requestAnimationFrame(() => {
-                document.documentElement.animate(
-                    { 
-                        clipPath: [
-                            `circle(0px at ${x}px ${y}px)`,
-                            `circle(${endRadius}px at ${x}px ${y}px)`
-                        ]
-                    },
-                    {
-                        duration: 1400,                       
-                        easing: 'ease-out', 
-                        pseudoElement: '::view-transition-new(root)',
-                        fill: 'forwards' 
-                    }
-                );
-            });
+            }
         });
+
+        //   🌊  5.  Animate  Silky  Circular  Ripple  On  Gpu  Compositor  Thread
+        transition.ready.then(() => {
+            if (window._activeThemeTransition !== transition) return;
+            window._activeThemeAnim = document.documentElement.animate(
+                {
+                    clipPath: [
+                        `circle(0px at ${x}px ${y}px)`,
+                        `circle(${endRadius}px at ${x}px ${y}px)`
+                    ]
+                },
+                {
+                    duration: rippleDurationMs,
+                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    pseudoElement: '::view-transition-new(root)',
+                    fill: 'forwards'
+                }
+            );
+        }).catch(() => {});
     }
     
     //   😇  Ensure  Button  Matches  Theme  On  Initial  Load
