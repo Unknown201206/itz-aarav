@@ -258,34 +258,43 @@
       color: white;
     }
 
-    /*   ✅ Keep video always in 16:9 ratio without breaking layout  */
+    /*   ✅  Keep  Video  Always  in  16:9  Ratio  Without  Breaking  Layout  */
     #playerWrapper {
       aspect-ratio: 16 / 9;
-      background: black;      /*   Placeholder before metadata loads  */
+      background: black;         /*   Placeholder  Before  Metadata  Loads  */
       position: relative;
       user-select: none;
     }
 
-    #playerWrapper video,
-    #playerWrapper iframe {
+    /*   Keep  Hardware  Layer  Promotion  Strictly  On  Local  Video  Elements   */
+    #playerWrapper video {
       width: 100%;
       height: 100%;
-      object-fit: contain;      /*   keeps full video visible  */
+      object-fit: contain;
       background: black;
       display: block;
       touch-action: manipulation;
       transform: translateZ(0);
-      will-change: transform;
     }
 
-    /*   ✅ Force Plyr wrapper itself to always stay 16:9   */
+    /*   Avoid  Forcing  Extra  Gpu  Backing  Texture  On  Oversized  Cross  Origin  Youtube  Iframes   */
+    #playerWrapper iframe {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: black;
+      display: block;
+      touch-action: manipulation;
+    }
+
+    /*   ✅  Force  Plyr  Wrapper  Itself  To  Always  Stay  16:9   */
     .plyr {
       aspect-ratio: 16 / 9;
       background: black;
       position: relative;
     }
 
-    /*   Remove  Pointer  Cursor  From  Outer  Player  Card  So  Mobile  Browsers  Stop  Treating  The  Full  Frame  As  A  Clickable  Button   */
+    /*   Remove  Pointer  Cursor  From  Outer  Player  Card  So  Mobile  Browsers  Stop  Treating  The  Full  Frame  as  a  Clickable  Button   */
     /*   Fixed  Transition  Syntax  Error  &  Disabled  Fullscreen  Transform  Offset  For  Clean  Compositing   */
     #playerCard {
       transform: translateY(-3px);
@@ -766,10 +775,25 @@
       height: 14px !important;
     }
 
-    /*   Ensure  Native  Plyr  Smooth  Width  &  Height  Morph  Transition  Works  On  All  Submenus   */
+    /*   Isolate  Settings  Popup  Layout  &  Keep  Smooth  Morph  Transition  For  Video  Streams   */
+    .plyr__menu__container {
+      contain: layout style;
+    }
     .plyr__menu__container > div {
       overflow: hidden !important;
       transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), height 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+
+    /*   Eliminate  Layout  Thrashing  Menu  Jitter  Over  Cross  Origin  Youtube  Iframe  Compositor   */
+    .plyr--youtube .plyr__menu__container > div {
+      transition: none !important;
+    }
+    @keyframes ytMenuFadeIn {
+      from { opacity: 0.45; }
+      to { opacity: 1; }
+    }
+    .plyr--youtube .plyr__menu__container > div > div:not([hidden]) {
+      animation: ytMenuFadeIn 130ms ease-out;
     }
 
 
@@ -2187,13 +2211,16 @@ if (provider === "iframe" && /^https?:\/\//i.test(rawVideoUrl)) {
       <div id="gestureRight" class="gesture-zone"></div>
     </div>`);
 
+
 } else if (provider === "html5" && safeVideo) {
+  //   Use  Auto  Preload  So  Progressive  Mp4  Streams  Pull  Buffer  Immediately  at  Full  Speed
   wrapper.insertAdjacentHTML('beforeend', `
     <div class="relative aspect-video rounded w-full h-full">
-      <video id="player" preload="metadata" playsinline class="rounded w-full h-full" style="background:black;"></video>
+      <video id="player" preload="auto" playsinline class="rounded w-full h-full" style="background:black;"></video>
       <div id="gestureLeft" class="gesture-zone"></div>
       <div id="gestureRight" class="gesture-zone"></div>
     </div>`);
+
     
 } else if ((provider === "hls" || provider === "drm" || provider === "dash" || hasDrmKeys || apiUrl) && (safeVideo || apiUrl)) {
   wrapper.insertAdjacentHTML('beforeend', `
@@ -2308,7 +2335,8 @@ function initAllPlayerEvents(plyrInstance) {
 
   player.on('loadstart', showCustomLoader);
   player.on('waiting', () => {
-    //   Ignore  Brief  Native  Or  Hls  Segment  Transitions  So  Screen  Never  Flashes  Black
+    //   Skip  Synthetic  Plyr  Waiting  On  Youtube  So  450ms  Timer  Never  Bypasses  Youtube  Debounce
+    if (player.provider === 'youtube') return;
     clearTimeout(waitingDebounceTimer);
     waitingDebounceTimer = setTimeout(() => {
       if (!player.paused && !player.ended) showCustomLoader();
@@ -2341,7 +2369,7 @@ function initAllPlayerEvents(plyrInstance) {
   player.on('error', hideCustomLoader);
   player.on('loadeddata', hideCustomLoader);
 
-  //   Debounce  Youtube  Buffering  State  So  Brief  1080p  Chunk  Handoffs  Never  Flash  The  Opaque  Black  Spinner
+  //   Debounce  Youtube  Buffering  Strictly  So  Sub  Second  1080p  Chunk  Handoffs  Never  Flash  Black  Spinner
   player.on('statechange', (event) => {
     const code = event?.detail?.code;
     if (window.DEBUG_MODE && (code === 3 || code === 1 || code === 2)) {
@@ -2352,13 +2380,13 @@ function initAllPlayerEvents(plyrInstance) {
     }
     if (code === 3) {
       clearTimeout(ytBufferDebounceTimer);
-      //   Only  Show  Spinner  If  Youtube  Is  Still  Truly  Buffering  After  800ms
+      const debounceMs = hasPlayedOnce ? 1500 : 600;
       ytBufferDebounceTimer = setTimeout(() => {
         const liveState = player.embed?.getPlayerState?.();
         if (liveState === 3 && !player.paused && !player.ended) {
           showCustomLoader();
         }
-      }, 800);
+      }, debounceMs);
     } else if (code === 0 || code === 1 || code === 2 || code === 5 || code === -1) {
       if (code === 1) hasPlayedOnce = true;
       hideCustomLoader();
@@ -4397,10 +4425,13 @@ else if (provider === "hls" && videoElement) {
         return baseUrl;
       }
 
-      resolveFreshHtml5Source(rawVideoUrl, false).then((resolvedUrl) => {
-        videoElement.src = resolvedUrl;
-        setupVideoLoad();
-      });
+      //   Connect  Html5  &  Archive.org  Directly  at  Zero  Ms  Without  Blocking  On  Cors  Head  Probe
+      videoElement.preload = 'auto';
+      videoElement.src = rawVideoUrl;
+      setupVideoLoad();
+      if (window.DEBUG_MODE) {
+        console.log(`[  HTML5  BOOT  ]   Direct  Auto  Preload  Started   |   Url   :   ${rawVideoUrl.substring(0, 85)}`);
+      }
 
       //   Idle  Resume  Socket  Refresh  Prevents  Slow  Stalls  After  Long  Background  Sleep  Without  Page  Refresh
       if (!videoElement._idleSocketGuardBound) {
@@ -5483,9 +5514,24 @@ function injectCustomSeekControls() {
 
     const homeValEl = skipHomeBtn.querySelector('#plyrSkipHomeVal');
 
-    //   Smoothly  Animate  Plyr  Menu  Container  To  Target  Panel  Natural  Compact  Width  &  Height
+    //   Animate  Menu  Smoothly  On  Video  Streams  &  Use  Zero  Jitter  Crisp  Switch  On  Youtube  Iframes
     function animateMenuToPanel(targetPanel, panelLabel) {
       try {
+        const isIframeProvider = Boolean(window.player && window.player.provider === 'youtube');
+
+        if (isIframeProvider) {
+          //   Skip  Layout  Thrashing  Width  And  Height  Morph  Over  Cross  Origin  Youtube  Iframe
+          Array.from(menuBox.children).forEach((panel) => {
+            panel.hidden = (panel !== targetPanel);
+          });
+          menuBox.style.width = '';
+          menuBox.style.height = '';
+          if (window.DEBUG_MODE) {
+            console.log(`[  SKIP  MENU  ]   Switched  Cleanly  To   ${panelLabel}   (  Iframe  Fast  Mode  )`);
+          }
+          return;
+        }
+
         const startRect = menuBox.getBoundingClientRect();
         const startW = Math.ceil(startRect.width);
         const startH = Math.ceil(startRect.height);
@@ -5502,7 +5548,7 @@ function injectCustomSeekControls() {
         const endW = Math.ceil(endRect.width);
         const endH = Math.ceil(endRect.height);
 
-        //   Lock  Back  To  Starting  Pixel  Size  And  Force  Reflow  Before  Running  Smooth  Morph
+        //   Lock  Back  To  Starting  Pixel  Size  &  Force  Reflow  Before  Running  Smooth  Morph
         menuBox.style.width = `${startW}px`;
         menuBox.style.height = `${startH}px`;
         void menuBox.offsetHeight;
@@ -5524,6 +5570,7 @@ function injectCustomSeekControls() {
         menuBox.style.height = '';
       }
     }
+
 
     //   Instant  Clean  Reset  Used  Only  When  Settings  Popup  Closes  Completely
     function resetSkipPanelSilently() {
@@ -5705,8 +5752,8 @@ function injectYoutubeQualityToggle(plyrInstance) {
     //   Adjust  Unlock  Window  Duration  In  Seconds
     const YT_UNLOCK_SECONDS = 15;
 
-    //   Set  True  To  Auto  Rebuild  Iframe  On  Timeout  Which  Wipes  Open  Menus  But  May  Reset  Quality  To  Auto
-    const YT_AUTO_CLEAN_ON_TIMEOUT = false;
+    //   Automatically  Rebuild  &  Clean  Any  Leftover  Youtube  Popup  Menu  When  Unlock  Timer  Expires
+    const YT_AUTO_CLEAN_ON_TIMEOUT = true;
 
     const eventAbortCtrl = new AbortController();
     let countdownTimer = null;
@@ -6630,8 +6677,9 @@ window.startSessionTracking = function() {
 
     //   👇🏻  PROGRESSIVE  &  NATIVE  LIVE  BUFFER  TRACKER  :  Only  Runs  When  " &debug=1 "  is  Active
     if (window.DEBUG_MODE) {
+      //   Attach  Native  Media  Debug  Logs  Strictly  To  Html5  Video  Elements  Not  Youtube  Wrapper  Divs
       const m = window.player?.media;
-      if (m && !m._nativeDebugAttached) {
+      if (m && m.tagName === 'VIDEO' && !m._nativeDebugAttached) {
         m._nativeDebugAttached = true;
         ['waiting', 'stalled', 'playing', 'canplay', 'error'].forEach(evName => {
           m.addEventListener(evName, () => {
