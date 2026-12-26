@@ -142,6 +142,17 @@
       user-select: none;  */
 
 
+    /*   Keep  Youtube  Iframe  at  True  16:9  Size  So  Youtube  Stops  Forcing  1080p  &  Gpu  Overdraw  On  Mobile   */
+    .plyr--youtube .plyr__video-embed,
+    .plyr--youtube .plyr__video-embed__container {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      padding-bottom: 0 !important;
+      transform: none !important;
+    }
+
     /*   Default  Invisible  Shield  Blocking  Accidental  Taps  On  Youtube  Iframe   */
     .plyr__video-wrapper iframe {
       pointer-events: none !important;
@@ -150,14 +161,9 @@
     /*   Temporary  Unlocked  State  Exposing  All  Four  Corners  of  Youtube  Native  Controls  &  Gear  Icon   */
     .plyr.yt-quality-unlocked .plyr__video-embed,
     .plyr.yt-quality-unlocked .plyr__video-embed__container {
-      position: absolute !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      padding-bottom: 0 !important;
-      transform: none !important;
       pointer-events: auto !important;
     }
+
     .plyr.yt-quality-unlocked .plyr__video-wrapper iframe {
       position: absolute !important;
       inset: 0 !important;
@@ -458,7 +464,10 @@
     #playerLoader .arc3 { animation: rotate-acw 2.5s linear infinite; transform-origin: 60px 60px; will-change: transform; }
     #playerLoader .arc4 { animation: rotate-cw 2.3s linear infinite; transform-origin: 60px 60px; will-change: transform; }
 
-    /*   Pause  All  Spinner  Animations  When  Hidden  So  Zero  Cpu  Or  Gpu  is  Used  During  Playback   */
+    /*   Fully  Remove  Loader  &  Release  All  Hidden  Gpu  Layers  During  Playback  For  Smooth  1080p  Video  Overlay   */
+    #playerLoader:not(.show) {
+      display: none !important;
+    }
     #playerLoader:not(.show) .outer-dots,
     #playerLoader:not(.show) .arc2,
     #playerLoader:not(.show) .arc3,
@@ -466,6 +475,7 @@
     #playerLoader:not(.show) .dot,
     #playerLoader:not(.show) .loader-text {
       animation-play-state: paused !important;
+      will-change: auto !important;
     }
 
     @keyframes rotate-cw { 100% { transform: rotate(360deg); } }
@@ -484,15 +494,135 @@
     }
 
     
-    /*   Hide  Control  Bar  Settings  Submenus  &  Volume  Popup  Completely  While  Loader  is  Active   */
+    /*   Hide  Control  Bar  Settings  Submenus  &  Volume  Popup  Completely  While  Loader  Or  Error  is  Active   */
     .plyr.loading .plyr__controls,
     .plyr.loading .plyr__menu__container,
     .plyr.loading #customSeekControls,
-    .plyr.loading #inlineVolumeSlider {
+    .plyr.loading #inlineVolumeSlider,
+    .plyr.has-error .plyr__controls,
+    .plyr.has-error .plyr__control--overlaid,
+    .plyr.has-error .plyr__menu__container,
+    .plyr.has-error #customSeekControls,
+    .plyr.has-error #inlineVolumeSlider {
       opacity: 0 !important;
       visibility: hidden !important;
       pointer-events: none !important;
     }
+
+    
+    /*   Universal  Obsidian  Glass  Error  Overlay  Sized  Cleanly  For  Mobile  16:9  &  Desktop  Fullscreen   */
+    #playerErrorOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 11500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: radial-gradient(circle at 50% 30%, rgba(49, 16, 66, 0.96) 0%, rgba(12, 15, 30, 0.98) 62%, rgba(5, 7, 15, 0.99) 100%);
+      color: #f8fafc;
+      text-align: center;
+      user-select: none;
+    }
+    #playerErrorOverlay.show {
+      display: flex;
+      animation: errFadeIn 220ms ease-out;
+    }
+    @keyframes errFadeIn {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .err-card {
+      width: 100%;
+      max-width: 390px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(15, 23, 42, 0.65));
+      border: 1px solid rgba(244, 63, 94, 0.34);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .err-icon-wrap {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.24), rgba(147, 51, 234, 0.28));
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+      flex-shrink: 0;
+    }
+    .err-icon-wrap svg {
+      width: 18px;
+      height: 18px;
+    }
+    .err-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+    .err-msg {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      line-height: 1.35;
+      max-width: 310px;
+    }
+    .err-code {
+      font-size: 0.60rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .err-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .err-btn {
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .err-btn:active { transform: scale(0.96); }
+    .err-btn-retry {
+      background: linear-gradient(95deg, #7c3aed 0%, #2563eb 100%);
+      box-shadow: 0 4px 14px rgba(109, 40, 217, 0.45);
+    }
+    .err-btn-back {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    @media (min-width: 520px) {
+      .err-card { padding: 20px 24px; gap: 10px; max-width: 440px; }
+      .err-icon-wrap { width: 48px; height: 48px; }
+      .err-icon-wrap svg { width: 24px; height: 24px; }
+      .err-title { font-size: 1.05rem; }
+      .err-msg { font-size: 0.82rem; max-width: 360px; }
+      .err-code { font-size: 0.68rem; padding: 3px 10px; }
+      .err-btn { padding: 7px 18px; font-size: 0.78rem; }
+    }
+    
 
     /*   High  Contrast  Greyish  Buffered  Download  Bar  Visible  On  Both  Light  &  Dark  Video  Frames   */
     .plyr--video .plyr__progress__buffer {
@@ -1096,9 +1226,10 @@
       border-radius: 0 !important;
       background: #000000 !important;
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.28);
-      transform: translateY(-2px);
+      transform: none;
       transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.5s ease;
     }
+
     html.dark #playerCard {
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
     }
@@ -1730,6 +1861,27 @@
       <div class="loader-text">Loading Premium Experience .....</div>
     </div>
   </div>
+
+  
+  <!--   Universal  Error  Overlay  For  Broken  Expired  Or  Unsupported  Streams   -->
+  <div id="playerErrorOverlay" role="alert" aria-live="polite">
+    <div class="err-card">
+      <div class="err-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <div id="errTitle" class="err-title">Unable  To  Play  Video</div>
+      <div id="errMsg" class="err-msg">The  Video  Link  May  Be  Broken  ,,   Expired  ,,   Or  Unavailable  Right  Now  .</div>
+      <div id="errCode" class="err-code" style="display:none;"></div>
+      <div class="err-actions">
+        <button type="button" id="errRetryBtn" class="err-btn err-btn-retry">↻   Retry</button>
+        <button type="button" id="errBackBtn" class="err-btn err-btn-back" onclick="history.back()">←   Back</button>
+      </div>
+    </div>
+  </div>
     </div>
   </div>
 </div>
@@ -2219,7 +2371,67 @@ if (provider === "iframe" && /^https?:\/\//i.test(rawVideoUrl)) {
       <div id="gestureLeft" class="gesture-zone"></div>
       <div id="gestureRight" class="gesture-zone"></div>
     </div>`);
+} else {
+  //   Show  Immediate  User  Friendly  Error  When  Url  Or   Video  Id   is  Missing  Or  Invalid
+  setTimeout(() => {
+    window.showPlayerError(
+      'Invalid  or  Missing  Video  Link',
+      'No  Playable  Video  URL  or  YouTube ID  Was  Provided  in  This  Link  .',
+      'ERR_MISSING_SOURCE'
+    );
+  }, 50);
 }
+
+//   Universal  Error  Overlay  Controller  Working  Across  Mp4  Hls  Shaka  Youtube  &  Iframe
+window.showPlayerError = function (titleText, msgText, codeText = '') {
+  const overlay = document.getElementById('playerErrorOverlay');
+  if (!overlay) return;
+  const titleEl = document.getElementById('errTitle');
+  const msgEl = document.getElementById('errMsg');
+  const codeEl = document.getElementById('errCode');
+
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const finalTitle = offline ? 'No  Internet  Connection'   :   (titleText || 'Unable  To  Play  Video');
+  const finalMsg = offline
+    ? 'Check your internet connection and tap Retry to reload the stream.'
+    : (msgText || 'The stream link may be broken, expired, or temporarily unavailable.');
+  const finalCode = offline ? 'OFFLINE' : codeText;
+
+  if (titleEl) titleEl.textContent = finalTitle;
+  if (msgEl) msgEl.textContent = finalMsg;
+  if (codeEl) {
+    if (finalCode) {
+      codeEl.textContent = finalCode;
+      codeEl.style.display = 'inline-block';
+    } else {
+      codeEl.style.display = 'none';
+    }
+  }
+
+  if (typeof window._forceHidePlayerLoader === 'function') window._forceHidePlayerLoader();
+  else document.getElementById('playerLoader')?.classList.remove('show');
+  if (typeof closeAllMenus === 'function') closeAllMenus('error');
+
+  const plyrRoot = document.querySelector('.plyr');
+  if (plyrRoot) plyrRoot.classList.add('has-error');
+  overlay.classList.add('show');
+
+  if (window.DEBUG_MODE) {
+    console.error(`[  PLAYER  ERROR  ]   Title  :  ${finalTitle}   |   Code  :  ${finalCode || 'N/A'}   |   Detail  :  ${finalMsg}`);
+  }
+};
+
+window.hidePlayerError = function () {
+  const overlay = document.getElementById('playerErrorOverlay');
+  if (overlay) overlay.classList.remove('show');
+  const plyrRoot = document.querySelector('.plyr');
+  if (plyrRoot) plyrRoot.classList.remove('has-error');
+};
+
+document.getElementById('errRetryBtn')?.addEventListener('click', () => {
+  vibrate();
+  window.location.reload();
+});
   
 
 //   Ensure Gesture Zones Never Overlap The Controls
@@ -2341,12 +2553,16 @@ function initAllPlayerEvents(plyrInstance) {
     }
   });
 
-  //   Hide  Loader  On  Every  Ready  Frame  Advance  &  Terminal  State
+  //   Hide  Loader  &  Clear  Any  Previous  Error  Overlay  Once  Frames  Resume  Cleanly
   player.on('ready', hideCustomLoader);
-  player.on('canplay', hideCustomLoader);
+  player.on('canplay', () => {
+    hideCustomLoader();
+    window.hidePlayerError();
+  });
   player.on('playing', () => {
     hasPlayedOnce = true;
     hideCustomLoader();
+    window.hidePlayerError();
   });
   player.on('timeupdate', () => {
     if (myLoader && myLoader.classList.contains('show')) {
@@ -2356,8 +2572,45 @@ function initAllPlayerEvents(plyrInstance) {
   });
   player.on('seeked', hideCustomLoader);
   player.on('ended', hideCustomLoader);
-  player.on('error', hideCustomLoader);
-  player.on('loadeddata', hideCustomLoader);
+  player.on('loadeddata', () => {
+    hideCustomLoader();
+    window.hidePlayerError();
+  });
+
+  //   Universal  Plyr  Error  Handler  For  Youtube  Embeds  Html5  Mp4  &  Native  Hls
+  player.on('error', (event) => {
+    hideCustomLoader();
+
+    //   Handle  Youtube  Iframe  Api  Error  Codes  Cleanly
+    if (player.provider === 'youtube') {
+      const ytCode = Number(event?.detail?.code ?? event?.detail?.plyr?.embed?.errorCode ?? 0);
+      const ytMap = {
+        2: ['Invalid YouTube Video ID', 'This YouTube video link is invalid or malformed.'],
+        5: ['Playback Not Supported', 'Your browser could not play this YouTube video format.'],
+        100: ['Video Unavailable', 'This video was removed, deleted, or set to private on YouTube.'],
+        101: ['Embedding Disabled', 'The video owner blocked playback on external websites.'],
+        150: ['Embedding Disabled', 'The video owner blocked playback on external websites.']
+      };
+      const [t, m] = ytMap[ytCode] || ['YouTube Playback Failed', 'Could not load this YouTube video right now.'];
+      window.showPlayerError(t, m, ytCode ? `YT_ERR_${ytCode}` : 'YT_ERROR');
+      return;
+    }
+
+    //   Let  Shaka  And  Hls  Js  Finish  Their  Own  Auto  Recovery  And  Fallback  Chains  First
+    if (window.shakaPlayer || (window.hls && !window._triedNativeHlsFallback)) return;
+
+    //   Handle  Direct  Html5  Mp4  &  Native  Hls  Media  Errors
+    const mErr = player.media?.error;
+    const code = mErr ? mErr.code : 0;
+    const mediaMap = {
+      1: ['Playback Aborted', 'Video loading was cancelled before playback could start.'],
+      2: ['Network Error', 'Connection dropped while loading the video. Check your network and retry.'],
+      3: ['Video Decode Error', 'This video file appears corrupted or uses an unsupported codec.'],
+      4: ['Video Unavailable or Broken Link', 'The video URL is broken, expired, blocked, or not supported by this browser.']
+    };
+    const [t, m] = mediaMap[code] || ['Stream Failed to Load', 'Unable to load this video link right now.'];
+    window.showPlayerError(t, m, code ? `MEDIA_ERR_${code}` : 'MEDIA_ERROR');
+  });
 
   //   Debounce  Youtube  Buffering  So  Normal  1s  To  3s  Abr  Quality  Switches  Never  Flash  Black  Spinner  Or  Close  Menus
   let ytBufferStartMs = 0;
@@ -3061,6 +3314,24 @@ if (isDrmOrDash && videoElement) {
 
       } catch (err) {
         logShakaDetail(err, "DRM  LOAD  FAIL");
+        const code = err?.code || 0;
+        const httpStatus = Array.isArray(err?.data) ? err.data[1] : null;
+        let errTitle = 'Stream Failed to Load';
+        let errMsg = 'Could not load this live or DRM stream right now.';
+        if (httpStatus === 401 || httpStatus === 403) {
+          errTitle = 'Stream Link Expired';
+          errMsg = 'The stream token expired or access was denied by the server.';
+        } else if (httpStatus === 404) {
+          errTitle = 'Stream Not Found (404)';
+          errMsg = 'This channel or broadcast is currently offline or removed.';
+        } else if (code === 4012 || code === 6001 || code === 6007 || code === 6008) {
+          errTitle = 'DRM Key / License Error';
+          errMsg = 'Unable to decrypt this stream. The DRM key or license may be invalid.';
+        } else if (code === 1001 || code === 1002) {
+          errTitle = 'Network / Server Unreachable';
+          errMsg = 'Could not connect to the stream server. Try again in a moment.';
+        }
+        window.showPlayerError(errTitle, errMsg, code ? `SHAKA_${code}` : (httpStatus ? `HTTP_${httpStatus}` : 'DRM_ERROR'));
       } finally {
         forceHideLoader();
         if (!(window.player instanceof Plyr)) {
@@ -3085,6 +3356,11 @@ if (isDrmOrDash && videoElement) {
   } else {
     console.error("[  DRM  ERROR  ]   Browser  Doesn't  Support  EME  .");
     forceHideLoader();
+    window.showPlayerError(
+      'Browser  Not  Supported',
+      'Your  Browser  Does  Not  Support  Protected   (  DRM  )   Video  Playback  .',
+      'EME_UNSUPPORTED'
+    );
   }
 }
 
@@ -4217,6 +4493,11 @@ else if (provider === "hls" && videoElement) {
               const plyrInstance = new Plyr('#player', plyrConfig);
               initAllPlayerEvents(plyrInstance);
             }
+            window.showPlayerError(
+              fatalHttpCode === 403 ? 'Stream  Link  Expired   (  403  )' : (fatalHttpCode === 404 ? 'Stream  Offline   (  404  )' : 'Stream  Unreachable'),
+              'All  Playback  Servers  Failed  To  Load  This  HLS  Stream  .',
+              fatalHttpCode ? `HLS_HTTP_${fatalHttpCode}` : 'HLS_NETWORK_ERROR'
+            );
             break;
           case Hls.ErrorTypes.MEDIA_ERROR: 
             hls.recoverMediaError(); 
@@ -4227,6 +4508,11 @@ else if (provider === "hls" && videoElement) {
               const plyrInstance = new Plyr('#player', plyrConfig);
               initAllPlayerEvents(plyrInstance);
             }
+            window.showPlayerError(
+              'Stream  Playback  Error',
+              'This  HLS  Stream  Could  Not  Be  Decoded  or  Played  Right  Now  .',
+              data?.details ? String(data.details).toUpperCase() : 'HLS_FATAL_ERROR'
+            );
             break;
         }
       }
@@ -5853,8 +6139,8 @@ function injectYoutubeQualityToggle(plyrInstance) {
           if (window.DEBUG_MODE) console.warn(`[  YT  CLEAN  WARN  ]   Old  Plyr  Destroy  Issue   :   ${destroyErr?.message || destroyErr}`);
         }
 
-        //   Remove  Only  Old  Video  Container  While  Keeping  Custom  Player  Loader  Intact
-        const oldBox = Array.from(playerWrap.children).find((el) => el.id !== 'playerLoader');
+        //   Remove  Only  Old  Video  Container  While  Keeping  Custom  Loader  &  Error  Overlay  Intact
+        const oldBox = Array.from(playerWrap.children).find((el) => el.id !== 'playerLoader' && el.id !== 'playerErrorOverlay');
         if (oldBox) oldBox.remove();
 
         playerWrap.classList.remove('yt-quality-unlocked');
@@ -6701,6 +6987,8 @@ window.startSessionTracking = function() {
       window._debugBufferTimerId = setInterval(() => {
           if (!window.player || !window.player.media) return;
           const vid = window.player.media;
+          //   Skip  Youtube  Wrapper  Divs  Where  Native  Buffered  TimeRanges  Do  Not  Exist
+          if (vid.tagName !== 'VIDEO' || !vid.buffered) return;
           const isUsingVercel = (vid.currentSrc || '').includes('/api/proxy');
           const quotaTag = isUsingVercel ? 'Vercel  Proxy' : 'Direct  Cdn   (  0  Vercel  Quota  )';
 
