@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clean Sandboxed Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f0f12;
+      color: #f1f1f1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #18181d;
+      border-bottom: 1px solid #2b2b33;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .toolbar input {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #353540;
+      background: #0f0f12;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    .toolbar input:focus { border-color: #ef4444; }
+    .toolbar button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      background: #ef4444;
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .toolbar button.secondary { background: #2c2c36; }
+    .toolbar button:hover { opacity: 0.9; }
+    .status {
+      font-size: 12px;
+      color: #9ca3af;
+      padding: 4px 12px;
+      background: #141418;
+      border-bottom: 1px solid #23232a;
+    }
+    .frame-wrap {
+      flex: 1;
+      position: relative;
+      background: #000;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <input id="urlInput" type="url" placeholder="https://example.com" value="https://www.desi49.nl/" />
+    <button id="loadBtn">Load</button>
+    <button id="reloadBtn" class="secondary">Reload</button>
+    <button id="fsBtn" class="secondary">Fullscreen</button>
+  </div>
+  <div class="status" id="statusBar">
+    Sandbox Active: New tabs, popups, popunders, and top-page redirects are blocked.
+  </div>
+
+  <div class="frame-wrap" id="frameWrap">
+    <!--
+      KEY SECURITY ATTRIBUTE:
+      - Included: allow-scripts, allow-same-origin, allow-forms, allow-presentation
+      - Excluded: allow-popups, allow-popups-to-escape-sandbox, allow-top-navigation
+      Because those three are excluded, the browser blocks all new tabs and parent redirects.
+    -->
+    <iframe
+      id="viewer"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+      allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+      referrerpolicy="no-referrer"
+    ></iframe>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById("urlInput");
+    const viewer = document.getElementById("viewer");
+    const statusBar = document.getElementById("statusBar");
+    const frameWrap = document.getElementById("frameWrap");
+
+    function normalizeUrl(raw) {
+      let trimmed = raw.trim();
+      if (!trimmed) return "";
+      if (!/^https?:\/\//i.test(trimmed)) trimmed = "https://" + trimmed;
+      return trimmed;
+    }
+
+    function loadSite() {
+      const target = normalizeUrl(urlInput.value);
+      if (!target) return;
+      urlInput.value = target;
+      viewer.src = target;
+      statusBar.textContent = "Loaded (Sandboxed): " + target;
+    }
+
+    document.getElementById("loadBtn").addEventListener("click", loadSite);
+    urlInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loadSite();
+    });
+
+    document.getElementById("reloadBtn").addEventListener("click", () => {
+      if (viewer.src) viewer.src = viewer.src;
+    });
+
+    document.getElementById("fsBtn").addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        frameWrap.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+  </script>
+</body>
+</html>
