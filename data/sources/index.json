@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26T21:35:34Z",
+  "updated_at": "2026-12-27T05:07:54Z",
   "repo": "Unknown201206/itz-aarav",
   "branch": "main",
   "live_sources": [
@@ -28,7 +28,32 @@
       "url": "https://sonujson-v7.pages.dev/Data/sports.json"
     }
   ],
-  "evora_sources": [],
+  "evora_sources": [
+    {
+      "id": "evora-fancode-cnptv",
+      "name": "Fancode Cnptv",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/main/fan.json"
+    },
+    {
+      "id": "evora-fancode-world",
+      "name": "Fancode World",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/Fancode-Events-Json/main/fancode.json"
+    },
+    {
+      "id": "evora-sonyliv-api",
+      "name": "Sonyliv Api",
+      "badge": "EVORA LIVE",
+      "category": "Sports",
+      "mode": "live_api",
+      "url": "https://raw.githubusercontent.com/kajju027/SonyLiv-Events-Json/main/sonyliv.json"
+    }
+  ],
   "sync_sources": [
     {
       "id": "iptv-nexus-best",
@@ -50,7 +75,7 @@
       "mode": "sync",
       "file": "iptv-nexus-sports.json",
       "count": 478,
-      "alive_count": 344,
+      "alive_count": 358,
       "status": "ok",
       "error": ""
     },
@@ -62,7 +87,7 @@
       "mode": "sync",
       "file": "iptv-nexus-india.json",
       "count": 784,
-      "alive_count": 561,
+      "alive_count": 566,
       "status": "ok",
       "error": ""
     },
@@ -73,8 +98,8 @@
       "category": "India",
       "mode": "sync",
       "file": "nexonic-india.json",
-      "count": 671,
-      "alive_count": 585,
+      "count": 674,
+      "alive_count": 592,
       "status": "ok",
       "error": ""
     },
@@ -85,8 +110,8 @@
       "category": "Sports",
       "mode": "sync",
       "file": "iptv-org-sports.json",
-      "count": 547,
-      "alive_count": 390,
+      "count": 548,
+      "alive_count": 415,
       "status": "ok",
       "error": ""
     },
@@ -97,8 +122,8 @@
       "category": "India",
       "mode": "sync",
       "file": "iptv-org-india.json",
-      "count": 827,
-      "alive_count": 548,
+      "count": 832,
+      "alive_count": 554,
       "status": "ok",
       "error": ""
     },
@@ -109,8 +134,8 @@
       "category": "Sports",
       "mode": "sync",
       "file": "doubo-sports.json",
-      "count": 285,
-      "alive_count": 179,
+      "count": 288,
+      "alive_count": 205,
       "status": "ok",
       "error": ""
     },
@@ -122,7 +147,7 @@
       "mode": "sync",
       "file": "doubo-india.json",
       "count": 474,
-      "alive_count": 466,
+      "alive_count": 465,
       "status": "ok",
       "error": ""
     },
@@ -133,8 +158,8 @@
       "category": "News",
       "mode": "sync",
       "file": "iptv-org-news.json",
-      "count": 1088,
-      "alive_count": 312,
+      "count": 1085,
+      "alive_count": 302,
       "status": "ok",
       "error": ""
     },
@@ -145,8 +170,8 @@
       "category": "Movies",
       "mode": "sync",
       "file": "iptv-org-movies.json",
-      "count": 775,
-      "alive_count": 294,
+      "count": 778,
+      "alive_count": 305,
       "status": "ok",
       "error": ""
     },
@@ -157,8 +182,8 @@
       "category": "Entertainment",
       "mode": "sync",
       "file": "iptv-org-entertainment.json",
-      "count": 939,
-      "alive_count": 312,
+      "count": 942,
+      "alive_count": 319,
       "status": "ok",
       "error": ""
     },
@@ -170,9 +195,9 @@
       "mode": "sync",
       "file": "free-tv.json",
       "count": 2175,
-      "alive_count": 380,
-      "status": "stale",
-      "error": "HTTP Error 503: Backend.max_conn reached"
+      "alive_count": 313,
+      "status": "ok",
+      "error": ""
     },
     {
       "id": "nexonic-verified",
@@ -181,8 +206,8 @@
       "category": "Global",
       "mode": "sync",
       "file": "nexonic-verified.json",
-      "count": 6022,
-      "alive_count": 394,
+      "count": 6279,
+      "alive_count": 387,
       "status": "ok",
       "error": ""
     }
